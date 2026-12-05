@@ -24,7 +24,7 @@ import { IPrizesWallet } from "./interfaces/IPrizesWallet.sol";
 contract PrizesWallet is ReentrancyGuardTransient, Ownable, AddressValidator, IPrizesWallet {
 	// #region State
 
-	/// @notice The `CosmicSignatureGame` contract address.
+	/// @notice The game proxy contract address.
 	address public immutable game;
 
 	/// @notice For each bidding round number, contains the main prize beneficiary address.
@@ -72,7 +72,7 @@ contract PrizesWallet is ReentrancyGuardTransient, Ownable, AddressValidator, IP
 	// #region `constructor`
 
 	/// @notice Constructor.
-	/// @param game_ The `CosmicSignatureGame` contract address.
+	/// @param game_ The game proxy contract address.
 	constructor(address game_)
 		_providedAddressIsNonZero(game_)
 		Ownable(_msgSender()) {

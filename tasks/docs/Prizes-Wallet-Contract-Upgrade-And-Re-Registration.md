@@ -24,7 +24,7 @@ That said, **ideally, all prizes should be withdrawn before the upgrade**, becau
 
 - Register the upgraded Game contract.
 
-- On ArbiScan, make sure that the Game proxy `prizesWallet` state variable now points at the new `PrizesWallet` and in the new `PrizesWallet` the `game` state variable points at the Game proxy.
+- On ArbiScan, make sure that the Game proxy `prizesWallet` state variable now points at the new `PrizesWallet` and in the new `PrizesWallet` the `game` state variable points at the Game proxy contract.
 
 #### Web Site Changes
 

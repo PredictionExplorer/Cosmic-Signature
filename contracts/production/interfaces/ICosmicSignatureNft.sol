@@ -75,7 +75,7 @@ interface ICosmicSignatureNft is IERC721Enumerable, IAddressValidator {
 	function setNftGenerationScriptUri(string calldata newValue_) external;
 
 	/// @notice Mints a new Cosmic Signature NFT.
-	/// Only the `CosmicSignatureGame` contract is permitted to call this method.
+	/// Only the game contract is permitted to call this method.
 	/// @param roundNum_ The current bidding round number.
 	/// @param nftOwnerAddress_ The address that will receive the NFT.
 	/// @param randomNumberSeed_ A value used to derive the NFT seed.
@@ -87,7 +87,7 @@ interface ICosmicSignatureNft is IERC721Enumerable, IAddressValidator {
 	function mint(uint256 roundNum_, address nftOwnerAddress_, uint256 randomNumberSeed_) external returns (uint256);
 
 	/// @notice Mints zero or more new Cosmic Signature NFTs.
-	/// Only the `CosmicSignatureGame` contract is permitted to call this method.
+	/// Only the game contract is permitted to call this method.
 	/// @param roundNum_ The current bidding round number.
 	/// @param nftOwnerAddresses_ The addresses that will receive the NFTs.
 	/// It's OK if it contains duplicates.

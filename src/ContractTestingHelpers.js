@@ -164,7 +164,7 @@ async function deployContractsForTestingAdvanced(
 				false,
 				-1_000_000_000n,
 				(name, action) => {
-					// `RandomWalkNFT` and any test-only game implementation come from the current Git checkout.
+					// `RandomWalkNFT` and any test-only game implementation contract come from the current Git checkout.
 					// todo-1 Think again if this is correct.
 					// todo-1 Think if `PrizesWalletV2` will need similar logic. Not necessarily, because it will be deployed separately, not as an upgrade.
 					if (name === "RandomWalkNFT" || (name !== "CosmicSignatureGame" && name === cosmicSignatureGameContractName)) {
@@ -346,7 +346,7 @@ function assertEvent(event, contract, eventName, eventArgs) {
 // #region `makeNextBlockTimeDeterministic`
 
 /**
-todo-1 +++ Review all calls to this, especially in tests refactored by the AI.
+todo-1 +++ Review all calls to this, especially in tests refactored by AI agents.
 This function does what issue 3 in Comment-202501193 recommends.
 A simple way to use this function is to subtract its return value
 from the value to be passed to the "evm_increaseTime" JSON RPC method.

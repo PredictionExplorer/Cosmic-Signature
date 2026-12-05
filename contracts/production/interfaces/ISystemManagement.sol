@@ -10,7 +10,7 @@ import { IStakingWalletCosmicSignatureNft } from "./IStakingWalletCosmicSignatur
 
 /// @title Cosmic Signature Game Configuration Management.
 /// @author The Cosmic Signature Development Team.
-/// @notice This contract contains `CosmicSignatureGame` configurable parameter setters to be called only by the contract owner.
+/// @notice This interface declares the Game configurable parameter setters callable only by the contract owner.
 interface ISystemManagement {
 	/// @notice Sets `delayDurationBeforeRoundActivation`.
 	/// Only the contract owner is permitted to call this method.
@@ -46,15 +46,35 @@ interface ISystemManagement {
 	/// @param newValue_ The new value.
 	function setEthBidRefundAmountInGasToSwallowMaxLimit(uint256 newValue_) external;
 
-	/// @notice Sets `cstDutchAuctionDurationDivisor`.
-	/// Only the contract owner is permitted to call this method.
-	/// @param newValue_ The new value.
-	function setCstDutchAuctionDurationDivisor(uint256 newValue_) external;
-
 	/// @notice Sets `cstDutchAuctionBeginningBidPriceMinLimit`.
 	/// Only the contract owner is permitted to call this method.
 	/// @param newValue_ The new value.
 	function setCstDutchAuctionBeginningBidPriceMinLimit(uint256 newValue_) external;
+
+	/// @notice Sets `cstBidPriceDeclineMultiplier`.
+	/// Only the contract owner is permitted to call this method.
+	/// @param newValue_ The new value.
+	function setCstBidPriceDeclineMultiplier(uint256 newValue_) external;
+
+	/// @notice Sets `cstBidPriceDeclineMultiplierChangeDivisor`.
+	/// Only the contract owner is permitted to call this method.
+	/// @param newValue_ The new value.
+	function setCstBidPriceDeclineMultiplierChangeDivisor(uint256 newValue_) external;
+
+	/// @notice Sets `roundLateBidDurationDivisor`.
+	/// Only the contract owner is permitted to call this method.
+	/// @param newValue_ The new value.
+	function setRoundLateBidDurationDivisor(uint256 newValue_) external;
+
+	/// @notice Sets `roundLateBidPricePremiumAmountBaseMultiplier`.
+	/// Only the contract owner is permitted to call this method.
+	/// @param newValue_ The new value.
+	function setRoundLateBidPricePremiumAmountBaseMultiplier(uint256 newValue_) external;
+
+	/// @notice Sets `roundLateBidPricePremiumAmountExponent`.
+	/// Only the contract owner is permitted to call this method.
+	/// @param newValue_ The new value.
+	function setRoundLateBidPricePremiumAmountExponent(uint256 newValue_) external;
 
 	/// @notice Sets `bidMessageLengthMaxLimit`.
 	/// Only the contract owner is permitted to call this method.
@@ -62,10 +82,10 @@ interface ISystemManagement {
 	/// @param newValue_ The new value.
 	function setBidMessageLengthMaxLimit(uint256 newValue_) external;
 
-	/// @notice Sets `bidCstRewardAmount`.
+	/// @notice Sets `bidCstRewardAmountMultiplier`.
 	/// Only the contract owner is permitted to call this method.
 	/// @param newValue_ The new value.
-	function setBidCstRewardAmount(uint256 newValue_) external;
+	function setBidCstRewardAmountMultiplier(uint256 newValue_) external;
 
 	/// @notice Sets `cstPrizeAmount`.
 	/// Only the contract owner is permitted to call this method.
@@ -126,6 +146,11 @@ interface ISystemManagement {
 	/// Only the contract owner is permitted to call this method.
 	/// @param newValue_ The new value.
 	function setMainEthPrizeAmountPercentage(uint256 newValue_) external;
+
+	/// @notice Sets `mainPrizeNumCosmicSignatureNfts`.
+	/// Only the contract owner is permitted to call this method.
+	/// @param newValue_ The new value.
+	function setMainPrizeNumCosmicSignatureNfts(uint256 newValue_) external;
 
 	/// @notice Sets `token`.
 	/// Only the contract owner is permitted to call this method.

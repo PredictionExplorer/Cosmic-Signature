@@ -93,7 +93,7 @@ interface IPrizesWallet {
 	/// @param prizeWinnerAddress Prize winner address.
 	/// @param amount ETH amount.
 	/// It can potentially be zero.
-	/// @dev Issue. This event is kinda redundant, given that `CosmicSignatureGame` already emits
+	/// @dev Issue. This event is kinda redundant, given that the game contract already emits
 	/// a more specific event for each ETH deposit. But Nick is saying that he does need it.
 	event EthReceived(
 		uint256 indexed roundNum,
@@ -192,15 +192,15 @@ interface IPrizesWallet {
 	// #enable_asserts function setBypassSomeAsserts(bool newValue_) external;
 
 	/// @notice Calling this method is equivalent to calling `registerRoundEnd` once and then `depositEth` zero or more times.
-	/// Only the `CosmicSignatureGame` contract is permitted to call this method.
+	/// Only the game contract is permitted to call this method.
 	/// Comments near `registerRoundEnd` and `depositEth` apply.
 	/// Comment-202502076 relates.
 	function registerRoundEndAndDepositEthMany(uint256 roundNum_, address mainPrizeBeneficiaryAddress_, EthDeposit[] calldata ethDeposits_) external payable returns (uint256);
 
 	/// @notice Registers the end of a bidding round.
-	/// `CosmicSignatureGame` calls this method on main prize claim.
+	/// The game contract calls this method on main prize claim.
 	/// Actually, see Comment-202502076.
-	/// Only the `CosmicSignatureGame` contract is permitted to call this method.
+	/// Only the game contract is permitted to call this method.
 	/// @param roundNum_ The current bidding round number.
 	/// @param mainPrizeBeneficiaryAddress_ Main prize beneficiary address.
 	/// Comment-202411254 applies.
@@ -226,7 +226,7 @@ interface IPrizesWallet {
 
 	/// @notice Receives an ETH prize for a prize winner.
 	/// This is used only for secondary prizes.
-	/// Only the `CosmicSignatureGame` contract is permitted to call this method.
+	/// Only the game contract is permitted to call this method.
 	/// It's OK if `msg.value` is zero.
 	/// @param roundNum_ The current bidding round number.
 	/// @param prizeWinnerIndex_ Prize winner index.
@@ -261,7 +261,7 @@ interface IPrizesWallet {
 	function getEthBalanceAmount(uint256 roundNum_, address prizeWinnerAddress_) external view returns (uint256);
 
 	/// @notice Deposits a donated ERC-20 token amount.
-	/// Only the `CosmicSignatureGame` contract is permitted to call this method.
+	/// Only the game contract is permitted to call this method.
 	/// Comment-202503151 relates.
 	/// @param roundNum_ The current bidding round number.
 	/// @param donorAddress_ Donor address.
@@ -296,7 +296,7 @@ interface IPrizesWallet {
 	function getDonatedTokenBalanceAmount(uint256 roundNum_, IERC20 tokenAddress_) external view returns (uint256);
 
 	/// @notice Deposits a donated ERC-721 NFT.
-	/// Only the `CosmicSignatureGame` contract is permitted to call this method.
+	/// Only the game contract is permitted to call this method.
 	/// Comment-202503153 relates.
 	/// @param roundNum_ The current bidding round number.
 	/// @param donorAddress_ Donor address.

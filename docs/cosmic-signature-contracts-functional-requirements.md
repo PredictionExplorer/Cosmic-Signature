@@ -113,8 +113,7 @@ Again, a Dutch auction is used for: (1) the first ETH bid price in a nonzero rou
 
 ### `mainPrizeTime` Update Logic
 
-When someone places the first bid in a round, `mainPrizeTime` gets calculated as `block.timestamp` plus a configurable duration.\
-When another bid is placed, V1 calculaates `mainPrizeTime` as `max(mainPrizeTime, block.timestamp)` plus a shorter configurable duration, while V2+ simply adds the duration to `mainPrizeTime`. The rationale for the refactoring is described in Comment-202606175.
+The first bid sets `mainPrizeTime` to the block timestamp plus a configurable duration. Each subsequent bid extends that deadline by a shorter configurable duration.
 
 ### Bidding Rules
 

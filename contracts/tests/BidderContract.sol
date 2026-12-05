@@ -7,8 +7,8 @@ import { CosmicSignatureToken } from "../production/CosmicSignatureToken.sol";
 import { RandomWalkNFT } from "../external/RandomWalkNFT.sol";
 import { CosmicSignatureNft } from "../production/CosmicSignatureNft.sol";
 import { PrizesWallet } from "../production/PrizesWallet.sol";
-import { CosmicSignatureGame } from "../production/CosmicSignatureGame.sol";
-import { CosmicSignatureGameV2 } from "../production/CosmicSignatureGameV2.sol";
+import { CosmicSignatureGameV3 } from "../production/CosmicSignatureGameV3.sol";
+import { IBiddingV1 } from "./interfaces/IBiddingV1.sol";
 import { BrokenEthReceiver } from "./BrokenEthReceiver.sol";
 
 /// @title A Testing Contract That Plays The Game.
@@ -18,7 +18,7 @@ import { BrokenEthReceiver } from "./BrokenEthReceiver.sol";
 /// [/Comment-202508069]
 /// A real production contract like this should be designed better. It probably must be `Ownable`.
 contract BidderContract is BrokenEthReceiver {
-	CosmicSignatureGame public immutable cosmicSignatureGame;
+	CosmicSignatureGameV3 public immutable cosmicSignatureGame;
 
 	/// @notice Selects V1 or the shared V2/V3 bidding ABI.
 	uint256 public contractVersionNumber = 1;
@@ -34,7 +34,7 @@ contract BidderContract is BrokenEthReceiver {
 	/// [/Comment-202511146]
 	uint256[] public donatedNftIndexes;
 
-	constructor(CosmicSignatureGame cosmicSignatureGame_) {
+	constructor(CosmicSignatureGameV3 cosmicSignatureGame_) {
 		cosmicSignatureGame = cosmicSignatureGame_;
 	}
 
@@ -49,11 +49,11 @@ contract BidderContract is BrokenEthReceiver {
 	function doBidWithEth() external payable {
 		if (contractVersionNumber < 2) {
 			// // #enable_asserts // #disable_smtchecker uint256 gasUsed_  = gasleft();
-			cosmicSignatureGame.bidWithEth{value: msg.value}(-1, "BidderContract V1 ETH bid");
+			IBiddingV1(address(cosmicSignatureGame)).bidWithEth{value: msg.value}(-1, "BidderContract V1 ETH bid");
 			// // #enable_asserts // #disable_smtchecker gasUsed_  -= gasleft();
-			// // #enable_asserts // #disable_smtchecker console.log("BidderContract.doBidWithEth; CosmicSignatureGame.bidWithEth gas used =", gasUsed_);
+			// // #enable_asserts // #disable_smtchecker console.log("BidderContract.doBidWithEth; IBiddingV1.bidWithEth gas used =", gasUsed_);
 		} else {
-			CosmicSignatureGameV2(payable(cosmicSignatureGame)).bidWithEth{value: msg.value}(-1, "BidderContract V2+ ETH bid", 0);
+			cosmicSignatureGame.bidWithEth{value: msg.value}(-1, "BidderContract V2+ ETH bid", 0);
 		}
 	}
 
@@ -62,11 +62,11 @@ contract BidderContract is BrokenEthReceiver {
 		randomWalkNft_.transferFrom(msg.sender, address(this), nftId_);
 		if (contractVersionNumber < 2) {
 			// // #enable_asserts // #disable_smtchecker uint256 gasUsed_  = gasleft();
-			cosmicSignatureGame.bidWithEth{value: msg.value}(int256(nftId_), "BidderContract V1 ETH bid with a Random Walk NFT");
+			IBiddingV1(address(cosmicSignatureGame)).bidWithEth{value: msg.value}(int256(nftId_), "BidderContract V1 ETH bid with a Random Walk NFT");
 			// // #enable_asserts // #disable_smtchecker gasUsed_  -= gasleft();
-			// // #enable_asserts // #disable_smtchecker console.log("BidderContract.doBidWithEthPlusRandomWalkNft; CosmicSignatureGame.bidWithEth gas used =", gasUsed_);
+			// // #enable_asserts // #disable_smtchecker console.log("BidderContract.doBidWithEthPlusRandomWalkNft; IBiddingV1.bidWithEth gas used =", gasUsed_);
 		} else {
-			CosmicSignatureGameV2(payable(cosmicSignatureGame)).bidWithEth{value: msg.value}(int256(nftId_), "BidderContract V2+ ETH bid with a Random Walk NFT", 0);
+			cosmicSignatureGame.bidWithEth{value: msg.value}(int256(nftId_), "BidderContract V2+ ETH bid with a Random Walk NFT", 0);
 		}
 		randomWalkNft_.transferFrom(address(this), msg.sender, nftId_);
 	}
@@ -78,24 +78,20 @@ contract BidderContract is BrokenEthReceiver {
 		donatedNftIndexes.push(nextDonatedNftIndex_);
 		if (contractVersionNumber < 2) {
 			// // #enable_asserts // #disable_smtchecker uint256 gasUsed_  = gasleft();
-			cosmicSignatureGame.bidWithEthAndDonateNft{value: msg.value}(-1, "BidderContract V1 ETH bid with an NFT donation", nftAddress_, nftId_);
+			IBiddingV1(address(cosmicSignatureGame)).bidWithEthAndDonateNft{value: msg.value}(-1, "BidderContract V1 ETH bid with an NFT donation", nftAddress_, nftId_);
 			// // #enable_asserts // #disable_smtchecker gasUsed_  -= gasleft();
-			// // #enable_asserts // #disable_smtchecker console.log("BidderContract.doBidWithEthAndDonateNft; CosmicSignatureGame.bidWithEthAndDonateNft gas used =", gasUsed_);
+			// // #enable_asserts // #disable_smtchecker console.log("BidderContract.doBidWithEthAndDonateNft; IBiddingV1.bidWithEthAndDonateNft gas used =", gasUsed_);
 		} else {
-			CosmicSignatureGameV2(payable(cosmicSignatureGame)).bidWithEthAndDonateNft{value: msg.value}(-1, "BidderContract V2+ ETH bid with an NFT donation", 0, nftAddress_, nftId_);
+			cosmicSignatureGame.bidWithEthAndDonateNft{value: msg.value}(-1, "BidderContract V2+ ETH bid with an NFT donation", 0, nftAddress_, nftId_);
 		}
 	}
 
 	function doClaimMainPrize() external {
 		wonRoundNums.push(cosmicSignatureGame.roundNum());
-		// if (contractVersionNumber < 2) {
-			// // #enable_asserts // #disable_smtchecker uint256 gasUsed_  = gasleft();
-			cosmicSignatureGame.claimMainPrize();
-			// // #enable_asserts // #disable_smtchecker gasUsed_  -= gasleft();
-			// // #enable_asserts // #disable_smtchecker console.log("BidderContract.doClaimMainPrize; CosmicSignatureGame.claimMainPrize gas used =", gasUsed_);
-		// } else {
-		// 	CosmicSignatureGameV2(payable(cosmicSignatureGame)).claimMainPrize();
-		// }
+		// // #enable_asserts // #disable_smtchecker uint256 gasUsed_  = gasleft();
+		cosmicSignatureGame.claimMainPrize();
+		// // #enable_asserts // #disable_smtchecker gasUsed_  -= gasleft();
+		// // #enable_asserts // #disable_smtchecker console.log("BidderContract.doClaimMainPrize; cosmicSignatureGame.claimMainPrize gas used =", gasUsed_);
 
 		// [Comment-202508067]
 		// Not transferring the received ETH to the caller. Is it OK?

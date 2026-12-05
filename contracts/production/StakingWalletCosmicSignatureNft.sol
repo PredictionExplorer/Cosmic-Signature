@@ -43,7 +43,7 @@ contract StakingWalletCosmicSignatureNft is ReentrancyGuardTransient, Ownable, S
 	/// @notice The `CosmicSignatureNft` contract address.
 	CosmicSignatureNft public immutable nft;
 
-	/// @notice The `CosmicSignatureGame` contract address.
+	/// @notice The game proxy contract address.
 	address public immutable game;
 
 	/// @notice Details about currently staked NFTs.
@@ -60,7 +60,7 @@ contract StakingWalletCosmicSignatureNft is ReentrancyGuardTransient, Ownable, S
 
 	/// @notice Constructor.
 	/// @param nft_ The `CosmicSignatureNft` contract address.
-	/// @param game_ The `CosmicSignatureGame` contract address.
+	/// @param game_ The game proxy contract address.
 	/// @dev
 	/// Symbols Accessed Here:
 	///    Inherited `constructor`s.

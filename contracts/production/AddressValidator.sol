@@ -10,7 +10,7 @@ abstract contract AddressValidator is IAddressValidator {
 		_;
 	}
 
-	function _checkProvidedAddressIsNonZero(address value_) internal pure {
+	function _checkProvidedAddressIsNonZero(address value_) private pure {
 		if (value_ == address(0)) {
 			revert CosmicSignatureErrors.ZeroAddress("The provided address is zero.");
 		}

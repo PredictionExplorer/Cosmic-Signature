@@ -6,6 +6,7 @@ pragma solidity =0.8.34;
 // #endregion
 // #region
 
+// // #enable_asserts // #disable_smtchecker import "hardhat/console.sol";
 import { Panic as OpenZeppelinPanic } from "@openzeppelin/contracts/utils/Panic.sol";
 import { ReentrancyGuardTransientUpgradeable } from "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardTransientUpgradeable.sol";
 import { OwnableUpgradeableWithReservedStorageGaps } from "./OwnableUpgradeableWithReservedStorageGaps.sol";
@@ -13,6 +14,7 @@ import { CosmicSignatureErrors } from "./libraries/CosmicSignatureErrors.sol";
 import { CosmicSignatureEvents } from "./libraries/CosmicSignatureEvents.sol";
 import { CosmicSignatureHelpers } from "./libraries/CosmicSignatureHelpers.sol";
 import { RandomNumberHelpers } from "./libraries/RandomNumberHelpers.sol";
+import { BidRaffleWeightHelpers } from "./libraries/BidRaffleWeightHelpers.sol";
 import { ICosmicSignatureToken } from "./interfaces/ICosmicSignatureToken.sol";
 import { IPrizesWallet } from "./interfaces/IPrizesWallet.sol";
 import { CosmicSignatureGameStorage } from "./CosmicSignatureGameStorage.sol";
@@ -39,7 +41,6 @@ abstract contract MainPrize is
 	/// @dev Comment-202411169 relates and/or applies.
 	/// Comment-202411078 relates and/or applies.
 	///
-	/// [Comment-202605308]
 	/// Symbols Accessed by `claimMainPrize`, `_distributePrizes`, `_prepareNextRound`:
 	///    `OpenZeppelinPanic`.
 	///    `nonReentrant`.
@@ -50,7 +51,7 @@ abstract contract MainPrize is
 	///    `CosmicSignatureHelpers.transferEthTo`.
 	///    `RandomNumberHelpers.RandomNumberSeedWrapper`.
 	///    `RandomNumberHelpers` methods.
-	///    V3+: `BidRaffleWeightHelpers`.
+	///    `BidRaffleWeightHelpers`.
 	///    `ICosmicSignatureToken.MintSpec`.
 	///    `IPrizesWallet.EthDeposit`.
 	///    // `BidInfo`.
@@ -85,13 +86,13 @@ abstract contract MainPrize is
 	///    `marketingWallet`.
 	///    `marketingWalletCstContributionAmount`.
 	///    `charityAddress`.
-	///    V3+: `mainPrizeNumCosmicSignatureNfts`.
+	///    `mainPrizeNumCosmicSignatureNfts`.
 	///    `_setRoundActivationTime`.
 	///    `getDurationUntilMainPrize`.
 	///    `_setMainPrizeTimeIncrementInMicroSeconds`.
 	///    `_updateChampionsIfNeeded`.
 	///    `_updateChronoWarriorIfNeeded`.
-	///    V2+: `_updateRoundStatsOnMainPrizeClaim`.
+	///    `_updateRoundStatsOnMainPrizeClaim`.
 	///    `LastCstBidderPrizePaid`.
 	///    `EnduranceChampionPrizePaid`.
 	///    `ChronoWarriorPrizePaid`.
@@ -105,8 +106,7 @@ abstract contract MainPrize is
 	///    `_prepareNextRound`.
 	///    `getMainEthPrizeAmount`.
 	///    `getCharityEthDonationAmount`.
-	///    V3+: `_pickRaffleWinnerAddress`.
-	/// [/Comment-202605308]
+	///    `_pickRaffleWinnerAddress`.
 	function claimMainPrize() external override nonReentrant /*_onlyRoundIsActive*/ {
 		// #region
 
@@ -147,13 +147,12 @@ abstract contract MainPrize is
 			// #endregion
 			// #region
 
-			// [Comment-202605309]
 			// According to Comment-202411254, `_msgSender()` can be different from `lastBidderAddress`,
 			// but the champion update logic anyway uses the latter.
-			// [/Comment-202605309]
 			_updateChampionsIfNeeded();
-			_updateChronoWarriorIfNeeded(block.timestamp);
+			bool isSameBid_ = _updateChronoWarriorIfNeeded(block.timestamp);
 
+			_updateRoundStatsOnMainPrizeClaim(isSameBid_);
 			_distributePrizes();
 			_prepareNextRound();
 
@@ -175,14 +174,10 @@ abstract contract MainPrize is
 		{
 			// #region
 
-			// [Comment-202605311]
 			// Issue. It appears that the optimization idea described in Comment-202502077 would be difficult to implement here.
-			// [/Comment-202605311]
 			RandomNumberHelpers.RandomNumberSeedWrapper memory randomNumberSeedWrapper_;
 
-			// [Comment-202605312]
 			// Remember about Comment-202503254!
-			// [/Comment-202605312]
 			randomNumberSeedWrapper_.value = RandomNumberHelpers.generateRandomNumberSeed();
 
 			RoundStats storage roundStatsReference_ = roundStats[roundNum];
@@ -224,7 +219,6 @@ abstract contract MainPrize is
 
 					uint256 ethDepositIndex_ = numRaffleEthPrizesForBidders;
 
-					// [Comment-202605313]
 					// ETH deposits to make to `prizesWallet`.
 					// This doesn't include `_msgSender()`, that's the main prize beneficiary, with their main ETH prize.
 					// At the same time, this does include any secondary prizes `_msgSender()` has won.
@@ -234,7 +228,6 @@ abstract contract MainPrize is
 					// Items:
 					//    `numRaffleEthPrizesForBidders` items. Bidders.
 					//    1 item. `chronoWarriorAddress`.
-					// [/Comment-202605313]
 					IPrizesWallet.EthDeposit[] memory ethDeposits_ = new IPrizesWallet.EthDeposit[](ethDepositIndex_ + 1);
 
 					// This can potentially be zero.
@@ -265,9 +258,7 @@ abstract contract MainPrize is
 
 						ethDepositsTotalAmount_ += raffleEthPrizeAmountForBidder_ * ethDepositIndex_;
 						do {
-							uint256 randomNumber_ = RandomNumberHelpers.generateRandomNumber(randomNumberSeedWrapper_);
-							address raffleWinnerAddress_ = roundStatsReference_.bidsInfo[randomNumber_ % roundStatsReference_.numBids].bidderAddress;
-							// #enable_asserts assert(raffleWinnerAddress_ != address(0));
+							address raffleWinnerAddress_ = _pickRaffleWinnerAddress(roundStatsReference_, randomNumberSeedWrapper_);
 							-- ethDepositIndex_;
 							IPrizesWallet.EthDeposit memory ethDepositReference_ = ethDeposits_[ethDepositIndex_];
 							ethDepositReference_.prizeWinnerAddress = raffleWinnerAddress_;
@@ -277,7 +268,7 @@ abstract contract MainPrize is
 
 								// Comment-202511097 applies.
 								ethDepositIndex_,
-								
+
 								raffleWinnerAddress_,
 								raffleEthPrizeAmountForBidder_
 							);
@@ -287,9 +278,7 @@ abstract contract MainPrize is
 					// #endregion
 					// #region
 
-					// [Comment-202605314]
 					// All calculations marked with Comment-202501161 must be made before this.
-					// [/Comment-202605314]
 					timeoutTimeToWithdrawSecondaryPrizes_ =
 						prizesWallet.registerRoundEndAndDepositEthMany
 							{value: ethDepositsTotalAmount_}
@@ -324,10 +313,8 @@ abstract contract MainPrize is
 				// Comment-202411078 relates and/or applies.
 				// [/Comment-202411077]
 				{
-					// [Comment-202605315]
 					// I don't want to spend gas to `require` this.
 					// But if I did, this would be a wrong place for this validation.
-					// [/Comment-202605315]
 					// #enable_asserts assert(charityAddress != address(0));
 
 					// Comment-202502043 applies.
@@ -360,10 +347,8 @@ abstract contract MainPrize is
 			{
 				// #region
 
-				// [Comment-202605317]
 				// This initial value counts main prize beneficiary, last CST bidder (not guaranteed to exist),
 				// endurance champion, chrono-warrior, `MarketingWallet`. Minus 1.
-				// [/Comment-202605317]
 				uint256 cosmicSignatureTokenMintSpecIndex_ = (lastCstBidderAddress != address(0)) ? (4 + 1 - 1) : (4 - 1);
 
 				cosmicSignatureTokenMintSpecIndex_ += numRaffleCosmicSignatureNftsForBidders;
@@ -378,32 +363,26 @@ abstract contract MainPrize is
 
 				// [Comment-202511104]
 				// Now this becomes the number of CST mints to make, minus 1.
-				// In V2-, this equals the number of CS NFTs to mint.
-				// In V3+, the number of CS NFTs to mint is greater by `mainPrizeNumCosmicSignatureNfts - 1`.
+				// The number of CS NFTs to mint is greater by `mainPrizeNumCosmicSignatureNfts - 1`.
 				// [/Comment-202511104]
 				cosmicSignatureTokenMintSpecIndex_ += luckyStakerAddresses_.length;
 
-				// [Comment-202605319]
 				// Addresses for which to mint CS NFTs.
-				// [/Comment-202605319]
 				// [Comment-202511094]
-				// In V2-, `cosmicSignatureTokenMintSpecs_.length == cosmicSignatureNftOwnerAddresses_.length + 1`.
-				// In V3+, `cosmicSignatureTokenMintSpecs_.length == cosmicSignatureNftOwnerAddresses_.length + 1 - (mainPrizeNumCosmicSignatureNfts - 1)`.
+				// `cosmicSignatureTokenMintSpecs_.length == cosmicSignatureNftOwnerAddresses_.length + 1 - (mainPrizeNumCosmicSignatureNfts - 1)`.
 				// Comment-202511104 relates.
 				// [/Comment-202511094]
-				address[] memory cosmicSignatureNftOwnerAddresses_ = new address[](cosmicSignatureTokenMintSpecIndex_);
+				address[] memory cosmicSignatureNftOwnerAddresses_ = new address[](cosmicSignatureTokenMintSpecIndex_ + (mainPrizeNumCosmicSignatureNfts - 1));
 
 				// [Comment-202606011]
-				// CST minting specs.
-				// Items:
-				//    1 item. `_msgSender()`, that's main prize beneficiary.
+				// CST minting specs in ascending array index order. `token.mintMany` mints in reverse order.
 				//    0 or 1 items. `lastCstBidderAddress`.
 				//    1 item. `enduranceChampionAddress`.
 				//    1 item. `chronoWarriorAddress`.
 				//    `numRaffleCosmicSignatureNftsForBidders` items. Bidders.
 				//    0 or `numRaffleCosmicSignatureNftsForRandomWalkNftStakers` items. RW NFT stakers.
+				//    1 item. `_msgSender()`, the main prize beneficiary.
 				//    1 item. `marketingWallet`.
-				// In V3+, the order or items is different.
 				// [/Comment-202606011]
 				// Comment-202511094 applies.
 				ICosmicSignatureToken.MintSpec[] memory cosmicSignatureTokenMintSpecs_ = new ICosmicSignatureToken.MintSpec[](cosmicSignatureTokenMintSpecIndex_ + 1);
@@ -421,6 +400,33 @@ abstract contract MainPrize is
 						cosmicSignatureTokenMintSpec_.value = marketingWalletCstContributionAmount;
 
 						// Comment-202511102 applies.
+					}
+
+					// #endregion
+					// #region CST, CS NFTs For Main Prize Beneficiary
+
+					{
+						-- cosmicSignatureTokenMintSpecIndex_;
+						// #enable_asserts assert(cosmicSignatureTokenMintSpecIndex_ == cosmicSignatureTokenMintSpecs_.length - 2);
+						ICosmicSignatureToken.MintSpec memory cosmicSignatureTokenMintSpec_ = cosmicSignatureTokenMintSpecs_[cosmicSignatureTokenMintSpecIndex_];
+						cosmicSignatureTokenMintSpec_.account = _msgSender();
+						cosmicSignatureTokenMintSpec_.value = cstPrizeAmount;
+						// #enable_asserts assert(mainPrizeNumCosmicSignatureNfts > 0);
+						// #enable_asserts assert(cosmicSignatureNftOwnerAddresses_.length - cosmicSignatureTokenMintSpecIndex_ == mainPrizeNumCosmicSignatureNfts);
+						// // #enable_asserts // #disable_smtchecker console.log("202609266");
+
+						// This loop makes `mainPrizeNumCosmicSignatureNfts` iterations.
+						for (uint256 cosmicSignatureNftIndex_ = cosmicSignatureNftOwnerAddresses_.length; ; ) {
+							-- cosmicSignatureNftIndex_;
+							// // #enable_asserts // #disable_smtchecker console.log("202609267", cosmicSignatureNftIndex_);
+							cosmicSignatureNftOwnerAddresses_[cosmicSignatureNftIndex_] = _msgSender();
+							if (cosmicSignatureNftIndex_ <= cosmicSignatureTokenMintSpecIndex_) {
+								// #enable_asserts assert(cosmicSignatureNftIndex_ == cosmicSignatureTokenMintSpecIndex_);
+								break;
+							}
+						}
+
+						// // #enable_asserts // #disable_smtchecker console.log("202609268");
 					}
 
 					// #endregion
@@ -447,9 +453,7 @@ abstract contract MainPrize is
 
 					// #enable_asserts assert(numRaffleCosmicSignatureNftsForBidders > 0);
 					for (uint256 raffleWinnerIndex_ = numRaffleCosmicSignatureNftsForBidders; ; ) {
-						uint256 randomNumber_ = RandomNumberHelpers.generateRandomNumber(randomNumberSeedWrapper_);
-						address raffleWinnerAddress_ = roundStatsReference_.bidsInfo[randomNumber_ % roundStatsReference_.numBids].bidderAddress;
-						// #enable_asserts assert(raffleWinnerAddress_ != address(0));
+						address raffleWinnerAddress_ = _pickRaffleWinnerAddress(roundStatsReference_, randomNumberSeedWrapper_);
 						-- cosmicSignatureTokenMintSpecIndex_;
 						ICosmicSignatureToken.MintSpec memory cosmicSignatureTokenMintSpec_ = cosmicSignatureTokenMintSpecs_[cosmicSignatureTokenMintSpecIndex_];
 						cosmicSignatureTokenMintSpec_.account = raffleWinnerAddress_;
@@ -485,29 +489,17 @@ abstract contract MainPrize is
 					// #endregion
 					// #region CST, CS NFT For The Last CST Bidder
 
-					if (cosmicSignatureTokenMintSpecIndex_ > 1) {
-						// #enable_asserts assert(cosmicSignatureTokenMintSpecIndex_ == 2);
+					if (cosmicSignatureTokenMintSpecIndex_ > 0) {
+						// #enable_asserts assert(cosmicSignatureTokenMintSpecIndex_ == 1);
 						// #enable_asserts assert(lastCstBidderAddress != address(0));
 						// -- cosmicSignatureTokenMintSpecIndex_;
-						ICosmicSignatureToken.MintSpec memory cosmicSignatureTokenMintSpec_ = cosmicSignatureTokenMintSpecs_[1];
+						ICosmicSignatureToken.MintSpec memory cosmicSignatureTokenMintSpec_ = cosmicSignatureTokenMintSpecs_[0];
 						cosmicSignatureTokenMintSpec_.account = lastCstBidderAddress;
 						cosmicSignatureTokenMintSpec_.value = cstPrizeAmount;
-						cosmicSignatureNftOwnerAddresses_[1] = lastCstBidderAddress;
+						cosmicSignatureNftOwnerAddresses_[0] = lastCstBidderAddress;
 					} else {
-						// #enable_asserts assert(cosmicSignatureTokenMintSpecIndex_ == 1);
+						// #enable_asserts assert(cosmicSignatureTokenMintSpecIndex_ == 0);
 						// #enable_asserts assert(lastCstBidderAddress == address(0));
-					}
-
-					// #endregion
-					// #region CST, CS NFT For Main Prize Beneficiary
-
-					{
-						// // #enable_asserts assert(cosmicSignatureTokenMintSpecIndex_ == ???);
-						// -- cosmicSignatureTokenMintSpecIndex_;
-						ICosmicSignatureToken.MintSpec memory cosmicSignatureTokenMintSpec_ = cosmicSignatureTokenMintSpecs_[0];
-						cosmicSignatureTokenMintSpec_.account = _msgSender();
-						cosmicSignatureTokenMintSpec_.value = cstPrizeAmount;
-						cosmicSignatureNftOwnerAddresses_[0] = _msgSender();
 					}
 
 					// #endregion
@@ -535,19 +527,45 @@ abstract contract MainPrize is
 				{
 					// #region
 
-					cosmicSignatureTokenMintSpecIndex_ = cosmicSignatureNftOwnerAddresses_.length;
-					uint256 cosmicSignatureNftId_ = firstCosmicSignatureNftId_ + cosmicSignatureTokenMintSpecIndex_;
+					cosmicSignatureTokenMintSpecIndex_ = cosmicSignatureTokenMintSpecs_.length;
+					uint256 cosmicSignatureNftId_;
 
 					// #endregion
 					// #region CST For `MarketingWallet`
 
 					{
+						-- cosmicSignatureTokenMintSpecIndex_;
 						// #enable_asserts assert(cosmicSignatureTokenMintSpecIndex_ == cosmicSignatureTokenMintSpecs_.length - 1);
 						// #enable_asserts ICosmicSignatureToken.MintSpec memory cosmicSignatureTokenMintSpec_ = cosmicSignatureTokenMintSpecs_[cosmicSignatureTokenMintSpecIndex_];
 						// #enable_asserts assert(cosmicSignatureTokenMintSpec_.account == marketingWallet);
 						// #enable_asserts assert(cosmicSignatureTokenMintSpec_.value == marketingWalletCstContributionAmount);
 
 						// Comment-202511102 applies.
+					}
+
+					// #endregion
+					// #region ETH, CST, CS NFTs For Main Prize Beneficiary
+
+					{
+						-- cosmicSignatureTokenMintSpecIndex_;
+						// #enable_asserts assert(cosmicSignatureTokenMintSpecIndex_ == cosmicSignatureTokenMintSpecs_.length - 2);
+						ICosmicSignatureToken.MintSpec memory cosmicSignatureTokenMintSpec_ = cosmicSignatureTokenMintSpecs_[cosmicSignatureTokenMintSpecIndex_];
+						// #enable_asserts assert(cosmicSignatureTokenMintSpec_.account == _msgSender());
+						// #enable_asserts assert(cosmicSignatureTokenMintSpec_.value == cstPrizeAmount);
+						// #enable_asserts assert(mainPrizeNumCosmicSignatureNfts > 0);
+						// #enable_asserts assert(cosmicSignatureNftOwnerAddresses_.length - cosmicSignatureTokenMintSpecIndex_ == mainPrizeNumCosmicSignatureNfts);
+						// #enable_asserts uint256 testingRandomNumber_ = RandomNumberHelpers.generateRandomNumber(randomNumberSeedWrapper_.value ^ 0xf31b8a99e26873fa8f00ea66784b5282292f4eb27ac79baa2caf1f7efd2b0e8a);
+						// #enable_asserts assert(cosmicSignatureNftOwnerAddresses_[cosmicSignatureTokenMintSpecIndex_ + testingRandomNumber_ % mainPrizeNumCosmicSignatureNfts] == _msgSender());
+						cosmicSignatureNftId_ = firstCosmicSignatureNftId_ + cosmicSignatureTokenMintSpecIndex_;
+						emit MainPrizeClaimed(
+							roundNum,
+							_msgSender(),
+							mainEthPrizeAmount_,
+							cosmicSignatureTokenMintSpec_.value,
+							cosmicSignatureNftId_,
+							cosmicSignatureNftOwnerAddresses_.length - cosmicSignatureTokenMintSpecIndex_,
+							timeoutTimeToWithdrawSecondaryPrizes_
+						);
 					}
 
 					// #endregion
@@ -648,53 +666,33 @@ abstract contract MainPrize is
 					// #endregion
 					// #region CST, CS NFT For The Last CST Bidder
 
-					if (cosmicSignatureTokenMintSpecIndex_ > 1) {
-						// #enable_asserts assert(cosmicSignatureTokenMintSpecIndex_ == 2);
+					if (cosmicSignatureTokenMintSpecIndex_ > 0) {
+						// #enable_asserts assert(cosmicSignatureTokenMintSpecIndex_ == 1);
 						// #enable_asserts assert(lastCstBidderAddress != address(0));
 						// -- cosmicSignatureTokenMintSpecIndex_;
-						ICosmicSignatureToken.MintSpec memory cosmicSignatureTokenMintSpec_ = cosmicSignatureTokenMintSpecs_[1];
+						ICosmicSignatureToken.MintSpec memory cosmicSignatureTokenMintSpec_ = cosmicSignatureTokenMintSpecs_[0];
 						// #enable_asserts assert(cosmicSignatureTokenMintSpec_.account == lastCstBidderAddress);
 						// #enable_asserts assert(cosmicSignatureTokenMintSpec_.value == cstPrizeAmount);
-						// #enable_asserts assert(cosmicSignatureNftOwnerAddresses_[1] == lastCstBidderAddress);
-						-- cosmicSignatureNftId_;
+						// #enable_asserts assert(cosmicSignatureNftOwnerAddresses_[0] == lastCstBidderAddress);
+						// -- cosmicSignatureNftId_;
+						// #enable_asserts assert(cosmicSignatureNftId_ == firstCosmicSignatureNftId_ + 1);
 						emit LastCstBidderPrizePaid(
 							roundNum,
 							cosmicSignatureTokenMintSpec_.account,
 							cosmicSignatureTokenMintSpec_.value,
-							cosmicSignatureNftId_
+							firstCosmicSignatureNftId_
 						);
 					} else {
-						// #enable_asserts assert(cosmicSignatureTokenMintSpecIndex_ == 1);
+						// #enable_asserts assert(cosmicSignatureTokenMintSpecIndex_ == 0);
 						// #enable_asserts assert(lastCstBidderAddress == address(0));
+						// #enable_asserts assert(cosmicSignatureNftId_ == firstCosmicSignatureNftId_);
 					}
 
 					// #endregion
-					// #region ETH, CST, CS NFT For Main Prize Beneficiary
-
-					{
-						// // #enable_asserts assert(cosmicSignatureTokenMintSpecIndex_ == ???);
-						// -- cosmicSignatureTokenMintSpecIndex_;
-						ICosmicSignatureToken.MintSpec memory cosmicSignatureTokenMintSpec_ = cosmicSignatureTokenMintSpecs_[0];
-						// #enable_asserts assert(cosmicSignatureTokenMintSpec_.account == _msgSender());
-						// #enable_asserts assert(cosmicSignatureTokenMintSpec_.value == cstPrizeAmount);
-						// #enable_asserts assert(cosmicSignatureNftOwnerAddresses_[0] == _msgSender());
-						// -- cosmicSignatureNftId_;
-						// #enable_asserts assert(cosmicSignatureNftId_ == firstCosmicSignatureNftId_ + 1);
-						emit MainPrizeClaimed(
-							roundNum,
-							_msgSender(),
-							mainEthPrizeAmount_,
-							cosmicSignatureTokenMintSpec_.value,
-							firstCosmicSignatureNftId_,
-							timeoutTimeToWithdrawSecondaryPrizes_
-						);
-					}
-
-					// #endregion
-					// #region
+					// #region //
 
 					// // #enable_asserts assert(cosmicSignatureTokenMintSpecIndex_ == 0);
-					// #enable_asserts assert(cosmicSignatureNftId_ == firstCosmicSignatureNftId_ + 1);
+					// // #enable_asserts assert(cosmicSignatureNftId_ == firstCosmicSignatureNftId_ + 1);
 
 					// #endregion
 				}
@@ -706,6 +704,28 @@ abstract contract MainPrize is
 		}
 
 		// #endregion
+	}
+
+	// #endregion
+	// #region `_pickRaffleWinnerAddress`
+
+	/// @notice Picks a bid with probability proportional to its raffle weight and returns its bidder.
+	function _pickRaffleWinnerAddress(
+		RoundStats storage roundStatsReference_,
+		RandomNumberHelpers.RandomNumberSeedWrapper memory randomNumberSeedWrapper_
+	) private view returns (address) {
+		// #enable_smtchecker /*
+		unchecked
+		// #enable_smtchecker */
+		{
+			uint256 randomNumber_ = RandomNumberHelpers.generateRandomNumber(randomNumberSeedWrapper_);
+			uint256 bidRaffleTotalWeight_ = BidRaffleWeightHelpers.getTotalWeight(roundStatsReference_);
+			// #enable_asserts assert(bidRaffleTotalWeight_ > 0);
+			uint256 raffleWinnerBidIndex_ = BidRaffleWeightHelpers.findBidIndex(roundStatsReference_, randomNumber_ % bidRaffleTotalWeight_);
+			address raffleWinnerAddress_ = roundStatsReference_.bidsInfo[raffleWinnerBidIndex_].bidderAddress;
+			// #enable_asserts assert(raffleWinnerAddress_ != address(0));
+			return raffleWinnerAddress_;
+		}
 	}
 
 	// #endregion

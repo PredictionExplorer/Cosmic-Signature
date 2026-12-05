@@ -25,10 +25,7 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	// #endregion
 	// #region ETH Donations
 
-	/// @notice
-	/// [Comment-202605181]
-	/// Details about ETH donations with additional info made to the Game.
-	/// [/Comment-202605181]
+	/// @notice Details about ETH donations with additional info made to the Game.
 	/// @dev Comment-202503111 relates and/or applies.
 	EthDonationWithInfoRecord[] public ethDonationWithInfoRecords;
 
@@ -38,10 +35,7 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	// /// @dev todo-9 Rename to `lastBidTypeCode`.
 	// BidType public lastBidType;
 
-	/// @notice
-	/// [Comment-202605182]
-	/// The address of the account that placed the last bid.
-	/// [/Comment-202605182]
+	/// @notice The address of the account that placed the last bid.
 	/// @dev
 	/// [Comment-202502044]
 	/// Issue. This equals `bidderAddress` in the last `roundStats[roundNum].bidsInfo` item.
@@ -49,11 +43,8 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// [/Comment-202502044]
 	address public lastBidderAddress;
 
-	/// @notice
-	/// [Comment-202605183]
-	/// The address of the account that placed the last CST bid.
+	/// @notice The address of the account that placed the last CST bid.
 	/// This will remain zero if nobody bids with CST during the current bidding round.
-	/// [/Comment-202605183]
 	address public lastCstBidderAddress;
 
 	/// @dev
@@ -66,7 +57,10 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// Issue. It could make sense to combine `roundStats` and `biddersInfo`,
 	/// but doing so would break storage layout compatibility, so Comment-202609134 applies.
 	/// [/Comment-202610054]
-	/// ToDo-202607169-1 applies.
+	/// [ToDo-202607169-1]
+	/// Before upgrading to the next contract version, revisit OpenZeppelin annotations
+	/// that acknowledge storage variable renames or type changes.
+	/// [/ToDo-202607169-1]
 	/// @custom:oz-renamed-from bidderAddresses
 	/// @custom:oz-retyped-from mapping(uint256 => ICosmicSignatureGameStorage.BidderAddresses)
 	mapping(uint256 roundNum => RoundStats) public roundStats;
@@ -75,12 +69,9 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// Comment-202610054 applies.
 	mapping(uint256 roundNum => mapping(address bidderAddress => BidderInfo)) public biddersInfo;
 
-	/// @notice
-	/// [Comment-202605184]
-	/// Endurance Champion is the participant who remained the last bidder for the longest single continuous duration
+	/// @notice Endurance Champion is the participant who remained the last bidder for the longest single continuous duration
 	/// during the bidding round.
 	/// It makes no difference if they bid multiple times in a row. The durations do not get added up.
-	/// [/Comment-202605184]
 	/// [Comment-202511053]
 	/// See `${workspaceFolder}/docs/endurance-chrono-README.md` for details and possibly better definitions
 	/// of Endurance Champion and Chrono-Warrior.
@@ -104,11 +95,8 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 
 	uint256 public prevEnduranceChampionDuration;
 
-	/// @notice
-	/// [Comment-202605185]
-	/// Chrono-Warrior is the participant who remained Endurance Champion for the longest continuous duration
+	/// @notice Chrono-Warrior is the participant who remained Endurance Champion for the longest continuous duration
 	/// during the bidding round.
-	/// [/Comment-202605185]
 	/// Comment-202511053 applies.
 	/// Comment-202503074 relates.
 	/// @dev Comment-202411099 applies.
@@ -123,18 +111,12 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	// #endregion
 	// #region Bidding
 
-	/// @notice
-	/// [Comment-202605186]
-	/// Bidding round counter.
+	/// @notice Bidding round counter.
 	/// It starts with zero.
-	/// [/Comment-202605186]
 	/// @dev Comment-202503092 applies.
 	uint256 public roundNum;
 
-	/// @notice
-	/// [Comment-202605187]
-	/// Delay duration from when the main prize gets claimed until the next bidding round activates.
-	/// [/Comment-202605187]
+	/// @notice Delay duration from when the main prize gets claimed until the next bidding round activates.
 	/// Comment-202411064 applies.
 	/// [Comment-202412312]
 	/// We do not automatically increase this.
@@ -149,11 +131,8 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// Comment-202503092 applies.
 	uint256 public delayDurationBeforeRoundActivation;
 
-	/// @notice
-	/// [Comment-202605188]
-	/// The current bidding round activation time.
+	/// @notice The current bidding round activation time.
 	/// Starting at this point in time, people will be allowed to place bids.
-	/// [/Comment-202605188]
 	/// [Comment-202411064]
 	/// This is a configurable parameter.
 	/// [/Comment-202411064]
@@ -179,7 +158,10 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// [/Comment-202503092]
 	uint256 public roundActivationTime;
 
-	/// @notice Comment-202501025 applies.
+	/// @notice
+	/// [Comment-202501025]
+	/// We divide `mainPrizeTimeIncrementInMicroSeconds` by this.
+	/// [/Comment-202501025]
 	/// Comment-202508288 relates.
 	/// Comment-202411064 applies.
 	/// See also: `halveEthDutchAuctionEndingBidPrice`.
@@ -190,10 +172,8 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// ETH Dutch auction beginning bid price.
 	/// We calculate this based on `CosmicSignatureConstants.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER`.
 	/// [/Comment-202503084]
-	/// [Comment-202605192]
 	/// After contract deployment, this variable remains zero until we assign a valid value to it.
 	/// On the first bid of each bidding round (which is required to be ETH), we assign a valid value to this variable.
-	/// [/Comment-202605192]
 	/// Comment-202501063 relates.
 	uint256 public ethDutchAuctionBeginningBidPrice;
 
@@ -225,21 +205,13 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// Comment-202411064 applies.
 	uint256 public ethBidRefundAmountInGasToSwallowMaxLimit;
 
-	/// @notice
-	/// [Comment-202605194]
-	/// When the current CST Dutch auction began.
-	/// [/Comment-202605194]
+	/// @notice When the current CST Dutch auction began.
 	/// Comment-202501022 applies.
 	uint256 public cstDutchAuctionBeginningTimeStamp;
 
-	/// @notice In V1.
-	/// [Comment-202501025]
-	/// We divide `mainPrizeTimeIncrementInMicroSeconds` by this.
-	/// [/Comment-202501025]
-	/// Comment-202508288 relates.
-	/// Comment-202411064 applies.
-	/// @dev Comment-202606057 relates.
-	uint256 public cstDutchAuctionDurationDivisor;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from cstDutchAuctionDuration
+	uint256 private _retiredCstDutchAuctionDuration;
 
 	/// @notice
 	/// [Comment-202411066]
@@ -248,23 +220,18 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// We don't let this fall below `cstDutchAuctionBeginningBidPriceMinLimit`,
 	/// which relieves us from the annoyance of possible marginal cases, such as a bidding round lasting forever.
 	/// [/Comment-202411066]
-	/// In V3+, Comment-202611053 relates and/or applies.
-	/// [Comment-202605197]
+	/// Comment-202611053 relates and/or applies.
 	/// This variable becomes valid when someone places a CST bid in the current bidding round.
-	/// [/Comment-202605197]
 	/// @dev
 	/// [Comment-202605199]
 	/// This value is based on an actually paid CST base price or the applicable price floors.
 	/// The arithmetic involving it cannot overflow.
-	/// In V3+, Comment-202611052 relates.
+	/// Comment-202611052 relates.
 	/// Comment-202412033 relates.
 	/// [/Comment-202605199]
 	uint256 public cstDutchAuctionBeginningBidPrice;
 
-	/// @notice
-	/// [Comment-202605201]
-	/// Next bidding round first CST Dutch auction beginning bid price.
-	/// [/Comment-202605201]
+	/// @notice Next bidding round first CST Dutch auction beginning bid price.
 	/// Comment-202504212 applies.
 	uint256 public nextRoundFirstCstDutchAuctionBeginningBidPrice;
 
@@ -273,93 +240,59 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// Comment-202504212 relates.
 	uint256 public cstDutchAuctionBeginningBidPriceMinLimit;
 
-	/// @notice
-	/// [Comment-202605202]
-	/// Each Random Walk NFT is allowed to be used for bidding only once.
-	/// If an item of this array at a particular index is a nonzero it means the NFT with that ID has already been used for bidding.
-	/// [/Comment-202605202]
+	/// @notice Each Random Walk NFT is allowed to be used for bidding only once.
+	/// If an item at a particular index is a nonzero it means the NFT with that ID has already been used for bidding.
 	/// See also: `StakingWalletNftBase.usedNfts`.
 	mapping(uint256 nftId => uint256 nftWasUsed) public usedRandomWalkNfts;
 
-	/// @notice
-	/// [Comment-202605203]
-	/// The maximum allowed length of a bid message.
-	/// [/Comment-202605203]
+	/// @notice The maximum allowed length of a bid message.
 	/// [Comment-202409143]
 	/// This limits the number of bytes, which can be fewer UTF-8 characters.
 	/// [/Comment-202409143]
 	/// Comment-202411064 applies.
-	/// @dev
-	/// [Comment-202605204]
-	/// One might want to make this non-configurable.
+	/// @dev One might want to make this non-configurable.
 	/// But I feel that by keeping this configurable we leave the door open to change message format
 	/// and the logic the Front End and the Back End employ to process the message.
-	/// [/Comment-202605204]
 	uint256 public bidMessageLengthMaxLimit;
 
-	/// @notice In V1.
-	/// [Comment-202607273]
-	/// We mint this CST amount as a bidder reward for placing a bid.
-	/// In V2-, the bidder placing the bid receives the reward.
-	/// In V3+, the previous bidder receives it.
-	/// Comment-202605279 relates.
-	/// [/Comment-202607273]
+	/// @notice Multiplier used to calculate the previous bidder's CST reward.
 	/// Comment-202411064 applies.
-	/// @dev Comment-202606053 relates.
-	uint256 public bidCstRewardAmount;
+	/// @dev ToDo-202607169-1 applies.
+	/// // @custom:oz-renamed-from cstRewardAmountForBidding
+	/// @custom:oz-renamed-from bidCstRewardAmount
+	uint256 public bidCstRewardAmountMultiplier;
 
 	// #endregion
 	// #region Secondary Prizes
 
-	/// @notice
-	/// [Comment-202605206]
-	/// CST prize amount used to award: Main Prize Winner; the Last CST Bidder; Endurance Champion;
+	/// @notice CST prize amount used to award: Main Prize Winner; the Last CST Bidder; Endurance Champion;
 	/// Chrono-Warrior; a bidder who won CST and Cosmic Signature NFT raffle; a Random Walk NFT staker.
-	/// [/Comment-202605206]
 	/// Comment-202411064 applies.
 	uint256 public cstPrizeAmount;
 
-	/// @notice
-	/// [Comment-202605207]
-	/// The percentage of ETH in the Game contract account to be paid to Chrono-Warrior.
-	/// [/Comment-202605207]
+	/// @notice The percentage of ETH in the Game contract account to be paid to Chrono-Warrior.
 	/// Comment-202411064 applies.
 	uint256 public chronoWarriorEthPrizeAmountPercentage;
 
-	/// @notice
-	/// [Comment-202605208]
-	/// The percentage of ETH in the Game contract account to be used for raffle ETH prizes to be distributed to bidders.
-	/// [/Comment-202605208]
+	/// @notice The percentage of ETH in the Game contract account to be used for raffle ETH prizes to be distributed to bidders.
 	/// Comment-202411064 applies.
 	uint256 public raffleTotalEthPrizeAmountForBiddersPercentage;
 
-	/// @notice
-	/// [Comment-202605209]
-	/// The number of raffle ETH prizes to be distributed to bidders.
-	/// [/Comment-202605209]
+	/// @notice The number of raffle ETH prizes to be distributed to bidders.
 	/// Comment-202411064 applies.
 	uint256 public numRaffleEthPrizesForBidders;
 
-	/// @notice
-	/// [Comment-202605212]
-	/// The number of raffle Cosmic Signature NFTs to be minted and distributed to bidders.
+	/// @notice The number of raffle Cosmic Signature NFTs to be minted and distributed to bidders.
 	/// The same winners will also receive newly minted CST prizes.
-	/// [/Comment-202605212]
 	/// Comment-202411064 applies.
 	uint256 public numRaffleCosmicSignatureNftsForBidders;
 
-	/// @notice
-	/// [Comment-202605213]
-	/// The number of raffle Cosmic Signature NFTs to be minted and distributed to random Random Walk NFT stakers.
+	/// @notice The number of raffle Cosmic Signature NFTs to be minted and distributed to random Random Walk NFT stakers.
 	/// The same winners will also receive newly minted CST prizes.
-	/// [/Comment-202605213]
 	/// Comment-202411064 applies.
 	uint256 public numRaffleCosmicSignatureNftsForRandomWalkNftStakers;
 
-	/// @notice
-	/// [Comment-202605214]
-	/// The percentage of ETH in the Game contract account to reward Cosmic Signature NFT stakers.
-	/// [/Comment-202605214]
+	/// @notice The percentage of ETH in the Game contract account to reward Cosmic Signature NFT stakers.
 	/// Comment-202411064 applies.
 	uint256 public cosmicSignatureNftStakingTotalEthRewardAmountPercentage;
 
@@ -397,50 +330,34 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// Comment-202411064 applies.
 	uint256 public mainPrizeTimeIncrementIncreaseDivisor;
 
-	/// @notice
-	/// [Comment-202605216]
-	/// If the main prize winner doesn't claim the prize within this timeout, anybody will be welcomed to claim it.
-	/// [/Comment-202605216]
+	/// @notice If the main prize winner doesn't claim the prize within this timeout, anybody will be welcomed to claim it.
 	/// Comment-202411064 applies.
 	/// Comment-202412312 applies.
 	/// See also: `PrizesWallet.timeoutDurationToWithdrawPrizes`.
-	/// @dev Comment-202606175 relates.
 	uint256 public timeoutDurationToClaimMainPrize;
 
-	/// @notice
-	/// [Comment-202605217]
-	/// The percentage of ETH in the Game contract account to be paid to the main prize beneficiary.
-	/// [/Comment-202605217]
+	/// @notice The percentage of ETH in the Game contract account to be paid to the main prize beneficiary.
 	/// Comment-202411064 applies.
 	uint256 public mainEthPrizeAmountPercentage;
 
 	// #endregion
 	// #region Cosmic Signature Token
 
-	/// @notice
-	/// [Comment-202605218]
-	/// The `CosmicSignatureToken` contract address.
-	/// [/Comment-202605218]
+	/// @notice The `CosmicSignatureToken` contract address.
 	/// Comment-202411064 applies.
 	CosmicSignatureToken public token;
 
 	// #endregion
 	// #region Random Walk NFT
 
-	/// @notice
-	/// [Comment-202605219]
-	/// The `RandomWalkNFT` contract address.
-	/// [/Comment-202605219]
+	/// @notice The `RandomWalkNFT` contract address.
 	/// Comment-202411064 applies.
 	RandomWalkNFT public randomWalkNft;
 
 	// #endregion
 	// #region Cosmic Signature NFT
 
-	/// @notice
-	/// [Comment-202605221]
-	/// The `CosmicSignatureNft` contract address.
-	/// [/Comment-202605221]
+	/// @notice The `CosmicSignatureNft` contract address.
 	/// Comment-202411064 applies.
 	CosmicSignatureNft public nft;
 
@@ -462,21 +379,12 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	// #endregion
 	// #region Marketing
 
-	/// @notice
-	/// [Comment-202605222]
-	/// The `MarketingWallet` contract address.
-	/// [/Comment-202605222]
+	/// @notice The `MarketingWallet` contract address.
 	/// Comment-202411064 applies.
-	/// @dev
-	/// [Comment-202605224]
-	/// It's unnecessary to make this variable strongly typed.
-	/// [/Comment-202605224]
+	/// @dev It's unnecessary to make this variable strongly typed.
 	address public marketingWallet;
 
-	/// @notice
-	/// [Comment-202605225]
-	/// On main prize claim, we mint this CST amount to `marketingWallet`.
-	/// [/Comment-202605225]
+	/// @notice On main prize claim, we mint this CST amount to `marketingWallet`.
 	/// Comment-202411064 applies.
 	uint256 public marketingWalletCstContributionAmount;
 
@@ -495,10 +403,7 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// [/Comment-202411078]
 	address public charityAddress;
 
-	/// @notice
-	/// [Comment-202605226]
-	/// The percentage of ETH in the Game contract account to be donated to charity.
-	/// [/Comment-202605226]
+	/// @notice The percentage of ETH in the Game contract account to be donated to charity.
 	/// Comment-202411064 applies.
 	uint256 public charityEthDonationAmountPercentage;
 
@@ -508,20 +413,75 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	// Empty.
 
 	// #endregion
+	// #region Bidding V2
+
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from cstDutchAuctionDurationChangeDivisor
+	uint256 private _retiredCstDutchAuctionDurationChangeDivisor;
+
+	// #endregion
+	// #region Bidding V3
+
+	/// @notice
+	/// [Comment-202608181]
+	/// By how much the base CST bid price declines per second.
+	/// A typical ETH bid increases this and a typical CST bid reduces this, based on `cstBidPriceDeclineMultiplierChangeDivisor`.
+	/// [Comment-202608312]
+	/// As a result, bidders are encouraged to place about the same number of ETH and CST bids.
+	/// But an unintended consequence is that a typical ETH bid causes a small instant reduction of CST bid price, which is OK.
+	/// [/Comment-202608312]
+	/// [/Comment-202608181]
+	/// Comment-202611053 relates and/or applies.
+	/// Comment-202411064 applies.
+	/// Comment-202411172 applies.
+	/// @dev Comment-202611052 applies.
+	/// One might want to make this non-configurable. But when we increase `div` in the Comment-202606059 formula,
+	/// we also must increase `var` if `var < div`.
+	uint256 public cstBidPriceDeclineMultiplier;
+
+	/// @notice Comment-202608181 relates.
+	/// Comment-202411064 applies.
+	/// @dev Comment-202607301 applies.
+	uint256 public cstBidPriceDeclineMultiplierChangeDivisor;
+
+	/// @notice This controls the duration before `mainPrizeTime` during which a premium is to be added to a bid price.
+	/// The premium follows a power curve as the current time approaches `mainPrizeTime`,
+	/// and is capped at its deadline value afterwards.
+	/// Comment-202501025 applies.
+	/// Comment-202508288 relates.
+	/// Comment-202411064 applies.
+	/// @dev Comment-202607117 applies.
+	uint256 public roundLateBidDurationDivisor;
+
+	/// @notice Comment-202411064 applies.
+	/// @dev Comment-202607117 applies.
+	uint256 public roundLateBidPricePremiumAmountBaseMultiplier;
+
+	/// @notice Comment-202411064 applies.
+	/// @dev Comment-202607117 applies.
+	uint256 public roundLateBidPricePremiumAmountExponent;
+
+	// #endregion
+	// #region Main Prize V3
+
+	/// @notice The number of Cosmic Signature NFTs to be minted to the main prize beneficiary.
+	/// Comment-202411064 applies.
+	uint256 public mainPrizeNumCosmicSignatureNfts;
+
+	// #endregion
 	// #region Gap
 
 	/// @dev
 	/// [Comment-202412142]
 	/// Reserved storage space.
-	/// This technique is described at https://docs.openzeppelin.com/upgrades-plugins/1.x/writing-upgradeable .
+	/// This technique is described at https://docs.openzeppelin.com/upgrades-plugins/writing-upgradeable#storage-gaps .
 	/// [/Comment-202412142]
 	/// [Comment-202412148]
 	/// Although this is probably not needed here that much because this contract is the last in the inheritance list
 	/// among those containing storage variables.
-	/// In fact, `BiddingOpenBid`, does introduce a new variable, but that's just a test contract.
 	/// [/Comment-202412148]
 	// solhint-disable-next-line var-name-mixedcase
-	uint256[1 << 30] private __gap_persistent;
+	uint256[(1 << 30) - 1 - 6] private __gap_persistent;
 
 	// todo-1 Transient storage is not yet supported for reference types.
 	/// @dev Comment-202412142 applies.

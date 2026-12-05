@@ -35,29 +35,29 @@ interface ICosmicSignatureToken is IERC20, IERC20Permit, IAddressValidator {
 	}
 
 	/// @notice Mints a token amount and assigns it to the given account.
-	/// Only the `CosmicSignatureGame` contract is permitted to call this method.
+	/// Only the game contract is permitted to call this method.
 	/// @param account_ The address that will receive the newly minted token amount.
 	/// @param value_ The token amount to mint.
 	/// It's OK if it's zero.
 	function mint(address account_, uint256 value_) external;
 
 	/// @notice Burns the given token amount from the given account.
-	/// Only the `CosmicSignatureGame` contract is permitted to call this method.
+	/// Only the game contract is permitted to call this method.
 	/// @param account_ The address from which to burn funds.
 	/// @param value_ The token amount to burn.
 	/// It's OK if it's zero.
 	function burn(address account_, uint256 value_) external;
 
 	/// @notice Calling this method is equivalent to calling `mint` zero or more times.
-	/// Only the `CosmicSignatureGame` contract is permitted to call this method.
+	/// Only the game contract is permitted to call this method.
 	function mintMany(MintSpec[] calldata specs_) external;
 
 	/// @notice Calling this method is equivalent to calling `burn` zero or more times.
-	/// Only the `CosmicSignatureGame` contract is permitted to call this method.
+	/// Only the game contract is permitted to call this method.
 	function burnMany(MintSpec[] calldata specs_) external;
 
 	/// @notice Calling this method is equivalent to calling `mint` and/or `burn` zero or more times.
-	/// Only the `CosmicSignatureGame` contract is permitted to call this method.
+	/// Only the game contract is permitted to call this method.
 	/// The order of mints and burns can make a difference between the operation succeeding or failing.
 	function mintAndBurnMany(MintOrBurnSpec[] calldata specs_) external;
 

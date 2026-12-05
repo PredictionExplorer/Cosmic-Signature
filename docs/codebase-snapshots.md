@@ -6,13 +6,13 @@ Each snapshot branch preserves the Solidity sources, tests, and other files for 
 
 The first eight digits of each branch name are the date of its base commit (`YYYYMMDD`). Each snapshot branch has a unique date. Tests process the snapshots in ascending date order.
 
-| Game version | Snapshot branch and build outputs | Base commit | Build source | Game implementation on Arbitrum One |
+| Game version | Snapshot branch and build outputs | Base commit | Build source | Game implementation contract on Arbitrum One |
 | --- | --- | --- | --- | --- |
 | V1 | [20260505-v1-snapshot](../codebase-snapshots/20260505-v1-snapshot/) | `3f166f4fab71` | `5450e528` | `0x7739148013777c485AD9f3d971e1005Eca686661` |
 | V2 | [20260625-CosmicSignatureGameV2-snapshot](../codebase-snapshots/20260625-CosmicSignatureGameV2-snapshot/) | `3f52eaaf2258` | `b6730805` | `0x50eB3d05d2C463949DE9238D419385594f7AdB97` |
 | V3 | [20261125-CosmicSignatureGameV3-snapshot](../codebase-snapshots/20261125-CosmicSignatureGameV3-snapshot/) | `d9f8b82c` | `d9f8b82c` | `0xc1b97E1b0baC86248653B18706dbC5c8898c5c06` |
 
-A typical test deploys the game and its production contracts from the V1 snapshot artifacts. The OpenZeppelin Upgrades plugin creates the game proxy. Any third-party contract deployed alongside the game would also belong in that snapshot. All application contracts deployed with V1 came from `contracts/production/`.
+A typical test deploys the game and its production contracts from the V1 snapshot artifacts. The OpenZeppelin Upgrades plugin creates the game proxy contract. Any third-party contract deployed alongside the game would also belong in that snapshot. All application contracts deployed with V1 came from `contracts/production/`.
 
 Tests deploy `RandomWalkNFT` and test-only contracts from the current Git checkout. The original Random Walk NFT contract was deployed years before V1 with older versions of Solidity and OpenZeppelin. The local contract has the same ABI, so these tests do not need a separate snapshot for it.
 
@@ -24,7 +24,7 @@ Tests select artifacts by **codebase snapshot index**. In `src/CodebaseSnapshotT
 
 ## Selecting the Snapshot Branch Commits
 
-We downloaded the verified V1, V2, and V3 game implementation sources from ArbiScan. The `@arbitrum` and `@openzeppelin` sources were identical across all three downloads and have remained unchanged in the project since before V1 deployment.
+We downloaded the verified V1, V2, and V3 game implementation contract sources from ArbiScan. The `@arbitrum` and `@openzeppelin` sources were identical across all three downloads and have remained unchanged in the project since before V1 deployment.
 
 For V1 and V2, we compared every downloaded file under `contracts/production/`, including subfolders, with the Git blob at the same path in each commit. All 48 files for each version had to match byte for byte. Several commits matched. For each of these two snapshot branches we chose the newest match on the first-parent history of `main`. The V3 snapshot branch was created from the development branch `20261109_v4`.
 

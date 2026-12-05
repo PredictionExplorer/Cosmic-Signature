@@ -832,7 +832,7 @@ class GameModel {
 		const stakingDepositSucceeds_ = numStakedCosmicSignatureNfts_ > 0n;
 		const numLuckyStakers_ = (numStakedRandomWalkNfts_ > 0n) ? this.numRaffleCosmicSignatureNftsForRandomWalkNftStakers : 0n;
 		const hasLastCstBidder_ = this.lastCstBidderAddress !== hre.ethers.ZeroAddress;
-		// Mirrors Comment-202606011: main, lastCst?, endurance, chrono, raffle bidders, lucky stakers (+ marketing CST-only).
+		// Counts the CST prize entries in Comment-202606011, excluding the marketing wallet.
 		const numCstPrizeMints_ = 1n + (hasLastCstBidder_ ? 1n : 0n) + 2n + this.numRaffleCosmicSignatureNftsForBidders + numLuckyStakers_;
 		// Comment-202511104: before V3, one CS NFT per CST prize mint; in V3+, the main prize beneficiary
 		// receives `mainPrizeNumCosmicSignatureNfts` CS NFTs instead of 1.

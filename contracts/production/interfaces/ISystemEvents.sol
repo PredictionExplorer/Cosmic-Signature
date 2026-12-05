@@ -43,21 +43,40 @@ interface ISystemEvents {
 	/// @param newValue The new value.
 	event EthBidRefundAmountInGasToSwallowMaxLimitChanged(uint256 newValue);
 
-	/// @notice Emitted when `cstDutchAuctionDurationDivisor` is changed.
-	/// @param newValue The new value.
-	event CstDutchAuctionDurationDivisorChanged(uint256 newValue);
-
 	/// @notice Emitted when `cstDutchAuctionBeginningBidPriceMinLimit` is changed.
 	/// @param newValue The new value.
 	event CstDutchAuctionBeginningBidPriceMinLimitChanged(uint256 newValue);
+
+	/// @notice Emitted when the owner changes `cstBidPriceDeclineMultiplier`.
+	/// [Comment-202608319]
+	/// When a bid changes this parameter, we emit `BidPlaced` instead.
+	/// [/Comment-202608319]
+	/// @param newValue The new value.
+	event CstBidPriceDeclineMultiplierChanged(uint256 newValue);
+
+	/// @notice Emitted when `cstBidPriceDeclineMultiplierChangeDivisor` is changed.
+	/// @param newValue The new value.
+	event CstBidPriceDeclineMultiplierChangeDivisorChanged(uint256 newValue);
+
+	/// @notice Emitted when `roundLateBidDurationDivisor` is changed.
+	/// @param newValue The new value.
+	event RoundLateBidDurationDivisorChanged(uint256 newValue);
+
+	/// @notice Emitted when `roundLateBidPricePremiumAmountBaseMultiplier` is changed.
+	/// @param newValue The new value.
+	event RoundLateBidPricePremiumAmountBaseMultiplierChanged(uint256 newValue);
+
+	/// @notice Emitted when `roundLateBidPricePremiumAmountExponent` is changed.
+	/// @param newValue The new value.
+	event RoundLateBidPricePremiumAmountExponentChanged(uint256 newValue);
 
 	/// @notice Emitted when `bidMessageLengthMaxLimit` is changed.
 	/// @param newValue The new value.
 	event BidMessageLengthMaxLimitChanged(uint256 newValue);
 
-	/// @notice Emitted when `bidCstRewardAmount` is changed.
+	/// @notice Emitted when `bidCstRewardAmountMultiplier` is changed.
 	/// @param newValue The new value.
-	event BidCstRewardAmountChanged(uint256 newValue);
+	event BidCstRewardAmountMultiplierChanged(uint256 newValue);
 
 	/// @notice Emitted when `cstPrizeAmount` is changed.
 	/// @param newValue The new value.
@@ -106,6 +125,10 @@ interface ISystemEvents {
 	/// @notice Emitted when `mainEthPrizeAmountPercentage` is changed.
 	/// @param newValue The new value.
 	event MainEthPrizeAmountPercentageChanged(uint256 newValue);
+
+	/// @notice Emitted when `mainPrizeNumCosmicSignatureNfts` is changed.
+	/// @param newValue The new value.
+	event MainPrizeNumCosmicSignatureNftsChanged(uint256 newValue);
 
 	/// @notice Emitted when `token` is changed.
 	/// @param newValue The new value.

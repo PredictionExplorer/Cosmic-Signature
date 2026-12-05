@@ -75,7 +75,7 @@ interface IStakingWalletCosmicSignatureNft is IStakingWalletNftBase {
 	/// @notice Receives an ETH deposit to be distributed to stakers.
 	/// This method is not designed to handle the case when there are no staked NFTs,
 	/// so in that case, near Comment-202410161, it will revert the transaction with the division-by-zero panic.
-	/// Only the `CosmicSignatureGame` contract is permitted to call this method.
+	/// Only the game contract is permitted to call this method.
 	/// It's because otherwise the backend would have to support the processing of any unexpected deposits.
 	/// `msg.value` can potentially be zero.
 	/// @param roundNum_ The ended bidding round number.

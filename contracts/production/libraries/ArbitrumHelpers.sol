@@ -10,8 +10,8 @@ library ArbitrumHelpers {
 	event ArbGasInfoGetGasBacklogCallFailed();
 	event ArbGasInfoGetL1PricingUnitsSinceUpdateCallFailed();
 
-	ArbSys internal constant arbSys = ArbSys(address(0x64));
-	ArbGasInfo internal constant arbGasInfo = ArbGasInfo(address(0x6C));
+	ArbSys private constant _arbSys = ArbSys(address(0x64));
+	ArbGasInfo private constant _arbGasInfo = ArbGasInfo(address(0x6C));
 
 	function tryGetArbBlockNumber() internal /*view*/ returns (bool isSuccess_, uint256 arbBlockNumber_) {
 		{
@@ -23,7 +23,7 @@ library ArbitrumHelpers {
 			// but Solidity doesn't appear to guarantee that the transaction won't be reversed after certain errors.
 			// Comment-202502043 relates.
 			// [/Comment-202506296]
-			(isSuccess_, returnData_) = address(arbSys).call(abi.encodeCall(ArbSys.arbBlockNumber, ()));
+			(isSuccess_, returnData_) = address(_arbSys).call(abi.encodeCall(ArbSys.arbBlockNumber, ()));
 
 			if (isSuccess_) {
 				if (returnData_.length == 256 / 8) {
@@ -44,7 +44,7 @@ library ArbitrumHelpers {
 			bytes memory returnData_;
 
 			// Comment-202506296 applies.
-			(isSuccess_, returnData_) = address(arbSys).call(abi.encodeCall(ArbSys.arbBlockHash, (arbBlockNumber_)));
+			(isSuccess_, returnData_) = address(_arbSys).call(abi.encodeCall(ArbSys.arbBlockHash, (arbBlockNumber_)));
 
 			if (isSuccess_) {
 				if (returnData_.length == 32) {
@@ -68,7 +68,7 @@ library ArbitrumHelpers {
 			// This method (almost?) always returns a different value for each transaction.
 			// [/Comment-202506298]
 			// Comment-202506296 applies.
-			(isSuccess_, returnData_) = address(arbGasInfo).call(abi.encodeCall(ArbGasInfo.getGasBacklog, ()));
+			(isSuccess_, returnData_) = address(_arbGasInfo).call(abi.encodeCall(ArbGasInfo.getGasBacklog, ()));
 
 			if (isSuccess_) {
 				if (returnData_.length == 256 / 8) {
@@ -92,7 +92,7 @@ library ArbitrumHelpers {
 
 			// Comment-202506298 applies.
 			// Comment-202506296 applies.
-			(isSuccess_, returnData_) = address(arbGasInfo).call(abi.encodeCall(ArbGasInfo.getL1PricingUnitsSinceUpdate, ()));
+			(isSuccess_, returnData_) = address(_arbGasInfo).call(abi.encodeCall(ArbGasInfo.getL1PricingUnitsSinceUpdate, ()));
 
 			if (isSuccess_) {
 				if (returnData_.length == 256 / 8) {

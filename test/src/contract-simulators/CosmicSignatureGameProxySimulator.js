@@ -199,7 +199,6 @@ async function createCosmicSignatureGameProxySimulator(
 		// #region `_extendMainPrizeTime`
 
 		_extendMainPrizeTime: function(transactionBlock_) {
-			// Comment-202606175 applies.
 			const mainPrizeTimeIncrement_ = this.getMainPrizeTimeIncrement();
 			const mainPrizeCorrectedTime_ = BigInt(Math.max(Number(this.mainPrizeTime), transactionBlock_.timestamp));
 			this.mainPrizeTime = mainPrizeCorrectedTime_ + mainPrizeTimeIncrement_;

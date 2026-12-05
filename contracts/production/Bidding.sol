@@ -15,6 +15,7 @@ import { IERC721 } from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import { CosmicSignatureConstants } from "./libraries/CosmicSignatureConstants.sol";
 import { CosmicSignatureErrors } from "./libraries/CosmicSignatureErrors.sol";
 import { CosmicSignatureHelpers } from "./libraries/CosmicSignatureHelpers.sol";
+import { BidRaffleWeightHelpers } from "./libraries/BidRaffleWeightHelpers.sol";
 import { ICosmicSignatureToken } from "./interfaces/ICosmicSignatureToken.sol";
 import { CosmicSignatureGameStorage } from "./CosmicSignatureGameStorage.sol";
 import { BiddingCommon } from "./BiddingCommon.sol";
@@ -36,14 +37,13 @@ abstract contract Bidding is
 	// #region `receive`
 
 	receive() external payable override nonReentrant /*_onlyRoundIsActive*/ {
-		_bidWithEth((-1), "");
+		_bidWithEth((-1), "", 0);
 	}
 
 	// #endregion
 	// #region `halveEthDutchAuctionEndingBidPrice`
-	
+
 	/// @dev
-	/// [Comment-202508184]
 	/// Symbols Accessed Here:
 	///    `onlyOwner`.
 	///    // `CosmicSignatureErrors.EthDutchAuctionEndingBidPriceHalvingError`.
@@ -62,12 +62,9 @@ abstract contract Bidding is
 	///    `_setEthDutchAuctionDurationDivisor`.
 	///    `_setEthDutchAuctionEndingBidPriceDivisor`.
 	///    `getEthDutchAuctionDurations`.
-	/// [/Comment-202508184]
 	function halveEthDutchAuctionEndingBidPrice() external override onlyOwner() _onlyNonFirstRound() /*_onlyRoundIsInactive()*/ _onlyBeforeBidPlacedInRound() {
-		// [Comment-202605285]
 		// Check out comments near this method declaration in `IBidding`.
 		// It's possible to implement this logic in an external script, but it's more robust in a method.
-		// [/Comment-202605285]
 		//
 		// [Comment-202508102]
 		// This method changes `ethDutchAuctionDurationDivisor` and `ethDutchAuctionEndingBidPriceDivisor`.
@@ -96,10 +93,8 @@ abstract contract Bidding is
 
 		uint256 newEthDutchAuctionEndingBidPriceDivisor_ = ethDutchAuctionEndingBidPriceDivisor;
 
-		// [Comment-202508187]
-		// This is what `getNextEthBidPriceAdvanced` returns when `ethDutchAuctionElapsedDuration_ >= ethDutchAuctionDuration_`.
+		// This is what `_getNextEthBidPriceBaseAdvanced` returns when `ethDutchAuctionElapsedDuration_ >= ethDutchAuctionDuration_`.
 		// We have validated a tighter condition near Comment-202508096.
-		// [/Comment-202508187]
 		// Comment-202501301 applies.
 		// Comment-202508103 applies.
 		uint256 currentEthBidPrice_;
@@ -120,9 +115,7 @@ abstract contract Bidding is
 		unchecked
 		// #enable_smtchecker */
 		{
-			// [Comment-202508189]
 			// The new ETH Dutch auction ending bid price, which is approximately a half of `currentEthBidPrice_`.
-			// [/Comment-202508189]
 			// Comment-202501301 applies.
 			// Comment-202508103 applies.
 			uint256 ethDutchAuctionEndingBidPrice_ = ethDutchAuctionBeginningBidPrice / newEthDutchAuctionEndingBidPriceDivisor_ + 1;
@@ -131,7 +124,7 @@ abstract contract Bidding is
 			// We need a formula to adjust `ethDutchAuctionDurationDivisor` so that
 			// the value returned by `getNextEthBidPrice` leapped as little as possible.
 			//
-			// This is how `getNextEthBidPriceAdvanced` calculates the current ETH bid price.
+			// This is how `_getNextEthBidPriceBaseAdvanced` calculates the current base ETH bid price.
 			// It needs to remain being approximately equal `currentEthBidPrice_`.
 			//
 			// ethDutchAuctionBeginningBidPrice -
@@ -217,10 +210,11 @@ abstract contract Bidding is
 	function bidWithEthAndDonateToken(
 		int256 randomWalkNftId_,
 		string memory message_,
+		uint256 bidCstRewardAmountMinLimit_,
 		IERC20 tokenAddress_,
 		uint256 amount_
 	) external payable override nonReentrant /*_onlyRoundIsActive*/ {
-		_bidWithEth(randomWalkNftId_, message_);
+		_bidWithEth(randomWalkNftId_, message_, bidCstRewardAmountMinLimit_);
 		prizesWallet.donateToken(roundNum, _msgSender(), tokenAddress_, amount_);
 	}
 
@@ -230,24 +224,25 @@ abstract contract Bidding is
 	function bidWithEthAndDonateNft(
 		int256 randomWalkNftId_,
 		string memory message_,
+		uint256 bidCstRewardAmountMinLimit_,
 		IERC721 nftAddress_,
 		uint256 nftId_
 	) external payable override nonReentrant /*_onlyRoundIsActive*/ {
-		_bidWithEth(randomWalkNftId_, message_);
+		_bidWithEth(randomWalkNftId_, message_, bidCstRewardAmountMinLimit_);
 		prizesWallet.donateNft(roundNum, _msgSender(), nftAddress_, nftId_);
 	}
 
 	// #endregion
 	// #region `bidWithEth`
 
-	function bidWithEth(int256 randomWalkNftId_, string memory message_) external payable override nonReentrant /*_onlyRoundIsActive*/ {
-		_bidWithEth(randomWalkNftId_, message_);
+	function bidWithEth(int256 randomWalkNftId_, string memory message_, uint256 bidCstRewardAmountMinLimit_) external payable override nonReentrant /*_onlyRoundIsActive*/ {
+		_bidWithEth(randomWalkNftId_, message_, bidCstRewardAmountMinLimit_);
 	}
 
 	// #endregion
 	// #region `_bidWithEth`
 
-	function _bidWithEth(int256 randomWalkNftId_, string memory message_) private /*nonReentrant*/ /*_onlyRoundIsActive*/ {
+	function _bidWithEth(int256 randomWalkNftId_, string memory message_, uint256 bidCstRewardAmountMinLimit_) private /* nonReentrant() */ /* _onlyRoundIsActive() */ {
 		// #region
 
 		// #enable_smtchecker /*
@@ -261,8 +256,25 @@ abstract contract Bidding is
 			// #endregion
 			// #region
 
+			uint256 bidCstRewardAmount_ = 0;
+			if (lastBidderAddress != address(0)) {
+				// This can be zero.
+				bidCstRewardAmount_ = getBidCstRewardAmountAdvanced(int256(0));
+
+				// [Comment-202412045]
+				// Performing this validatin sooner -- to minimize transaction fee in case the validation fails.
+				// [/Comment-202412045]
+				if ( ! (bidCstRewardAmount_ >= bidCstRewardAmountMinLimit_) ) {
+					revert CosmicSignatureErrors.BidCstRewardAmountMinLimitNotReached(bidCstRewardAmount_, bidCstRewardAmountMinLimit_);
+				}
+			}
+
+			// #endregion
+			// #region
+
 			// Comment-202503162 relates and/or applies.
-			uint256 ethBidPrice_ = getNextEthBidPriceAdvanced(int256(0));
+			uint256 ethBidPriceBase_ = _getNextEthBidPriceBaseAdvanced(int256(0));
+			uint256 ethBidPrice_ = _addRoundLateBidPricePremiumAmountIfNeeded(ethBidPriceBase_, int256(0));
 			uint256 paidEthPrice_ =
 				(randomWalkNftId_ < int256(0)) ?
 				ethBidPrice_ :
@@ -273,21 +285,17 @@ abstract contract Bidding is
 
 			int256 overpaidEthPrice_ = int256(msg.value) - int256(paidEthPrice_);
 			if (overpaidEthPrice_ == int256(0)) {
-				// [Comment-202605286]
 				// This is the most common case. Doing nothing. Not spending any gas.
-				// [/Comment-202605286]
 			} else if (overpaidEthPrice_ > int256(0)) {
-				// [Comment-202605288]
 				// If the bidder sent more ETH than required, but we are not going to refund the excess,
 				// treating the whole received amount as what they were supposed to send.
 				// Comment-202502052 relates and/or applies.
-				// [/Comment-202605288]
 				{
 					// Comment-202606216 applies.
 					// // #enable_asserts assert(tx.gasprice > 0);
 
 					// // [Comment-202607014]
-					// // This is how the AI suggests to deal with the Comment-202606216 issue.
+					// // This is how an AI agent suggests to deal with the Comment-202606216 issue.
 					// // It says that this logic avoids refund-transfer side effects that would make gas estimation less reliable.
 					// // But this idea kinda smells. It appears to be an unnecessary complication.
 					// // One issue with it is that it does not include the refund sending into the gas estimation,
@@ -308,9 +316,7 @@ abstract contract Bidding is
 					}
 				}
 			} else {
-				// [Comment-202412045]
-				// Performing this validatin sooner -- to minimize transaction fee in case the validation fails.
-				// [/Comment-202412045]
+				// Comment-202412045 applies.
 				revert CosmicSignatureErrors.InsufficientReceivedBidAmount(/* "The current ETH bid price is greater than the amount you transferred.", */ paidEthPrice_, msg.value);
 			}
 
@@ -333,11 +339,9 @@ abstract contract Bidding is
 					);
 				}
 
-				// [Comment-202502091]
 				// It would probably be a bad idea to evaluate something like
 				// `randomWalkNft._isAuthorized` or `randomWalkNft._isApprovedOrOwner`.
 				// Comment-202502063 relates.
-				// [/Comment-202502091]
 				if ( ! (_msgSender() == randomWalkNft.ownerOf(uint256(randomWalkNftId_))) ) {
 
 					revert CosmicSignatureErrors.CallerIsNotNftOwner(
@@ -357,17 +361,27 @@ abstract contract Bidding is
 			// #endregion
 			// #region
 
+			{
+				RoundStats storage roundStatsReference_ = roundStats[roundNum];
+				BidRaffleWeightHelpers.saveForNextBid(roundStatsReference_, ethBidPriceBase_);
+				roundStatsReference_.totalSpentEthAmount += paidEthPrice_;
+				if (paidEthPrice_ > roundStatsReference_.maxEthBidPrice) {
+					roundStatsReference_.maxEthBidPrice = paidEthPrice_;
+				}
+			}
 			biddersInfo[roundNum][_msgSender()].totalSpentEthAmount += paidEthPrice_;
 			if (lastBidderAddress == address(0)) {
-				ethDutchAuctionBeginningBidPrice = ethBidPrice_ * CosmicSignatureConstants.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
+				ethDutchAuctionBeginningBidPrice = ethBidPriceBase_ * CosmicSignatureConstants.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
+			} else {
+				_mintBidCstRewardAmountIfNeeded(bidCstRewardAmount_);
 			}
 
 			// [Comment-202501061]
 			// This formula ensures that the result increases.
 			// [/Comment-202501061]
-			nextEthBidPrice = CosmicSignatureHelpers.tryIncreaseValueExponentially(ethBidPrice_, ethBidPriceIncreaseDivisor) + 1;
+			nextEthBidPrice = CosmicSignatureHelpers.tryIncreaseValueExponentially(ethBidPriceBase_, ethBidPriceIncreaseDivisor) + 1;
 
-			token.mint(_msgSender(), bidCstRewardAmount);
+			uint256 newCstBidPriceDeclineMultiplier_ = _tryIncreaseCstBidPriceDeclineMultiplier();
 			_bidCommon(/*bidType_,*/ message_);
 			emit BidPlaced(
 				roundNum,
@@ -376,27 +390,19 @@ abstract contract Bidding is
 				-1,
 				randomWalkNftId_,
 				message_,
+				bidCstRewardAmount_,
+				newCstBidPriceDeclineMultiplier_,
 				mainPrizeTime
 			);
 
 			// #endregion
 			// #region
 
-			// [Comment-202505096]
 			// Refunding excess ETH if the bidder sent significantly more than required.
 			// Comment-202502052 relates.
-			// [/Comment-202505096]
 			if (overpaidEthPrice_ > int256(0)) {
-				// // #enable_asserts // #disable_smtchecker uint256 gasUsed1_ = gasleft();
-				// // #enable_asserts // #disable_smtchecker uint256 gasUsed2_ = gasleft();
-
 				// [Comment-202506219/]
 				CosmicSignatureHelpers.transferEthTo(payable(_msgSender()), uint256(overpaidEthPrice_));
-
-				// // #enable_asserts // #disable_smtchecker gasUsed2_ -= gasleft();
-				// // #enable_asserts // #disable_smtchecker gasUsed1_ -= gasleft();
-				// // #enable_asserts // #disable_smtchecker uint256 accurateGasUsed_ = gasUsed2_ - (gasUsed1_ - gasUsed2_);
-				// // #enable_asserts // #disable_smtchecker console.log("Gas Used =", gasUsed1_, gasUsed2_, accurateGasUsed_);
 			}
 
 			// #endregion
@@ -416,6 +422,14 @@ abstract contract Bidding is
 	// #region `getNextEthBidPriceAdvanced`
 
 	function getNextEthBidPriceAdvanced(int256 currentTimeOffset_) public view override returns (uint256) {
+		uint256 ethBidPriceBase_ = _getNextEthBidPriceBaseAdvanced(currentTimeOffset_);
+		return _addRoundLateBidPricePremiumAmountIfNeeded(ethBidPriceBase_, currentTimeOffset_);
+	}
+
+	// #endregion
+	// #region `_getNextEthBidPriceBaseAdvanced`
+
+	function _getNextEthBidPriceBaseAdvanced(int256 currentTimeOffset_) private view returns (uint256) {
 		// #enable_smtchecker /*
 		unchecked
 		// #enable_smtchecker */
@@ -424,39 +438,39 @@ abstract contract Bidding is
 			if (lastBidderAddress == address(0)) {
 				nextEthBidPrice_ = ethDutchAuctionBeginningBidPrice;
 
-				// Comment-202605294 relates.
-				// #enable_asserts assert((nextEthBidPrice_ == 0) == (roundNum == 0));
-				if (nextEthBidPrice_ == 0) {
+				// // A fresh deployment would use the fixed opening price in round zero.
+				// if (nextEthBidPrice_ == 0) {
+				// 	return CosmicSignatureConstants.FIRST_ROUND_INITIAL_ETH_BID_PRICE;
+				// }
 
-					nextEthBidPrice_ = CosmicSignatureConstants.FIRST_ROUND_INITIAL_ETH_BID_PRICE;
+				// Comment-202605294 applies.
+				// #enable_asserts assert(nextEthBidPrice_ > 0);
+				// #enable_asserts assert(roundNum > 0);
+
+				int256 ethDutchAuctionElapsedDuration_ = getDurationElapsedSinceRoundActivation() + currentTimeOffset_;
+				if (ethDutchAuctionElapsedDuration_ <= int256(0)) {
+					// Doing nothing.
 				} else {
-					int256 ethDutchAuctionElapsedDuration_ = getDurationElapsedSinceRoundActivation() + currentTimeOffset_;
-					if (ethDutchAuctionElapsedDuration_ <= int256(0)) {
-						// Doing nothing.
+					// If this assertion fails, further assertions will not necessarily succeed and the behavior will not necessarily be correct.
+					// #enable_asserts assert(ethDutchAuctionEndingBidPriceDivisor > 1);
+
+					// [Comment-202501301]
+					// Adding 1 to ensure that the result is a nonzero.
+					// Comment-202503162 relates and/or applies.
+					// [/Comment-202501301]
+					// [Comment-202508103]
+					// Similar formulas exist in multiple places.
+					// [/Comment-202508103]
+					uint256 ethDutchAuctionEndingBidPrice_ = nextEthBidPrice_ / ethDutchAuctionEndingBidPriceDivisor + 1;
+					// #enable_asserts assert(ethDutchAuctionEndingBidPrice_ > 0 && ethDutchAuctionEndingBidPrice_ <= nextEthBidPrice_);
+
+					uint256 ethDutchAuctionDuration_ = _getEthDutchAuctionDuration();
+					if (uint256(ethDutchAuctionElapsedDuration_) < ethDutchAuctionDuration_) {
+						// Comment-202508191 relates.
+						uint256 ethDutchAuctionBidPriceDifference_ = nextEthBidPrice_ - ethDutchAuctionEndingBidPrice_;
+						nextEthBidPrice_ -= ethDutchAuctionBidPriceDifference_ * uint256(ethDutchAuctionElapsedDuration_) / ethDutchAuctionDuration_;
 					} else {
-						// [Comment-202605289]
-						// If this assertion fails, further assertions will not necessarily succeed and the behavior will not necessarily be correct.
-						// [/Comment-202605289]
-						// #enable_asserts assert(ethDutchAuctionEndingBidPriceDivisor > 1);
-
-						// [Comment-202501301]
-						// Adding 1 to ensure that the result is a nonzero.
-						// Comment-202503162 relates and/or applies.
-						// [/Comment-202501301]
-						// [Comment-202508103]
-						// Similar formulas exist in multiple places.
-						// [/Comment-202508103]
-						uint256 ethDutchAuctionEndingBidPrice_ = nextEthBidPrice_ / ethDutchAuctionEndingBidPriceDivisor + 1;
-						// #enable_asserts assert(ethDutchAuctionEndingBidPrice_ > 0 && ethDutchAuctionEndingBidPrice_ <= nextEthBidPrice_);
-
-						uint256 ethDutchAuctionDuration_ = _getEthDutchAuctionDuration();
-						if (uint256(ethDutchAuctionElapsedDuration_) < ethDutchAuctionDuration_) {
-							// Comment-202508191 relates.
-							uint256 ethDutchAuctionBidPriceDifference_ = nextEthBidPrice_ - ethDutchAuctionEndingBidPrice_;
-							nextEthBidPrice_ -= ethDutchAuctionBidPriceDifference_ * uint256(ethDutchAuctionElapsedDuration_) / ethDutchAuctionDuration_;
-						} else {
-							nextEthBidPrice_ = ethDutchAuctionEndingBidPrice_;
-						}
+						nextEthBidPrice_ = ethDutchAuctionEndingBidPrice_;
 					}
 				}
 			} else {
@@ -522,10 +536,11 @@ abstract contract Bidding is
 	function bidWithCstAndDonateToken(
 		uint256 cstPriceMaxLimit_,
 		string memory message_,
+		uint256 bidCstRewardAmountMinLimit_,
 		IERC20 tokenAddress_,
 		uint256 amount_
 	) external override nonReentrant /*_onlyRoundIsActive*/ {
-		_bidWithCst(cstPriceMaxLimit_, message_);
+		_bidWithCst(cstPriceMaxLimit_, message_, bidCstRewardAmountMinLimit_);
 		prizesWallet.donateToken(roundNum, _msgSender(), tokenAddress_, amount_);
 	}
 
@@ -535,32 +550,31 @@ abstract contract Bidding is
 	function bidWithCstAndDonateNft(
 		uint256 cstPriceMaxLimit_,
 		string memory message_,
+		uint256 bidCstRewardAmountMinLimit_,
 		IERC721 nftAddress_,
 		uint256 nftId_
 	) external override nonReentrant /*_onlyRoundIsActive*/ {
-		_bidWithCst(cstPriceMaxLimit_, message_);
+		_bidWithCst(cstPriceMaxLimit_, message_, bidCstRewardAmountMinLimit_);
 		prizesWallet.donateNft(roundNum, _msgSender(), nftAddress_, nftId_);
 	}
 
 	// #endregion
 	// #region `bidWithCst`
 
-	function bidWithCst(uint256 cstPriceMaxLimit_, string memory message_) external override nonReentrant /*_onlyRoundIsActive*/ {
-		_bidWithCst(cstPriceMaxLimit_, message_);
+	function bidWithCst(uint256 cstPriceMaxLimit_, string memory message_, uint256 bidCstRewardAmountMinLimit_) external override nonReentrant /*_onlyRoundIsActive*/ {
+		_bidWithCst(cstPriceMaxLimit_, message_, bidCstRewardAmountMinLimit_);
 	}
 
 	// #endregion
 	// #region `_bidWithCst`
 
-	function _bidWithCst(uint256 cstPriceMaxLimit_, string memory message_) private /*nonReentrant*/ /*_onlyRoundIsActive*/ {
-		// [Comment-202412251]
+	function _bidWithCst(uint256 cstPriceMaxLimit_, string memory message_, uint256 bidCstRewardAmountMinLimit_) private /* nonReentrant() */ /* _onlyRoundIsActive() */ {
 		// This is a common sense requirement.
 		// The marketing wallet isn't supposed to bid with CST.
 		// The behavior isn't necessarily going to be correct if this condition is not met,
 		// but it appears that it's not going to be too bad,
 		// so it's probably unnecessary to spend gas to `require` this.
 		// That said, the marketing wallet is a contract that is not capable of bidding. So this assertion is guaranteed to succeed.
-		// [/Comment-202412251]
 		// #enable_asserts assert(_msgSender() != marketingWallet);
 
 		// #enable_smtchecker /*
@@ -574,35 +588,73 @@ abstract contract Bidding is
 			// but it's guaranteed that we will not skip that validation, unless we revert before it.
 			// [/Comment-202501045]
 
+			// This can be zero.
+			uint256 bidCstRewardAmount_ = getBidCstRewardAmountAdvanced(int256(0));
+
+			// Comment-202412045 applies.
+			if ( ! (bidCstRewardAmount_ >= bidCstRewardAmountMinLimit_) ) {
+				revert CosmicSignatureErrors.BidCstRewardAmountMinLimitNotReached(bidCstRewardAmount_, bidCstRewardAmountMinLimit_);
+			}
+
 			// Comment-202503162 relates and/or applies.
-			uint256 paidCstPrice_ = getNextCstBidPriceAdvanced(int256(0));
+			uint256 cstBidPriceBase_ = _getNextCstBidPriceBaseAdvanced(int256(0));
+			uint256 paidCstPrice_ = /* (cstBidPriceBase_ > 0) ? */ _addRoundLateBidPricePremiumAmountIfNeeded(cstBidPriceBase_, int256(0)) /* : 0 */;
 
 			// Comment-202412045 applies.
 			if ( ! (paidCstPrice_ <= cstPriceMaxLimit_) ) {
 				revert CosmicSignatureErrors.InsufficientReceivedBidAmount(/* "The current CST bid price is greater than the maximum you allowed.", */ paidCstPrice_, cstPriceMaxLimit_);
 			}
 
+			_burnCstBidPriceAndMintBidCstRewardAmountIfNeeded(paidCstPrice_, bidCstRewardAmount_);
 			{
-				ICosmicSignatureToken.MintOrBurnSpec[] memory mintAndBurnSpecs_ = new ICosmicSignatureToken.MintOrBurnSpec[](2);
-				mintAndBurnSpecs_[0].account = _msgSender();
-
-				// [Comment-202409177]
-				// Burning before minting requires the bidder to have the amount to burn.
-				// [/Comment-202409177]
-				// [Comment-202610173]
-				// It probably makes little sense to call `ERC20Burnable.burn` or `ERC20Burnable.burnFrom` instead.
-				// [/Comment-202610173]
-				// Comment-202606074 relates and/or applies.
-				mintAndBurnSpecs_[0].value = ( - int256(paidCstPrice_) );
-
-				mintAndBurnSpecs_[1].account = _msgSender();
-				mintAndBurnSpecs_[1].value = int256(bidCstRewardAmount);
-				token.mintAndBurnMany(mintAndBurnSpecs_);
+				RoundStats storage roundStatsReference_ = roundStats[roundNum];
+				uint256 ethBidPriceBase_ = _getNextEthBidPriceBaseAdvanced(int256(0));
+				BidRaffleWeightHelpers.saveForNextBid(roundStatsReference_, ethBidPriceBase_);
+				++ roundStatsReference_.numCstBids;
+				roundStatsReference_.totalSpentCstAmount += paidCstPrice_;
+				if (paidCstPrice_ > roundStatsReference_.maxCstBidPrice) {
+					roundStatsReference_.maxCstBidPrice = paidCstPrice_;
+				}
 			}
 			biddersInfo[roundNum][_msgSender()].totalSpentCstAmount += paidCstPrice_;
 			cstDutchAuctionBeginningTimeStamp = block.timestamp;
+			uint256 newCstBidPriceDeclineMultiplier_ = _tryReduceCstBidPriceDeclineMultiplier();
+
+			// // [Comment-202609292]
+			// // Doubling the effective paid CST price.
+			// //
+			// // Actually, this idea makes no sense because someone else (the previous bidder) gets bid CST reward.
+			// // Although the same bidder can bid again from the same or different account,
+			// // but it appears to be a bad idea to attempt to treat that case differently.
+			// // The rest of this comment describes this idea as if the bidder who bids was getting the reward
+			// // within the same transaction. Parts of it might still be relevant.
+			// //
+			// // Bid CST reward will begin increasing from zero after this bid.
+			// // Problem is that the logic kinda gets disrupted by ETH bids, because they also reset bid CST reward.
+			// // So when ETH bid price becomes high enough to discourage ETH bids, CST bids immediately become more appealing,
+			// // because ETH bids no longer reset CST bid rewards,
+			// // which results in lots of consequitive CST bids towards the end of the round.
+			// // One might want to maintain separate CST rewards for ETH and CST bids,
+			// // so that the bids didn't reset each other's rewards.
+			// //
+			// // V2- simply doubles `cstBidPriceBase_` here.
+			// // That is in some way better because if bid CST reward gets reset by an ETH bid,
+			// // on next CST bid `cstBidPriceBase_` is lower, so CST bids get an instant priority boost,
+			// // which, in turn, goes away as soon as people stop bidding with ETH.
+			// // [/Comment-202609292]
+			// uint256 newCstDutchAuctionBeginningBidPrice_ =
+			// 	uint256(
+			// 		CosmicSignatureHelpers.max(
+			// 			(int256(cstBidPriceBase_) - int256(bidCstRewardAmount_)) * int256(CosmicSignatureConstants.CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER),
+			// 			int256(Math.max(cstDutchAuctionBeginningBidPriceMinLimit, newCstBidPriceDeclineMultiplier_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_DURATION_MIN_LIMIT))
+			// 		)
+			// 	);
+
 			uint256 newCstDutchAuctionBeginningBidPrice_ =
-				Math.max(paidCstPrice_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER, cstDutchAuctionBeginningBidPriceMinLimit);
+				Math.max(
+					cstBidPriceBase_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER,
+					Math.max(cstDutchAuctionBeginningBidPriceMinLimit, newCstBidPriceDeclineMultiplier_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_DURATION_MIN_LIMIT)
+				);
 			cstDutchAuctionBeginningBidPrice = newCstDutchAuctionBeginningBidPrice_;
 			if (lastCstBidderAddress == address(0)) {
 				// Comment-202501045 applies.
@@ -623,6 +675,8 @@ abstract contract Bidding is
 				int256(paidCstPrice_),
 				-1,
 				message_,
+				bidCstRewardAmount_,
+				newCstBidPriceDeclineMultiplier_,
 				mainPrizeTime
 			);
 		}
@@ -639,31 +693,101 @@ abstract contract Bidding is
 	// #region `getNextCstBidPriceAdvanced`
 
 	function getNextCstBidPriceAdvanced(int256 currentTimeOffset_) public view override returns (uint256) {
+		uint256 cstBidPriceBase_ = _getNextCstBidPriceBaseAdvanced(currentTimeOffset_);
+		return /* (cstBidPriceBase_ > 0) ? */ _addRoundLateBidPricePremiumAmountIfNeeded(cstBidPriceBase_, currentTimeOffset_) /* : 0 */;
+	}
+
+	// #endregion
+	// #region `_getNextCstBidPriceBaseAdvanced`
+
+	/// @param currentTimeOffset_ Comment-202501107 applies.
+	/// @return The CST bid price without the late-bid premium.
+	function _getNextCstBidPriceBaseAdvanced(int256 currentTimeOffset_) private view returns (uint256) {
 		// #enable_smtchecker /*
 		unchecked
 		// #enable_smtchecker */
 		{
-			(uint256 cstDutchAuctionDuration_, int256 cstDutchAuctionRemainingDuration_) = _getCstDutchAuctionTotalAndRemainingDurations();
-
-			// [Comment-202608054]
-			// This can exceed `cstDutchAuctionDuration_`.
-			// [/Comment-202608054]
-			// [Comment-202608052]
+			// This can be negative.
 			// In that case, Comment-202501107 allows us to not do our best to produce a good result.
-			// [/Comment-202608052]
-			cstDutchAuctionRemainingDuration_ -= currentTimeOffset_;
-
-			if (cstDutchAuctionRemainingDuration_ <= int256(0)) {
-				return 0;
-			}
+			int256 cstDutchAuctionElapsedDuration_ = int256(_getCstDutchAuctionElapsedDuration()) + currentTimeOffset_;
 
 			// Comment-202501307 relates and/or applies.
 			uint256 cstDutchAuctionBeginningBidPrice_ =
 				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionBeginningBidPrice : cstDutchAuctionBeginningBidPrice;
 
-			uint256 nextCstBidPrice_ = cstDutchAuctionBeginningBidPrice_ * uint256(cstDutchAuctionRemainingDuration_) / cstDutchAuctionDuration_;
-			return nextCstBidPrice_;
+			// Comment-202611052 applies.
+			int256 nextCstBidPrice_ =
+				int256(cstDutchAuctionBeginningBidPrice_) - cstDutchAuctionElapsedDuration_ * int256(cstBidPriceDeclineMultiplier);
+
+			return (nextCstBidPrice_ > int256(0)) ? uint256(nextCstBidPrice_) : 0;
 		}
+	}
+
+	// #endregion
+	// #region `_tryIncreaseCstBidPriceDeclineMultiplier`
+
+	function _tryIncreaseCstBidPriceDeclineMultiplier() private returns (uint256) {
+		// // [Comment-202609294]
+		// // This idea makes no sense for the same reason the Comment-202609292 idea does.
+		// // [/Comment-202609294]
+		// // ToDo-9 Implement the Comment-202611053 duration guard.
+		// // #enable_smtchecker /*
+		// unchecked
+		// // #enable_smtchecker */
+		// {
+		// 	uint256 bidCstRewardAmountPerSecond_ = bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds;
+		// 	uint256 cstBidPriceDeclineEffectiveMultiplier_ = cstBidPriceDeclineMultiplier + bidCstRewardAmountPerSecond_;
+		// 	cstBidPriceDeclineEffectiveMultiplier_ = CosmicSignatureHelpers.tryIncreaseValueExponentially(cstBidPriceDeclineEffectiveMultiplier_, cstBidPriceDeclineMultiplierChangeDivisor);
+		// 	int256 newCstBidPriceDeclineMultiplier_ = int256(cstBidPriceDeclineEffectiveMultiplier_) - int256(bidCstRewardAmountPerSecond_);
+		// 	cstBidPriceDeclineMultiplier = uint256(newCstBidPriceDeclineMultiplier_);
+		// }
+
+		// #enable_smtchecker /*
+		unchecked
+		// #enable_smtchecker */
+		{
+			uint256 newCstBidPriceDeclineMultiplier_ =
+				CosmicSignatureHelpers.tryIncreaseValueExponentially(cstBidPriceDeclineMultiplier, cstBidPriceDeclineMultiplierChangeDivisor);
+
+			// Comment-202501307 relates and/or applies.
+			uint256 cstDutchAuctionBeginningBidPrice_ =
+				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionBeginningBidPrice : cstDutchAuctionBeginningBidPrice;
+
+			if (newCstBidPriceDeclineMultiplier_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_DURATION_MIN_LIMIT <= cstDutchAuctionBeginningBidPrice_) {
+				cstBidPriceDeclineMultiplier = newCstBidPriceDeclineMultiplier_;
+				return newCstBidPriceDeclineMultiplier_;
+			}
+			return cstBidPriceDeclineMultiplier;
+		}
+	}
+
+	// #endregion
+	// #region `_tryReduceCstBidPriceDeclineMultiplier`
+
+	function _tryReduceCstBidPriceDeclineMultiplier() private returns (uint256) {
+		// // Comment-202609294 applies.
+		// // #enable_smtchecker /*
+		// unchecked
+		// // #enable_smtchecker */
+		// {
+		// 	uint256 bidCstRewardAmountPerSecond_ = bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds;
+		// 	uint256 cstBidPriceDeclineEffectiveMultiplier_ = cstBidPriceDeclineMultiplier + bidCstRewardAmountPerSecond_;
+		// 	cstBidPriceDeclineEffectiveMultiplier_ = CosmicSignatureHelpers.tryReduceValueExponentially(cstBidPriceDeclineEffectiveMultiplier_, cstBidPriceDeclineMultiplierChangeDivisor);
+		// 	int256 newCstBidPriceDeclineMultiplier_ = int256(cstBidPriceDeclineEffectiveMultiplier_) - int256(bidCstRewardAmountPerSecond_);
+		//
+		// 	// todo-9 Does this logic guarantee that a subsequent call to `_tryIncreaseCstBidPriceDeclineMultiplier`
+		// 	// todo-9 will increase this value?
+		// 	if (newCstBidPriceDeclineMultiplier_ <= int256(0)) {
+		// 		newCstBidPriceDeclineMultiplier_ = int256(1);
+		// 	}
+		//
+		// 	cstBidPriceDeclineMultiplier = uint256(newCstBidPriceDeclineMultiplier_);
+		// }
+
+		uint256 newCstBidPriceDeclineMultiplier_ =
+			CosmicSignatureHelpers.tryReduceValueExponentially(cstBidPriceDeclineMultiplier, cstBidPriceDeclineMultiplierChangeDivisor);
+		cstBidPriceDeclineMultiplier = newCstBidPriceDeclineMultiplier_;
+		return newCstBidPriceDeclineMultiplier_;
 	}
 
 	// #endregion
@@ -683,7 +807,11 @@ abstract contract Bidding is
 		unchecked
 		// #enable_smtchecker */
 		{
-			uint256 cstDutchAuctionDuration_ = mainPrizeTimeIncrementInMicroSeconds / cstDutchAuctionDurationDivisor;
+			// Comment-202501307 relates and/or applies.
+			uint256 cstDutchAuctionBeginningBidPrice_ =
+				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionBeginningBidPrice : cstDutchAuctionBeginningBidPrice;
+
+			uint256 cstDutchAuctionDuration_ = (cstDutchAuctionBeginningBidPrice_ + (cstBidPriceDeclineMultiplier - 1)) / cstBidPriceDeclineMultiplier;
 			return cstDutchAuctionDuration_;
 		}
 	}
@@ -703,30 +831,168 @@ abstract contract Bidding is
 	}
 
 	// #endregion
-	// #region `_getCstDutchAuctionTotalAndRemainingDurations`
+	// #region `_addRoundLateBidPricePremiumAmountIfNeeded`
 
-	function _getCstDutchAuctionTotalAndRemainingDurations() private view returns (uint256, int256) {
+	/// @notice The premium affects prices bidders are required to pay and paid-amount stats only;
+	/// price updates and raffle weights use the base price.
+	/// @param bidPrice_ As mentioned in Comment-202607119, if it's zero the result will be zero as well.
+	function _addRoundLateBidPricePremiumAmountIfNeeded(uint256 bidPrice_, int256 currentTimeOffset_) private view returns (uint256 adjustedBidPrice_) {
 		// #enable_smtchecker /*
 		unchecked
 		// #enable_smtchecker */
 		{
-			uint256 cstDutchAuctionDuration_ = _getCstDutchAuctionDuration();
-			uint256 cstDutchAuctionElapsedDuration_ = _getCstDutchAuctionElapsedDuration();
-			int256 cstDutchAuctionRemainingDuration_ = int256(cstDutchAuctionDuration_) - int256(cstDutchAuctionElapsedDuration_);
-			return (cstDutchAuctionDuration_, cstDutchAuctionRemainingDuration_);
+			adjustedBidPrice_ = bidPrice_;
+			if (lastBidderAddress != address(0)) {
+				uint256 roundLateBidDuration_ = getRoundLateBidDuration();
+				int256 durationUntilMainPrize_ = getDurationUntilMainPrize() - currentTimeOffset_;
+
+				// It could be more correct to add 1 to this so that we reached bid price max premium 1 second before `mainPrizeTime`,
+				// but it would make little difference.
+				int256 roundLateBidElapsedDuration_ = int256(roundLateBidDuration_) - durationUntilMainPrize_;
+
+				if (roundLateBidElapsedDuration_ > int256(0)) {
+					if (durationUntilMainPrize_ < int256(0)) {
+						// #enable_asserts assert(uint256(roundLateBidElapsedDuration_) > roundLateBidDuration_);
+						roundLateBidElapsedDuration_ = int256(roundLateBidDuration_);
+					} else {
+						// #enable_asserts assert(uint256(roundLateBidElapsedDuration_) <= roundLateBidDuration_);
+					}
+
+					// [Comment-202607119]
+					// Prototyping the formula in JavaScript.
+					// These expressions are equivalent:
+					// (2n ** 13n) ** 8n == 2n ** (13n * 8n) == 1n << (13n * 8n)
+					// This is our max premium exponentiation base:
+					// Math.trunc((20 * 60) * 3567993 * 2 ** 13 / (60 * 60 * 1e6)) == 9742
+					// We multiply and then divide by `2 ** 13` to increase resolution of integer math.
+					// Max premium multiplier to multiply bid price by:
+					// 9742 ** 8 / 2 ** (13 * 8) == ~4
+					// Let's say, our bid price is 1_000_000_000. Calculating max premium:
+					// (9742n ** 8n * 1_000_000_000n) >> (13n * 8n) == 4_000_050_302n
+					//
+					// [Comment-202610216]
+					// This cannot overflow.
+					// Comment-202605199 relates.
+					// [/Comment-202610216]
+					// This can be zero.
+					// [/Comment-202607119]
+					uint256 roundLateBidPricePremiumAmount_ =
+						( (uint256(roundLateBidElapsedDuration_) * roundLateBidPricePremiumAmountBaseMultiplier / mainPrizeTimeIncrementInMicroSeconds) ** roundLateBidPricePremiumAmountExponent *
+						  adjustedBidPrice_
+						) >>
+						(roundLateBidPricePremiumAmountExponent * CosmicSignatureConstants.ROUND_LATE_BID_PRICE_PREMIUM_AMOUNT_RESOLUTION_EXPONENT);
+
+					// Comment-202610216 applies.
+					adjustedBidPrice_ += roundLateBidPricePremiumAmount_;
+				}
+			}
+		}
+	}
+
+	// #endregion
+	// #region `getRoundLateBidDuration`
+
+	function getRoundLateBidDuration() public view override returns (uint256) {
+		// #enable_smtchecker /*
+		unchecked
+		// #enable_smtchecker */
+		{
+			uint256 roundLateBidDuration_ = mainPrizeTimeIncrementInMicroSeconds / roundLateBidDurationDivisor;
+			return roundLateBidDuration_;
+		}
+	}
+
+	// #endregion
+	// #region `getBidCstRewardAmount`
+
+	function getBidCstRewardAmount() external view override returns (uint256) {
+		return getBidCstRewardAmountAdvanced(int256(0));
+	}
+
+	// #endregion
+	// #region `getBidCstRewardAmountAdvanced`
+
+	function getBidCstRewardAmountAdvanced(int256 currentTimeOffset_) public view override returns (uint256) {
+		// #enable_smtchecker /*
+		unchecked
+		// #enable_smtchecker */
+		{
+			// Comment-202501022 applies.
+			// And that's OK, because no bid CST reward is minted on the first bid in a bidding round.
+			uint256 lastBidTimeStampCopy_ = biddersInfo[roundNum][lastBidderAddress].lastBidTimeStamp;
+
+			int256 elapsedDuration_ = int256(block.timestamp) + currentTimeOffset_ - int256(lastBidTimeStampCopy_);
+			uint256 bidCstRewardAmount_ = 0;
+			if (elapsedDuration_ > int256(0)) {
+				// [Comment-202607167]
+				// If elapsed duration grows in proportion to `mainPrizeTimeIncrementInMicroSeconds`,
+				// the reward for that interval is unchanged. The purpose of this logic
+				// is to attempt to be neither inflationary nor deflationary for CST, but it does not guarantee a constant CST supply.
+				// [/Comment-202607167]
+				bidCstRewardAmount_ = uint256(elapsedDuration_) * bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds;
+				// // #enable_asserts // #disable_smtchecker console.log("202609282", bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds, bidCstRewardAmount_ / uint256(elapsedDuration_));
+			}
+			return bidCstRewardAmount_;
+		}
+	}
+
+	// #endregion
+	// #region `_mintBidCstRewardAmountIfNeeded`
+
+	/// @param bidCstRewardAmount_ The CST amount to mint. May be zero.
+	function _mintBidCstRewardAmountIfNeeded(uint256 bidCstRewardAmount_) private {
+		if (bidCstRewardAmount_ > 0) {
+			// [Comment-202607163]
+			// `CosmicSignatureToken` performs no call into the token recipient,
+			// so a hostile last bidder contract that reverts on any incoming call or token callback
+			// cannot prevent this minting from succeeding, and therefore cannot block further bids.
+			// [/Comment-202607163]
+			token.mint(lastBidderAddress, bidCstRewardAmount_);
+		}
+	}
+
+	// #endregion
+	// #region `_burnCstBidPriceAndMintBidCstRewardAmountIfNeeded`
+
+	/// @param cstBidPrice_ The CST amount to burn. May be zero, but unlikely is.
+	/// @param bidCstRewardAmount_ The CST amount to mint. May be zero.
+	function _burnCstBidPriceAndMintBidCstRewardAmountIfNeeded(uint256 cstBidPrice_, uint256 bidCstRewardAmount_) private {
+		// #enable_smtchecker /*
+		unchecked
+		// #enable_smtchecker */
+		{
+			if (bidCstRewardAmount_ > 0) {
+				ICosmicSignatureToken.MintOrBurnSpec[] memory mintAndBurnSpecs_ = new ICosmicSignatureToken.MintOrBurnSpec[](2);
+				mintAndBurnSpecs_[0].account = _msgSender();
+
+				// Burning before minting requires the bidder to have the amount to burn.
+				// [Comment-202610173]
+				// It probably makes little sense to call `ERC20Burnable.burn` or `ERC20Burnable.burnFrom` instead.
+				// [/Comment-202610173]
+				// Comment-202606074 relates and/or applies.
+				mintAndBurnSpecs_[0].value = ( - int256(cstBidPrice_) );
+
+				// This is not guaranteed to be nonzero because we reach this point
+				// before the validation near Comment-202501044, discussed in Comment-202501045, can revert.
+				// Comment-202607163 applies.
+				mintAndBurnSpecs_[1].account = lastBidderAddress;
+
+				mintAndBurnSpecs_[1].value = int256(bidCstRewardAmount_);
+				token.mintAndBurnMany(mintAndBurnSpecs_);
+			} else {
+				// There is no Comment-202606074 issue here.
+				token.burn(_msgSender(), cstBidPrice_);
+			}
 		}
 	}
 
 	// #endregion
 	// #region `_bidCommon`
 
-	/// @notice
-	/// [Comment-202605291]
-	/// Handles common bid logic.
-	/// [/Comment-202605291]
+	/// @notice Handles common bid logic.
 	/// @param message_ Comment-202503155 applies.
 	/// @dev Comment-202411169 relates and/or applies.
-	function _bidCommon(/*BidType bidType_,*/ string memory message_) private /*nonReentrant*/ /*_onlyRoundIsActive*/ {
+	function _bidCommon(/*BidType bidType_,*/ string memory message_) private /* nonReentrant() */ /* _onlyRoundIsActive() */ {
 		// #enable_smtchecker /*
 		unchecked
 		// #enable_smtchecker */
@@ -735,9 +1001,7 @@ abstract contract Bidding is
 				revert CosmicSignatureErrors.TooLongBidMessage(/* "Message is too long.", */ bytes(message_).length);
 			}
 
-			// [Comment-202605292]
 			// The first bid of the current bidding round?
-			// [/Comment-202605292]
 			if (lastBidderAddress == address(0)) {
 
 				// Comment-202411169 relates.

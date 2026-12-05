@@ -43,14 +43,14 @@ contract CosmicSignatureToken is
 	ICosmicSignatureToken {
 	// #region State
 
-	/// @notice The `CosmicSignatureGame` contract address.
+	/// @notice The game proxy contract address.
 	address public immutable game;
 
 	// #endregion
 	// #region `constructor`
 
 	/// @notice Constructor.
-	/// @param game_ The `CosmicSignatureGame` contract address.
+	/// @param game_ The game proxy contract address.
 	constructor(address game_)
 		_providedAddressIsNonZero(game_)
 		ERC20("CosmicSignatureToken", "CST")

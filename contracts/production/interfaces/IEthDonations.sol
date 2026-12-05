@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 pragma solidity =0.8.34;
 
-/// @notice Processes ETH donations made to `CosmicSignatureGame`.
+/// @notice Processes ETH donations made to the game.
 /// ETH donations serve the following purposes:
 ///    1. Allow the project founders to seed the Game with some money.
 ///    2. Allow people to advertise things.
@@ -42,7 +42,7 @@ interface IEthDonations {
 	/// Note that a user can force-send ETH to us by `selfdestruct`ing a contract,
 	/// which would result in the same outcome as a donation, except a respective event won't be emitted.
 	/// [/Comment-202610044]
-	/// See also: `donateEthWithInfo`, `IBidding.receive`, `IBidding1V2.receive`, `ICosmicSignatureGame.fallback`, `ICosmicSignatureGameV2.fallback`.
+	/// See also: `donateEthWithInfo`, `IBidding.receive`, `ICosmicSignatureGame.fallback`.
 	function donateEth() external payable;
 
 	/// @notice This method is similar to `donateEth`.

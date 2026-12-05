@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
 pragma solidity =0.8.34;
 
-import { CosmicSignatureGame } from "../production/CosmicSignatureGame.sol";
+import { CosmicSignatureGameV3 } from "../production/CosmicSignatureGameV3.sol";
+import { IBiddingV1 } from "./interfaces/IBiddingV1.sol";
 
 contract MaliciousBidder {
-	CosmicSignatureGame public immutable cosmicSignatureGame;
+	CosmicSignatureGameV3 public immutable cosmicSignatureGame;
 	uint256 public modeCode = 0;
 	uint256 public transient reentryDepth;
 
-	constructor(CosmicSignatureGame cosmicSignatureGame_) {
+	constructor(CosmicSignatureGameV3 cosmicSignatureGame_) {
 		cosmicSignatureGame = cosmicSignatureGame_;
 	}
 
@@ -21,11 +22,11 @@ contract MaliciousBidder {
 	}
 
 	function doBidWithEth(int256 randomWalkNftId_, string memory message_) public payable {
-		cosmicSignatureGame.bidWithEth{value: msg.value}(randomWalkNftId_, message_);
+		IBiddingV1(address(cosmicSignatureGame)).bidWithEth{value: msg.value}(randomWalkNftId_, message_);
 	}
 
 	function doBidWithCst(uint256 cstPriceMaxLimit_, string memory message_) public {
-		cosmicSignatureGame.bidWithCst(cstPriceMaxLimit_, message_);
+		IBiddingV1(address(cosmicSignatureGame)).bidWithCst(cstPriceMaxLimit_, message_);
 	}
 
 	function doClaimMainPrize() public {

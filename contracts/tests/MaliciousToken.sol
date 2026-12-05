@@ -2,14 +2,14 @@
 pragma solidity =0.8.34;
 
 import { PrizesWallet } from "../production/PrizesWallet.sol";
-import { CosmicSignatureGame } from "../production/CosmicSignatureGame.sol";
+import { CosmicSignatureGameV3 } from "../production/CosmicSignatureGameV3.sol";
 import { MaliciousActorBase } from "./MaliciousActorBase.sol";
 
 /// @notice This contract can be used where an ERC-20 or ERC-721 contract is needed.
 contract MaliciousToken is MaliciousActorBase {
 	// mapping(address => uint256 balanceAmount) public balanceAmounts;
 
-	constructor(PrizesWallet prizesWallet_, CosmicSignatureGame game_) MaliciousActorBase(prizesWallet_, game_) {
+	constructor(PrizesWallet prizesWallet_, CosmicSignatureGameV3 game_) MaliciousActorBase(prizesWallet_, game_) {
 		// Doing nothing.
 	}
 

@@ -6,6 +6,7 @@ pragma solidity =0.8.34;
 // #endregion
 // #region
 
+import { CosmicSignatureConstants } from "./libraries/CosmicSignatureConstants.sol";
 import { CosmicSignatureGameStorage } from "./CosmicSignatureGameStorage.sol";
 import { IBidStatistics } from "./interfaces/IBidStatistics.sol";
 
@@ -15,15 +16,6 @@ import { IBidStatistics } from "./interfaces/IBidStatistics.sol";
 abstract contract BidStatistics is
 	CosmicSignatureGameStorage,
 	IBidStatistics {
-	// #region // `getTotalNumBids`
-
-	// function getTotalNumBids(uint256 roundNum_) external view override returns (uint256) {
-	// 	RoundStats storage roundStatsReference_ = roundStats[roundNum_];
-	// 	uint256 totalNumBids_ = roundStatsReference_.numBids;
-	// 	return totalNumBids_;
-	// }
-
-	// #endregion
 	// #region `getBidInfoAt`
 
 	function getBidInfoAt(uint256 roundNum_, uint256 bidIndex_) external view override returns (BidInfo memory) {
@@ -31,20 +23,9 @@ abstract contract BidStatistics is
 	}
 
 	// #endregion
-	// #region // `getBidderTotalSpentAmounts`
-
-	// function getBidderTotalSpentAmounts(uint256 roundNum_, address bidderAddress_) external view override returns (uint256, uint256) {
-	// 	BidderInfo storage bidderInfoReference_ = biddersInfo[roundNum_][bidderAddress_];
-	// 	return (bidderInfoReference_.totalSpentEthAmount, bidderInfoReference_.totalSpentCstAmount);
-	// }
-
-	// #endregion
 	// #region `_updateChampionsIfNeeded`
 
-	/// @notice
-	/// [Comment-202605245]
-	/// Updates Endurance Champion and Chrono-Warrior info if needed.
-	/// [/Comment-202605245]
+	/// @notice Updates Endurance Champion and Chrono-Warrior info if needed.
 	function _updateChampionsIfNeeded() internal {
 		// #enable_smtchecker /*
 		unchecked
@@ -78,11 +59,9 @@ abstract contract BidStatistics is
 	// #endregion
 	// #region `_updateChronoWarriorIfNeeded`
 
-	/// @notice
-	/// [Comment-202605246]
-	/// Updates Chrono-Warrior info if needed.
-	/// [/Comment-202605246]
-	function _updateChronoWarriorIfNeeded(uint256 chronoEndTimeStamp_) internal {
+	/// @notice Updates Chrono-Warrior info if needed.
+	/// @return updated_ Whether the Chrono-Warrior record was replaced.
+	function _updateChronoWarriorIfNeeded(uint256 chronoEndTimeStamp_) internal returns (bool updated_) {
 		// #enable_asserts assert(enduranceChampionAddress != address(0));
 		// #enable_asserts assert(int256(chronoWarriorDuration) >= -1);
 		// #enable_asserts assert((chronoWarriorAddress == address(0)) == (int256(chronoWarriorDuration) < int256(0)));
@@ -96,34 +75,13 @@ abstract contract BidStatistics is
 			if (int256(chronoDuration_) > int256(chronoWarriorDuration)) {
 				chronoWarriorAddress = enduranceChampionAddress;
 				chronoWarriorDuration = chronoDuration_;
+				updated_ = true;
 			}
 
 			// #enable_asserts assert(chronoWarriorAddress != address(0));
 			// #enable_asserts assert(int256(chronoWarriorDuration) >= int256(0));
 		}
 	}
-
-	// #endregion
-	// #region // `tryGetCurrentEnduranceChampion`
-
-	// function tryGetCurrentEnduranceChampion() external view override returns (address, uint256) {
-	// 	// #enable_smtchecker /*
-	// 	unchecked
-	// 	// #enable_smtchecker */
-	// 	{
-	// 		if (lastBidderAddress == address(0)) {
-	// 			return (address(0), 0);
-	// 		}
-	// 		{
-	// 			uint256 lastBidTimeStampCopy_ = biddersInfo[roundNum][lastBidderAddress].lastBidTimeStamp;
-	// 			uint256 lastBidDuration_ = block.timestamp - lastBidTimeStampCopy_;
-	// 			if (lastBidDuration_ > enduranceChampionDuration || enduranceChampionAddress == address(0)) {
-	// 				return (lastBidderAddress, lastBidDuration_);
-	// 			}
-	// 		}
-	// 		return (enduranceChampionAddress, enduranceChampionDuration);
-	// 	}
-	// }
 
 	// #endregion
 	// #region `tryGetCurrentChampions`
@@ -146,10 +104,8 @@ abstract contract BidStatistics is
 			if (lastBidderAddress != address(0)) {
 				// #region
 
-				// [Comment-202605244]
 				// Issue. It's inefficient to load all these storage slots. We will not necessarily use some of these values.
 				// But it's not too bad, given Comment-202412135.
-				// [/Comment-202605244]
 				enduranceChampionAddress_ = enduranceChampionAddress;
 				uint256 enduranceChampionStartTimeStamp_ = enduranceChampionStartTimeStamp;
 				enduranceChampionDuration_ = enduranceChampionDuration;
@@ -216,8 +172,30 @@ abstract contract BidStatistics is
 
 			// #endregion
 		}
-		
+
 		// #endregion
+	}
+
+	// #endregion
+	// #region `_updateRoundStatsOnMainPrizeClaim`
+
+	/// @param isSameBid_ Whether the same individual bid earned both Endurance Champion and Chrono-Warrior titles.
+	/// It's taken from the value returned by the final call to `_updateChronoWarriorIfNeeded`.
+	/// The values returned by earlier calls to it are ignored
+	/// because earlier Chrono-Warrior candidates came from bids replaced as Endurance Champion.
+	/// Only the final update can award both titles to the same individual bid.
+	function _updateRoundStatsOnMainPrizeClaim(bool isSameBid_) internal {
+		// #enable_asserts assert(enduranceChampionDuration > 0);
+		// #enable_asserts assert(int256(chronoWarriorDuration) > int256(0));
+
+		RoundStats storage roundStatsReference_ = roundStats[roundNum];
+		roundStatsReference_.enduranceChampionDuration = enduranceChampionDuration;
+		roundStatsReference_.chronoWarriorDuration = chronoWarriorDuration;
+		// #enable_asserts assert(roundStatsReference_.flags == 0);
+		if (isSameBid_) {
+			// roundStatsReference_.flags |= CosmicSignatureConstants.SAME_BID_EARNED_ENDURANCE_CHAMPION_AND_CHRONO_WARRIOR_TITLES;
+			roundStatsReference_.flags = CosmicSignatureConstants.SAME_BID_EARNED_ENDURANCE_CHAMPION_AND_CHRONO_WARRIOR_TITLES;
+		}
 	}
 
 	// #endregion

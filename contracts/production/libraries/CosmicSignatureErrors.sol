@@ -292,7 +292,7 @@ library CosmicSignatureErrors {
 	// /// todo-9 Consider eliminating this param.
 	// error UnknownError(string errStr);
 
-	error NotImplemented(/* string errStr */);
+	// error NotImplemented(/* string errStr */);
 
 	/// @notice Thrown when an operation is not possible or allowed in the current contract state or at the current time.
 	/// @dev In .NET, `InvalidOperationException` serves the same purpose.

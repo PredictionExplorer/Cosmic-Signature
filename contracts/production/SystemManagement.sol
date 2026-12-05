@@ -48,11 +48,6 @@ abstract contract SystemManagement is
 		emit EthBidRefundAmountInGasToSwallowMaxLimitChanged(newValue_);
 	}
 
-	function setCstDutchAuctionDurationDivisor(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
-		cstDutchAuctionDurationDivisor = newValue_;
-		emit CstDutchAuctionDurationDivisorChanged(newValue_);
-	}
-
 	function setCstDutchAuctionBeginningBidPriceMinLimit(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
 		cstDutchAuctionBeginningBidPriceMinLimit = newValue_;
 
@@ -70,14 +65,39 @@ abstract contract SystemManagement is
 		emit CstDutchAuctionBeginningBidPriceMinLimitChanged(newValue_);
 	}
 
+	function setCstBidPriceDeclineMultiplier(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
+		cstBidPriceDeclineMultiplier = newValue_;
+		emit CstBidPriceDeclineMultiplierChanged(newValue_);
+	}
+
+	function setCstBidPriceDeclineMultiplierChangeDivisor(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
+		cstBidPriceDeclineMultiplierChangeDivisor = newValue_;
+		emit CstBidPriceDeclineMultiplierChangeDivisorChanged(newValue_);
+	}
+
+	function setRoundLateBidDurationDivisor(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
+		roundLateBidDurationDivisor = newValue_;
+		emit RoundLateBidDurationDivisorChanged(newValue_);
+	}
+
+	function setRoundLateBidPricePremiumAmountBaseMultiplier(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
+		roundLateBidPricePremiumAmountBaseMultiplier = newValue_;
+		emit RoundLateBidPricePremiumAmountBaseMultiplierChanged(newValue_);
+	}
+
+	function setRoundLateBidPricePremiumAmountExponent(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
+		roundLateBidPricePremiumAmountExponent = newValue_;
+		emit RoundLateBidPricePremiumAmountExponentChanged(newValue_);
+	}
+
 	function setBidMessageLengthMaxLimit(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
 		bidMessageLengthMaxLimit = newValue_;
 		emit BidMessageLengthMaxLimitChanged(newValue_);
 	}
 
-	function setBidCstRewardAmount(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
-		bidCstRewardAmount = newValue_;
-		emit BidCstRewardAmountChanged(newValue_);
+	function setBidCstRewardAmountMultiplier(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
+		bidCstRewardAmountMultiplier = newValue_;
+		emit BidCstRewardAmountMultiplierChanged(newValue_);
 	}
 
 	function setCstPrizeAmount(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
@@ -137,6 +157,11 @@ abstract contract SystemManagement is
 	function setMainEthPrizeAmountPercentage(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
 		mainEthPrizeAmountPercentage = newValue_;
 		emit MainEthPrizeAmountPercentageChanged(newValue_);
+	}
+
+	function setMainPrizeNumCosmicSignatureNfts(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
+		mainPrizeNumCosmicSignatureNfts = newValue_;
+		emit MainPrizeNumCosmicSignatureNftsChanged(newValue_);
 	}
 
 	function setCosmicSignatureToken(ICosmicSignatureToken newValue_) external override

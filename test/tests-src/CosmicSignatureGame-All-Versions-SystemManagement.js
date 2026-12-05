@@ -102,7 +102,9 @@ describe("CosmicSignatureGame-All-Versions-SystemManagement", function () {
 			} else {
 				const newValue_ = 9n + generateRandomUInt256() % 3n;
 
-				// Comment-202608014 applies.
+				// [Comment-202608014]
+				// The V3 snapshot retains these V2 duration setters, but both always revert.
+				// [/Comment-202608014]
 				await expect(cosmicSignatureGameProxyForOwner_.setCstDutchAuctionDuration(newValue_))
 					.revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "NotImplemented");
 				await expect(cosmicSignatureGameProxyForOwner_.setCstDutchAuctionDurationChangeDivisor(newValue_))

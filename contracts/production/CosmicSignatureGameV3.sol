@@ -7,46 +7,90 @@ pragma solidity =0.8.34;
 // #region
 
 // // #enable_asserts // #disable_smtchecker import "hardhat/console.sol";
+import { ReentrancyGuardTransientUpgradeable } from "@openzeppelin/contracts-upgradeable/utils/ReentrancyGuardTransientUpgradeable.sol";
+import { OwnableUpgradeableWithReservedStorageGaps } from "./OwnableUpgradeableWithReservedStorageGaps.sol";
+import { UUPSUpgradeable } from "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 import { CosmicSignatureConstants } from "./libraries/CosmicSignatureConstants.sol";
-import { SystemManagementV2 } from "./SystemManagementV2.sol";
-import { BidStatisticsV2 } from "./BidStatisticsV2.sol";
-import { BiddingV2Base } from "./BiddingV2Base.sol";
-import { CosmicSignatureGameV2Base } from "./CosmicSignatureGameV2Base.sol";
-import { CosmicSignatureGameStorageV3Base } from "./CosmicSignatureGameStorageV3Base.sol";
-import { SystemManagementV3 } from "./SystemManagementV3.sol";
-import { BidStatisticsV3 } from "./BidStatisticsV3.sol";
-import { BiddingV3 } from "./BiddingV3.sol";
-import { MainPrizeV3 } from "./MainPrizeV3.sol";
-import { CosmicSignatureGameStorageV3 } from "./CosmicSignatureGameStorageV3.sol";
+import { AddressValidator } from "./AddressValidator.sol";
+import { CosmicSignatureGameStorage } from "./CosmicSignatureGameStorage.sol";
+import { BiddingCommon } from "./BiddingCommon.sol";
+import { MainPrizeCommon } from "./MainPrizeCommon.sol";
+import { SystemManagement } from "./SystemManagement.sol";
+import { EthDonations } from "./EthDonations.sol";
+import { BidStatistics } from "./BidStatistics.sol";
+import { Bidding } from "./Bidding.sol";
+import { SecondaryPrizes } from "./SecondaryPrizes.sol";
+import { MainPrize } from "./MainPrize.sol";
+import { IReinitializable } from "./interfaces/IReinitializable.sol";
+import { ICosmicSignatureGame } from "./interfaces/ICosmicSignatureGame.sol";
 
 // #endregion
 // #region
 
 /// @custom:oz-upgrades-unsafe-allow missing-initializer
 contract CosmicSignatureGameV3 is
-	CosmicSignatureGameV2Base,
-	CosmicSignatureGameStorageV3Base,
-	SystemManagementV3,
-	BidStatisticsV3,
-	BiddingV3,
-	MainPrizeV3,
-	CosmicSignatureGameStorageV3 {
-	// #region Data.
+	ReentrancyGuardTransientUpgradeable,
+	OwnableUpgradeableWithReservedStorageGaps,
+	UUPSUpgradeable,
+	AddressValidator,
+	CosmicSignatureGameStorage,
+	BiddingCommon,
+	MainPrizeCommon,
+	SystemManagement,
+	EthDonations,
+	BidStatistics,
+	Bidding,
+	SecondaryPrizes,
+	MainPrize,
+	IReinitializable,
+	ICosmicSignatureGame {
+	// #region `constructor`
 
-	uint256 private constant _CONTRACT_VERSION_NUMBER = 3;
+	/// @notice Constructor.
+	/// [Comment-202503121]
+	/// This only disables initializers in the implementation contract.
+	/// [/Comment-202503121]
+	/// @custom:oz-upgrades-unsafe-allow constructor
+	constructor() {
+		// // #enable_asserts // #disable_smtchecker console.log("CosmicSignatureGameV3.constructor");
+		_disableInitializers();
+	}
+
+	// #endregion
+	// #region // `fallback`
+
+	// fallback() external payable override {
+	// 	revert ("Method does not exist.");
+	// }
 
 	// #endregion
 	// #region `reinitialize`
 
-	/// @dev Comment-202606128 applies
-	/// Comment-202607079 applies.
-	/// Comment-202606084 relates and/or applies.
-	function reinitialize() external override /*virtual*/ /*onlyOwner*/ _onlyNonFirstRound() _onlyIfPrevVersionWasInitialized() reinitializer(uint64(_CONTRACT_VERSION_NUMBER)) {
+	/// @dev
+	/// [Comment-202606128]
+	/// `onlyOwner` is unnecessary because the previous version's `_authorizeUpgrade` has just checked it
+	/// within the same transaction.
+	/// [/Comment-202606128]
+	/// [Comment-202607079]
+	/// Near Comment-202605294, `_onlyNonFirstRound` only asserts a condition.
+	/// One might want to fully validate that condition here, but it's really unnecessary,
+	/// because it's guaranteed to be `true` in the production.
+	/// [/Comment-202607079]
+	function reinitialize() external override
+		// onlyOwner()
+		_onlyNonFirstRound()
+		_onlyIfPrevVersionWasInitialized()
+		reinitializer(uint64(CosmicSignatureConstants.COSMIC_SIGNATURE_GAME_VERSION_NUMBER)) {
 		// // #enable_asserts // #disable_smtchecker console.log("CosmicSignatureGameV3.reinitialize");
 
 		// todo-1 +++ Remember to list all new variables here, at least commented.
 
-		// Comment-202610175 applies.
+		// [Comment-202610175]
+		// Assigning to these variables without emitting events that their setters would emit.
+		// Afterwards, clients must query these variables upon receiving the `Initialized` event.
+		// Comment-202605235 relates.
+		// Comment-202610177 relates.
+		// [/Comment-202610175]
 		cstDutchAuctionBeginningBidPriceMinLimit = CosmicSignatureConstants.DEFAULT_CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MIN_LIMIT_V3;
 		cstBidPriceDeclineMultiplier = CosmicSignatureConstants.INITIAL_CST_BID_PRICE_DECLINE_MULTIPLIER;
 		// // #enable_asserts // #disable_smtchecker console.log("202609284", cstBidPriceDeclineMultiplier);
@@ -65,11 +109,19 @@ contract CosmicSignatureGameV3 is
 	}
 
 	// #endregion
+	// #region `_onlyIfPrevVersionWasInitialized`
+
+	modifier _onlyIfPrevVersionWasInitialized() {
+		_checkIfPrevVersionWasInitialized();
+		_;
+	}
+
+	// #endregion
 	// #region `_checkIfPrevVersionWasInitialized`
 
-	function _checkIfPrevVersionWasInitialized() internal override /*virtual*/ view {
+	function _checkIfPrevVersionWasInitialized() private view {
 		// Comment-202605294 applies.
-		// #enable_asserts bool isSuccess_ = _getInitializedVersion() == uint64(_CONTRACT_VERSION_NUMBER - 1);
+		// #enable_asserts bool isSuccess_ = _getInitializedVersion() == uint64(CosmicSignatureConstants.COSMIC_SIGNATURE_GAME_VERSION_NUMBER - 1);
 		// #enable_asserts assert(isSuccess_);
 
 		// if ( ! isSuccess_ ) {
@@ -78,30 +130,18 @@ contract CosmicSignatureGameV3 is
 	}
 
 	// #endregion
-	// #region Overrides Required By Solidity
+	// #region `_authorizeUpgrade`
 
-	function setCstDutchAuctionDuration(uint256 newValue_) /* external */ public override (SystemManagementV2, SystemManagementV3) /* virtual */ {
-		super.setCstDutchAuctionDuration(newValue_);
-	}
-
-	function setCstDutchAuctionDurationChangeDivisor(uint256 newValue_) /* external */ public override (SystemManagementV2, SystemManagementV3) /* virtual */ {
-		super.setCstDutchAuctionDurationChangeDivisor(newValue_);
-	}
-
-	function _updateRoundStatsOnMainPrizeClaim(bool isSameBid_) internal override (BidStatisticsV2, BidStatisticsV3, MainPrizeV3) /* virtual */ {
-		super._updateRoundStatsOnMainPrizeClaim(isSameBid_);
-	}
-
-	function getNextEthBidPriceAdvanced(int256 currentTimeOffset_) public view override (BiddingV2Base, BiddingV3) /* virtual */ returns (uint256) {
-		return super.getNextEthBidPriceAdvanced(currentTimeOffset_);
-	}
-
-	function getNextCstBidPriceAdvanced(int256 currentTimeOffset_) public view override (BiddingV2Base, BiddingV3) /* virtual */ returns (uint256) {
-		return super.getNextCstBidPriceAdvanced(currentTimeOffset_);
-	}
-
-	function getBidCstRewardAmountAdvanced(int256 currentTimeOffset_) public view override (BiddingV2Base, BiddingV3) /* virtual */ returns (uint256) {
-		return super.getBidCstRewardAmountAdvanced(currentTimeOffset_);
+	/// @dev
+	/// [Comment-202412188]
+	/// One might want to not require `_onlyRoundIsInactive` -- to leave the door open for the contract owner
+	/// to replace the contract in the middle of a bidding round, just in case a bug results in `claimMainPrize` reverting.
+	/// But such kind of feature would violate the principle of trustlessness.
+	/// [/Comment-202412188]
+	/// Comment-202606128 relates.
+	function _authorizeUpgrade(address newImplementationAddress_) internal view override onlyOwner() _onlyRoundIsInactive() {
+		// _providedAddressIsNonZero(newImplementationAddress_) {
+		// // #enable_asserts // #disable_smtchecker console.log("CosmicSignatureGameV3._authorizeUpgrade");
 	}
 
 	// #endregion

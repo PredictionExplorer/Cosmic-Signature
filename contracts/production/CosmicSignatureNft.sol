@@ -26,7 +26,7 @@ import { ICosmicSignatureNft } from "./interfaces/ICosmicSignatureNft.sol";
 contract CosmicSignatureNft is Ownable, ERC721Enumerable, AddressValidator, ICosmicSignatureNft {
 	// #region State
 
-	/// @notice The `CosmicSignatureGame` contract address.
+	/// @notice The game proxy contract address.
 	address public immutable game;
 
 	/// @notice The base URI for NFT metadata.
@@ -44,7 +44,7 @@ contract CosmicSignatureNft is Ownable, ERC721Enumerable, AddressValidator, ICos
 	// #region `constructor`
 
 	/// @notice Constructor.
-	/// @param game_ The `CosmicSignatureGame` contract address.
+	/// @param game_ The game proxy contract address.
 	constructor(address game_)
 		_providedAddressIsNonZero(game_)
 		Ownable(_msgSender())
