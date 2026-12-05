@@ -1,3 +1,5 @@
+todo-1 Review this doc and possibly delete unnecessary content.
+
 # Codebase Snapshots
 
 Each snapshot branch preserves the Solidity sources, tests, and other files for a past deployment. The current development branch keeps a copy of each snapshot branch's Hardhat build outputs. Tests use these outputs to replay the deployment and upgrade sequence on a local network.
