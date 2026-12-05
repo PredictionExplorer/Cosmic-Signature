@@ -48,7 +48,7 @@ Other environment variables are listed further.
 
    `compile.bash` incrementally compiles the build configurations used by the Hardhat test runner script (Comment-202503282).
 
-   `./compile-force.bash` compiles the build configurations with `--force`.
+   `compile-force.bash` compiles the build configurations with `--force`.
 
    `clean.bash` deletes all compiled files.
 
