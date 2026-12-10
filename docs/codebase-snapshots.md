@@ -14,11 +14,13 @@ The first eight digits of each branch name are the date of its base commit (`YYY
 | V2 | [20260625-CosmicSignatureGameV2-snapshot](../codebase-snapshots/20260625-CosmicSignatureGameV2-snapshot/) | `3f52eaaf2258` | `b6730805` | `0x50eB3d05d2C463949DE9238D419385594f7AdB97` |
 | V3 | [20261125-CosmicSignatureGameV3-snapshot](../codebase-snapshots/20261125-CosmicSignatureGameV3-snapshot/) | `d9f8b82c` | `d9f8b82c` | `0xc1b97E1b0baC86248653B18706dbC5c8898c5c06` |
 
-A typical test deploys the game and its production contracts from the V1 snapshot artifacts. The OpenZeppelin Upgrades plugin creates the game proxy contract. Any third-party contract deployed alongside the game would also belong in that snapshot. All application contracts deployed with V1 came from `contracts/production/`.
+Tests deploy the V1 game implementation and original prizes wallet from the V1 snapshot, including during Solidity coverage. OpenZeppelin deploys the game proxy. For each other production contract deployed alongside V1, the fixture independently chooses between its V1 artifact and the current Git checkout. Coverage always uses the current build for those contracts.
 
-Tests deploy `RandomWalkNFT` and test-only contracts from the current Git checkout. The original Random Walk NFT contract was deployed years before V1 with older versions of Solidity and OpenZeppelin. The local contract has the same ABI, so these tests do not need a separate snapshot for it.
+Tests deploy `RandomWalkNFT` and test-only contracts from the current Git checkout. The original Random Walk NFT contract was deployed years before V1 with older versions of Solidity and OpenZeppelin. The local contract has the same ABI.
 
-Each subsequent snapshot name contains names of the contracts introduced at that milestone. Tests upgrade the same game proxy to `CosmicSignatureGameV2` and then to `CosmicSignatureGameV3`, using each version's snapshot artifacts. The original `PrizesWallet` and the other V1 contracts stay in use. A future snapshot name can include both a game upgrade and a new wallet when both are deployed.
+Each subsequent snapshot name identifies the new contracts at that milestone. Tests upgrade the same game proxy to snapshot V2, snapshot V3, and then current V4. At V4 they deploy and register a fresh `PrizesWalletV2`. Earlier prizes remain in the original wallet.
+
+Multi-round tests vary the state carried into each upgrade. Before upgrading, they play 1-4 rounds on V1 and independently choose 0-4 rounds on each later version. The final version normally plays four rounds. The mock VNext supports only the upgrade and plays none. See Comment-202612204.
 
 Tests select artifacts by **codebase snapshot index**. In `src/CodebaseSnapshotTestHelpers.js`, indices `0`, `1`, and `2` select the V1, V2, and V3 snapshot artifacts. The next index (currently `3`) selects the build from the current Git checkout. Append new snapshots in deployment order so each release keeps its index. A release that deploys only a wallet also gets its own index.
 
@@ -46,7 +48,7 @@ On `20260505-v1-snapshot` we reduced the trailing `__gap_persistent` from the de
 
 V3's `roundStats` carries `@custom:oz-renamed-from bidderAddresses` so the deployed V2 layout can upgrade to it. OpenZeppelin Upgrades Core 1.44.2 also compares rename annotations when two layouts already use the same field name. On the V1 and V2 snapshot branches, the V1 storage declaration therefore carries the same annotation, as does the V2 storage declaration on the V2 snapshot branch.
 
-The current V1 storage declaration carries the same `@custom:oz-retyped-from` annotation as the V2-based storage declaration. The OpenBid prototype inherits the former when upgrading from the V1 snapshot's address mapping.
+The V3 snapshot carries the retype annotation for the old per-bid address mapping. V4 drops the annotations for the unchanged round statistics and bid reward multiplier. Its two remaining rename annotations identify the retired slots previously named `cstDutchAuctionDuration` and `cstDutchAuctionDurationChangeDivisor`.
 
 V2 renames `cstDutchAuctionDurationDivisor` to `cstDutchAuctionDuration` and `bidCstRewardAmount` to `bidCstRewardAmountMultiplier`. Both changes need annotations on V2. Tests deploy the V1 snapshot with `bidCstRewardAmount` already in place, so its former `cstRewardAmountForBidding` annotation was removed.
 

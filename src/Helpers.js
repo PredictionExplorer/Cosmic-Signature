@@ -113,35 +113,34 @@ function shuffleArray(array_) {
 // #region `generateRandomUInt8`
 
 function generateRandomUInt8() {
-	// Comment-202409255 applies.
-	const hre = HardhatContext.getHardhatContext().environment;
-
-	const randomBytes_ = hre.ethers.randomBytes(8 / 8);
-	const randomNumber_ = hre.ethers.toNumber(randomBytes_);
-	return randomNumber_;
+	return generateRandomUNumber(8 / 8);
 }
 
 // #endregion
 // #region `generateRandomUInt16`
 
 function generateRandomUInt16() {
-	// Comment-202409255 applies.
-	const hre = HardhatContext.getHardhatContext().environment;
-
-	const randomBytes_ = hre.ethers.randomBytes(16 / 8);
-	const randomNumber_ = hre.ethers.toNumber(randomBytes_);
-	return randomNumber_;
+	return generateRandomUNumber(16 / 8);
 }
 
 // #endregion
 // #region `generateRandomUInt32`
 
-// todo-1 In some cases, consider using `generateRandomUInt8` or `generateRandomUInt16` instead of `generateRandomUInt32`.
 function generateRandomUInt32() {
+	return generateRandomUNumber(32 / 8);
+}
+
+// #endregion
+// #region `generateRandomUNumber`
+
+/**
+@param {number} numBytes_
+*/
+function generateRandomUNumber(numBytes_) {
 	// Comment-202409255 applies.
 	const hre = HardhatContext.getHardhatContext().environment;
 
-	const randomBytes_ = hre.ethers.randomBytes(32 / 8);
+	const randomBytes_ = hre.ethers.randomBytes(numBytes_);
 	const randomNumber_ = hre.ethers.toNumber(randomBytes_);
 	return randomNumber_;
 }
@@ -446,6 +445,7 @@ module.exports = {
 	generateRandomUInt8,
 	generateRandomUInt16,
 	generateRandomUInt32,
+	generateRandomUNumber,
 	generateRandomUInt256,
 	// generateRandomUInt256Seed,
 	generateRandomUInt256FromSeedWrapper,

@@ -22,7 +22,7 @@ async function getCumulativeWeightAt_(game_, roundNum_, bidIndex_) {
 	return (await game_.getBidInfoAt(roundNum_, bidIndex_)).raffleCumulativeWeight;
 }
 
-describe("CosmicSignatureGameV3-BidRaffle", function () {
+describe("CosmicSignatureGame-All-Versions-BidRaffle", function () {
 	it("records the base ETH bid price as every bid type's raffle weight", async function () {
 		await testAcrossGameVersions(async (contracts_, game_) => {
 			await activateCurrentRound(game_, contracts_.ownerSigner);
@@ -119,7 +119,7 @@ describe("CosmicSignatureGameV3-BidRaffle", function () {
 			expect(await getCumulativeWeightAt_(game_, roundNum_, 6n)).equal(0n);
 			expect(await getCumulativeWeightAt_(game_, roundNum_ + 1n, 0n)).equal(0n);
 			await finishGameRound(contracts_, game_);
-		}, 3, 3);
+		}, 3);
 	});
 
 	it("draws the exact winners selected by the cumulative weights", async function () {
@@ -156,7 +156,7 @@ describe("CosmicSignatureGameV3-BidRaffle", function () {
 			await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(await game_.mainPrizeTime()),]);
 			const claimReceipt_ = await waitForTransactionReceipt(game_.connect(bidders_.at(-1)).claimMainPrize());
 			await verifyBidRaffleClaimDraws(game_, roundNum_, claimReceipt_);
-		}, 3, 3);
+		}, 3);
 	});
 
 	it("awards every bidder raffle prize to the only bidder", async function () {
@@ -188,6 +188,6 @@ describe("CosmicSignatureGameV3-BidRaffle", function () {
 				(await game_.numRaffleCosmicSignatureNftsForBidders())
 			);
 			await verifyBidRaffleClaimDraws(game_, roundNum_, claimReceipt_);
-		}, 3, 3);
+		}, 3);
 	});
 });

@@ -4,6 +4,8 @@
 
 This is a guide on how to deploy and register the production Cosmic Signature contracts on local and live blockchains.
 
+Not every game implementation supports a fresh deployment and round zero. Among others, one required feature is an `initialize` method. A typical game implementation supports only an upgrade to it from the previous version. See the [game upgrade guide](Cosmic-Signature-Game-Contract-Upgrade-And-Re-Registration.md).
+
 The following blockchains are supported: Hardhat Network (a local blockchain), Arbitrum Sepolia (a testnet), Arbitrum One (a mainnet).
 
 All scripts assume that they are executed from the folder they are located in. So you must `cd` to the script's folder and execute the script like `./my-script.bash`.

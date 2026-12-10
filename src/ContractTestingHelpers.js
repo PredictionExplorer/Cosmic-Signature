@@ -9,7 +9,7 @@ const { assert: chaiAssert, expect } = require("chai");
 const hre = require("hardhat");
 const { loadFixture } = require("@nomicfoundation/hardhat-network-helpers");
 const { asUint256 } = require("./BigIntMathHelpers.js");
-const { parseIntegerEnvironmentVariable, sleepForMilliSeconds, waitForTransactionReceipt } = require("./Helpers.js");
+const { parseIntegerEnvironmentVariable, generateRandomUInt8, sleepForMilliSeconds, waitForTransactionReceipt } = require("./Helpers.js");
 const { MyNonceManager } = require("./MyNonceManager.js");
 const { mochaHooks } = require("./MochaHooks.js");
 const { deployContractsAdvanced, setRoundActivationTimeIfNeeded } = require("./ContractDeploymentHelpers.js");
@@ -116,8 +116,10 @@ It's OK to pass this function to `loadFixture`.
 async function deployContractsForTesting() {
 	const contracts = await deployContractsForTestingAdvanced("CosmicSignatureGame");
 
+	// [Comment-202612195]
 	// Freezing the fixture object.
 	// A caller that needs to add or replace properties must first make a shallow copy.
+	// [/Comment-202612195]
 	return Object.freeze(contracts);
 }
 
@@ -160,18 +162,21 @@ async function deployContractsForTestingAdvanced(
 				deployerSigner,
 				cosmicSignatureGameContractName,
 				"",
+				"PrizesWallet",
 				charitySigner.address,
 				false,
 				-1_000_000_000n,
 				(name, action) => {
-					// `RandomWalkNFT` and any test-only game implementation contract come from the current Git checkout.
-					// todo-1 Think again if this is correct.
-					// todo-1 Think if `PrizesWalletV2` will need similar logic. Not necessarily, because it will be deployed separately, not as an upgrade.
-					if (name === "RandomWalkNFT" || (name !== "CosmicSignatureGame" && name === cosmicSignatureGameContractName)) {
+					if (name === "CosmicSignatureGame" || name === "PrizesWallet") {
+						return withCodebaseSnapshotArtifacts(INITIAL_DEPLOYMENT_SNAPSHOT_INDEX, action);
+					}
+					if (name === "RandomWalkNFT" || name === cosmicSignatureGameContractName || hre.__SOLIDITY_COVERAGE_RUNNING) {
 						return action();
 					}
 
-					return withCodebaseSnapshotArtifacts(INITIAL_DEPLOYMENT_SNAPSHOT_INDEX, action);
+					// Each other production contract can come from either the original deployment or the current Git checkout.
+					// todo-2 Later apply this kind of logic to `PrizesWalletV2` as well.
+					return ((generateRandomUInt8() & 1) === 0) ? action() : withCodebaseSnapshotArtifacts(INITIAL_DEPLOYMENT_SNAPSHOT_INDEX, action);
 				}
 			),
 			{

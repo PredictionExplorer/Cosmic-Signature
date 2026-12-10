@@ -8,6 +8,10 @@ const { waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { activateCurrentRound, assertDefaultGameV2Initialization, findParsedEvent, mineAtOrAfter, getLatestBlockTimestamp } = require("../src/GameV2UpgradeTestHelpers.js");
 const { testAcrossGameVersions, finishGameRound } = require("../src/GameRoundTestHelpers.js");
 
+function testGameV2Rounds(testRound_) {
+	return testAcrossGameVersions(testRound_, 2, 2);
+}
+
 async function deployDonationMocks(contracts_) {
 	const erc20Factory_ = await hre.ethers.getContractFactory("FuzzTestMockErc20", contracts_.deployerSigner);
 	const erc20_ = await erc20Factory_.deploy();
@@ -46,7 +50,7 @@ async function placeEthBid(game_, bidder_) {
 
 describe("CosmicSignatureGameV2-Bidding", function () {
 	it("documents changeDivisor greater than duration as a no-op reduction boundary", async function () {
-		await testAcrossGameVersions(async (contracts_, game_) => {
+		await testGameV2Rounds(async (contracts_, game_) => {
 			await waitForTransactionReceipt(game_.connect(contracts_.ownerSigner).setCstDutchAuctionDuration(10n));
 			await waitForTransactionReceipt(game_.connect(contracts_.ownerSigner).setCstDutchAuctionDurationChangeDivisor(100n));
 			await activateCurrentRound(game_, contracts_.ownerSigner);
@@ -58,11 +62,11 @@ describe("CosmicSignatureGameV2-Bidding", function () {
 			const after_ = await game_.cstDutchAuctionDuration();
 			expect(after_).equal(before_);
 			await finishGameRound(contracts_, game_);
-		}, 2, 2);
+		});
 	});
 
 	it("documents zero-price CST bids minting only the computed reward", async function () {
-		await testAcrossGameVersions(async (contracts_, game_) => {
+		await testGameV2Rounds(async (contracts_, game_) => {
 			await activateCurrentRound(game_, contracts_.ownerSigner);
 
 			const bidder_ = contracts_.signers[2];
@@ -86,11 +90,11 @@ describe("CosmicSignatureGameV2-Bidding", function () {
 			expect(await contracts_.cosmicSignatureToken.balanceOf(bidder_.address)).equal(balanceBefore_ + reward_);
 			expect(await game_.lastCstBidderAddress()).equal(bidder_.address);
 			await finishGameRound(contracts_, game_);
-		}, 2, 2);
+		});
 	});
 
 	it("ETH bids can abruptly reduce the current CST bid price to zero near the duration boundary", async function () {
-		await testAcrossGameVersions(async (contracts_, game_) => {
+		await testGameV2Rounds(async (contracts_, game_) => {
 			await activateCurrentRound(game_, contracts_.ownerSigner);
 
 			const bidder1_ = contracts_.signers[2];
@@ -110,11 +114,11 @@ describe("CosmicSignatureGameV2-Bidding", function () {
 			const priceAfter_ = await game_.getNextCstBidPrice();
 			expect(priceAfter_).equal(0n);
 			await finishGameRound(contracts_, game_);
-		}, 2, 2);
+		});
 	});
 
 	it("cstDutchAuctionDuration drifts down on ETH bids and up on CST bids", async function () {
-		await testAcrossGameVersions(async (contracts_, game_) => {
+		await testGameV2Rounds(async (contracts_, game_) => {
 			await activateCurrentRound(game_, contracts_.ownerSigner);
 
 			const initialDuration_ = await game_.cstDutchAuctionDuration();
@@ -144,11 +148,11 @@ describe("CosmicSignatureGameV2-Bidding", function () {
 				prevDuration_ = newDuration_;
 			}
 			await finishGameRound(contracts_, game_);
-		}, 2, 2);
+		});
 	});
 
 	it("covers V2 pre-bid round-state and bidding guard paths", async function () {
-		await testAcrossGameVersions(async (contracts_, game_) => {
+		await testGameV2Rounds(async (contracts_, game_) => {
 			expect(await game_.getDurationUntilRoundActivation()).greaterThan(0n);
 
 			// // [Comment-202610021]
@@ -187,12 +191,12 @@ describe("CosmicSignatureGameV2-Bidding", function () {
 				.revertedWithCustomError(game_, "InsufficientReceivedBidAmount");
 			expect(await game_.getDurationUntilMainPrize()).greaterThan(0n);
 			await finishGameRound(contracts_, game_);
-		}, 2, 2);
+		});
 	});
 
 	it("executes all V2 bid entry points and completes a V2 round", async function () {
 		let isFirstV2Round_ = true;
-		await testAcrossGameVersions(async (contracts_, game_, roundNum_) => {
+		await testGameV2Rounds(async (contracts_, game_, roundNum_) => {
 			if (isFirstV2Round_) {
 				await assertDefaultGameV2Initialization(game_);
 				isFirstV2Round_ = false;
@@ -350,7 +354,7 @@ describe("CosmicSignatureGameV2-Bidding", function () {
 			expect(findParsedEvent(receipt_, game_, "MainPrizeClaimed"), "MainPrizeClaimed must be emitted").not.undefined;
 			expect(await game_.roundNum()).equal(roundNum_ + 1n);
 			expect(await game_.lastBidderAddress()).equal(hre.ethers.ZeroAddress);
-		}, 2, 2);
+		});
 	});
 
 	// // This tests Comment-202607016.

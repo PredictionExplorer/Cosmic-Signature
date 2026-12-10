@@ -10,6 +10,7 @@ const hre = require("hardhat");
 const { SECONDS_PER_DAY } = require("../../../src/CosmicSignatureConstants.js");
 const { upgradeGameToV2, assertDefaultGameV2Initialization, expectUnknownSelector } = require("../GameV2UpgradeTestHelpers.js");
 const { upgradeGameToV3, assertDefaultGameV3Initialization } = require("../GameV3UpgradeTestHelpers.js");
+const { upgradeGameToV4 } = require("../GameV4UpgradeTestHelpers.js");
 
 // #endregion
 // #region Snapshot
@@ -275,6 +276,40 @@ async function performGameUpgradeToV3(ctx_) {
 	++ stats_.succeeded;
 }
 
+/** Upgrade between rounds and start tracking the replacement wallet separately. */
+async function performGameUpgradeToV4(ctx_) {
+	const { engine, model, ledger, contracts } = ctx_;
+	const freezeActivation_ = engine.lastTs + 10n * 365n * SECONDS_PER_DAY;
+	const result_ = await engine.execTx({
+		signer: contracts.ownerSigner,
+		buildTx: (overrides_) => ctx_.game.contract.connect(contracts.ownerSigner).setRoundActivationTime(freezeActivation_, overrides_),
+	});
+	engine.expectOk(result_, "freeze round before V4 upgrade");
+	model.roundActivationTime = freezeActivation_;
+
+	const oldWallet_ = contracts.prizesWalletAddress;
+	await upgradeGameToV4(contracts);
+	expect(contracts.prizesWalletAddress).not.equal(oldWallet_);
+	ctx_.rebindGame(contracts.cosmicSignatureGameV4Proxy, 4);
+	model.version = 4;
+	model.prizesWalletAddress = contracts.prizesWalletAddress.toLowerCase();
+	ledger.registerPrizesWallet(contracts.prizesWallet);
+	await ledger.trackEth(contracts.prizesWalletAddress, "prizesWalletV2");
+	engine.revertInterfaces.push(ctx_.game.contract.interface, contracts.prizesWallet.interface);
+	for (const actor_ of ctx_.actors) {
+		actor_.mockErc20Approved = false;
+		actor_.mockNftApproved = false;
+	}
+
+	// The upgrade and wallet setup mine transactions outside the engine.
+	await engine.resyncTime();
+	await ledger.resyncEth(contracts.deployerSigner.address);
+	await ledger.resyncEth(contracts.ownerSigner.address);
+	const stats_ = engine._statsFor("upgradeGameToV4");
+	++ stats_.attempted;
+	++ stats_.succeeded;
+}
+
 // #endregion
 // #region Upgrade negative probes
 
@@ -324,5 +359,6 @@ module.exports = {
 	snapshotCarriedOverState,
 	performGameUpgradeToV2,
 	performGameUpgradeToV3,
+	performGameUpgradeToV4,
 	upgradeAuthProbe,
 };

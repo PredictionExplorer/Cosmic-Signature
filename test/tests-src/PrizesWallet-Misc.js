@@ -8,14 +8,14 @@
 const { expect } = require("chai");
 const { describe, it } = require("mocha");
 const hre = require("hardhat");
-const { anyUint } = require("@nomicfoundation/hardhat-chai-matchers/withArgs");
 const { SECONDS_PER_HOUR } = require("../../src/CosmicSignatureConstants.js");
 const { MAX_UINT256 } = require("../../src/BigIntMathHelpers.js");
-const { generateRandomUInt32, generateRandomUInt256, waitForTransactionReceipt } = require("../../src/Helpers.js");
+const { generateRandomUInt16, generateRandomUInt256, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { setRoundActivationTimeIfNeeded } = require("../../src/ContractDeploymentHelpers.js");
-const { INITIAL_DEPLOYMENT_SNAPSHOT_INDEX, withCodebaseSnapshotArtifacts } = require("../../src/CodebaseSnapshotTestHelpers.js");
 const { loadFixtureDeployContractsForTesting, assertEvent } = require("../../src/ContractTestingHelpers.js");
 const { activateCurrentRound, getLatestBlockTimestamp } = require("../src/GameV2UpgradeTestHelpers.js");
+const { deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3 } = require("../src/GameV3UpgradeTestHelpers.js");
+const { deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4, upgradeGameToV4 } = require("../src/GameV4UpgradeTestHelpers.js");
 const { deployBrokenToken } = require("../src/AdversarialTestHelpers.js");
 const { testAcrossGameVersions, bidWithEthAt } = require("../src/GameRoundTestHelpers.js");
 
@@ -26,25 +26,30 @@ describe("PrizesWallet-Misc", function () {
 	// #region `it`
 
 	it("Deployment", async function () {
-		const contracts_ = await loadFixtureDeployContractsForTesting(-1_000_000_000n);
-
-		await expect(contracts_.prizesWalletFactory.deploy(hre.ethers.ZeroAddress))
-			.revertedWithCustomError(contracts_.prizesWalletFactory, "ZeroAddress");
+		const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3();
+		const originalWalletFactory_ = contracts_.prizesWalletFactory;
+		await upgradeGameToV4(contracts_);
+		for (const factory_ of [originalWalletFactory_, contracts_.prizesWalletFactory]) {
+			await expect(factory_.deploy(hre.ethers.ZeroAddress)).revertedWithCustomError(factory_, "ZeroAddress");
+		}
 	});
 
 	// #endregion
 	// #region `it`
 
 	it("Contract parameter setters", async function () {
-		const contracts_ = await loadFixtureDeployContractsForTesting(-1_000_000_000n);
-
-		const newValue_ = generateRandomUInt256();
-		await expect(contracts_.prizesWallet.connect(contracts_.signers[1]).setTimeoutDurationToWithdrawPrizes(newValue_))
-			.revertedWithCustomError(contracts_.prizesWallet, "OwnableUnauthorizedAccount");
-		await expect(contracts_.prizesWallet.connect(contracts_.ownerSigner).setTimeoutDurationToWithdrawPrizes(newValue_))
-			.emit(contracts_.prizesWallet, "TimeoutDurationToWithdrawPrizesChanged")
-			.withArgs(newValue_);
-		expect(await contracts_.prizesWallet.timeoutDurationToWithdrawPrizes()).equal(newValue_);
+		const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3();
+		const originalWallet_ = contracts_.prizesWallet;
+		await upgradeGameToV4(contracts_);
+		for (const wallet_ of [originalWallet_, contracts_.prizesWallet]) {
+			const newValue_ = generateRandomUInt256();
+			await expect(wallet_.connect(contracts_.signers[1]).setTimeoutDurationToWithdrawPrizes(newValue_))
+				.revertedWithCustomError(wallet_, "OwnableUnauthorizedAccount");
+			await expect(wallet_.connect(contracts_.ownerSigner).setTimeoutDurationToWithdrawPrizes(newValue_))
+				.emit(wallet_, "TimeoutDurationToWithdrawPrizesChanged")
+				.withArgs(newValue_);
+			expect(await wallet_.timeoutDurationToWithdrawPrizes()).equal(newValue_);
+		}
 	});
 
 	// #endregion
@@ -68,7 +73,7 @@ describe("PrizesWallet-Misc", function () {
 					...(game_.interface.getFunction("bidWithEth").inputs.length === 3 ? [0n] : []),
 					brokenTokenAddress_,
 					nftId_,
-					{ value: 10n ** 18n }
+					{ value: await game_.getNextEthBidPriceAdvanced(1n) }
 				)
 			);
 			expect(await brokenToken_.ownerOf(nftId_)).equal(await contracts_.prizesWalletAddress);
@@ -110,7 +115,7 @@ describe("PrizesWallet-Misc", function () {
 		// #endregion
 		// #region
 
-		const contracts_ = await loadFixtureDeployContractsForTesting(-1_000_000_000n);
+		const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4();
 
 		const tokens_ = [];
 		const tokensAddress_ = [];
@@ -123,7 +128,7 @@ describe("PrizesWallet-Misc", function () {
 			// await waitForTransactionReceipt(token_.transferOwnership(contracts_.ownerSigner.address));
 		}
 
-		const newPrizesWallet_ = await contracts_.prizesWalletFactory.deploy(contracts_.signers[10].address);
+		const newPrizesWallet_ = await hre.ethers.deployContract("PrizesWalletV2", [contracts_.signers[10].address], contracts_.deployerSigner);
 		await newPrizesWallet_.waitForDeployment();
 		const newPrizesWalletAddress_ = await newPrizesWallet_.getAddress();
 		transactionResponsePromise_ = newPrizesWallet_.transferOwnership(contracts_.ownerSigner.address);
@@ -177,11 +182,7 @@ describe("PrizesWallet-Misc", function () {
 
 		{
 			const donatedTokenHolderAddress_ = await newPrizesWallet_.donatedTokens(0n);
-			const donatedTokenHolder_ =
-				await withCodebaseSnapshotArtifacts(
-					INITIAL_DEPLOYMENT_SNAPSHOT_INDEX,
-					() => hre.ethers.getContractAt("DonatedTokenHolder", donatedTokenHolderAddress_, contracts_.signers[6])
-				);
+			const donatedTokenHolder_ = await hre.ethers.getContractAt("DonatedTokenHolder", donatedTokenHolderAddress_, contracts_.signers[6]);
 			transactionResponsePromise_ = donatedTokenHolder_/*.connect(...)*/.authorizeDeployerAsMyTokenSpender(tokensAddress_[0]);
 			await expect(transactionResponsePromise_)
 				.revertedWithCustomError(donatedTokenHolder_, "UnauthorizedCaller")
@@ -279,7 +280,7 @@ describe("PrizesWallet-Misc", function () {
 	it("The withdrawEth and withdrawEthMany methods", async function () {
 		await testAcrossGameVersions(async (contracts_, game_, roundNum_, contractVersionNumber_) => {
 			// This selects both the winner and withdrawal method.
-			const withdrawalModeCode_ = BigInt(generateRandomUInt32() % 3);
+			const withdrawalModeCode_ = BigInt(generateRandomUInt16() % 3);
 
 			const bidderContractFactory_ = await hre.ethers.getContractFactory("BidderContract", contracts_.deployerSigner);
 			const bidderContract_ = await bidderContractFactory_.deploy(contracts_.cosmicSignatureGameProxyAddress);
@@ -329,9 +330,15 @@ describe("PrizesWallet-Misc", function () {
 				}
 				let transactionResponsePromiseAssertion_ = expect(transactionResponsePromise_);
 				if (brokenEthReceiverEthDepositAcceptanceModeCode_ > 0n) {
-					await transactionResponsePromiseAssertion_
-						.revertedWithCustomError(contracts_.prizesWallet, "FundTransferFailed")
-						.withArgs("ETH withdrawal failed.", bidderContractAddress_, prizeWinnerEthBalanceAmount_);
+					if (contractVersionNumber_ < 4) {
+						await transactionResponsePromiseAssertion_
+							.revertedWithCustomError(contracts_.prizesWallet, "FundTransferFailed")
+							.withArgs("ETH withdrawal failed.", bidderContractAddress_, prizeWinnerEthBalanceAmount_);
+					} else if (brokenEthReceiverEthDepositAcceptanceModeCode_ === 2n) {
+						await transactionResponsePromiseAssertion_.revertedWithPanic(0x01);
+					} else {
+						await transactionResponsePromiseAssertion_.revertedWith("I am not accepting deposits.");
+					}
 				} else {
 					await transactionResponsePromiseAssertion_
 						.emit(contracts_.prizesWallet, "EthWithdrawn")
@@ -420,9 +427,9 @@ describe("PrizesWallet-Misc", function () {
 		/** @type {Promise<import("hardhat").ethers.TransactionResponse>} */
 		let transactionResponsePromise_;
 
-		const contracts_ = await loadFixtureDeployContractsForTesting(-1_000_000_000n);
+		const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4();
 
-		const newPrizesWallet_ = await contracts_.prizesWalletFactory.deploy(contracts_.signers[10].address);
+		const newPrizesWallet_ = await hre.ethers.deployContract("PrizesWalletV2", [contracts_.signers[10].address], contracts_.deployerSigner);
 		await newPrizesWallet_.waitForDeployment();
 		// const newPrizesWalletAddress_ = await newPrizesWallet_.getAddress();
 		transactionResponsePromise_ = newPrizesWallet_.transferOwnership(contracts_.ownerSigner.address);
@@ -458,9 +465,9 @@ describe("PrizesWallet-Misc", function () {
 	it("Reentries", async function () {
 		// #region
 
-		const contracts_ = await loadFixtureDeployContractsForTesting(-1_000_000_000n);
+		const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4();
 	
-		const newPrizesWallet_ = await contracts_.prizesWalletFactory.deploy(contracts_.signers[10].address);
+		const newPrizesWallet_ = await hre.ethers.deployContract("PrizesWalletV2", [contracts_.signers[10].address], contracts_.deployerSigner);
 		await newPrizesWallet_.waitForDeployment();
 		const newPrizesWalletAddress_ = await newPrizesWallet_.getAddress();
 		await waitForTransactionReceipt(newPrizesWallet_.transferOwnership(contracts_.ownerSigner.address));
@@ -496,7 +503,7 @@ describe("PrizesWallet-Misc", function () {
 		for ( let iterationCounter_ = 1; iterationCounter_ <= 250; ++ iterationCounter_ ) {
 			// #region
 
-			let randomNumber_ = generateRandomUInt32();
+			let randomNumber_ = generateRandomUInt16();
 
 			// Comment-202507062 applies.
 			const maliciousActorModeCode_ = BigInt(randomNumber_ % (13 * 2) + 101);
@@ -516,7 +523,7 @@ describe("PrizesWallet-Misc", function () {
 
 				/** @type {Promise<import("hardhat").ethers.TransactionResponse>} */
 				let transactionResponsePromise_;
-				randomNumber_ = generateRandomUInt32();
+				randomNumber_ = generateRandomUInt16();
 				const choiceCode_ = randomNumber_ % 15;
 				// console.info("%s", `202507069 ${choiceCode_} ${maliciousActorModeCode_}`);
 
@@ -666,23 +673,23 @@ describe("PrizesWallet-Misc", function () {
 				if (maliciousActorModeCode_ <= 113n && ( ! transactionWillNotFailDueToReentry_ )) {
 
 					const transactionResponsePromiseAssertion_ = expect(transactionResponsePromise_);
-					switch (choiceCode_) {
-						case 1:
-						case 4:
-						case 5:
-						case 6: {
-							// console.info("%s", "202507094");
-							await transactionResponsePromiseAssertion_
-								.revertedWithCustomError(newPrizesWallet_, "FundTransferFailed")
-								.withArgs("ETH withdrawal failed.", maliciousPrizeWinnerAddress_, anyUint);
-							break;
-						}
-						default: {
+					// switch (choiceCode_) {
+					// 	case 1:
+					// 	case 4:
+					// 	case 5:
+					// 	case 6: {
+					// 		// console.info("%s", "202507094");
+					// 		await transactionResponsePromiseAssertion_
+					// 			.revertedWithCustomError(newPrizesWallet_, "FundTransferFailed")
+					// 			.withArgs("ETH withdrawal failed.", maliciousPrizeWinnerAddress_, anyUint);
+					// 		break;
+					// 	}
+					// 	default: {
 							// console.info("%s", "202507095");
 							await transactionResponsePromiseAssertion_.revertedWithCustomError(newPrizesWallet_, "ReentrancyGuardReentrantCall");
-							break;
-						}
-					}
+					// 		break;
+					// 	}
+					// }
 				} else {
 					await waitForTransactionReceipt(transactionResponsePromise_);
 					// nextDonatedNftToDonateIndex_ += nextDonatedNftToDonateIndexIncrement_;

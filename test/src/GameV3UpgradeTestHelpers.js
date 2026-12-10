@@ -36,10 +36,8 @@ async function deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3() {
 	return contracts_;
 }
 
-// `contracts_` must be a mutable, test-local copy, not the frozen fixture object.
+/** Comment-202612193 applies. */
 async function upgradeGameToV3(contracts_, upgradeOptions_ = {}) {
-	const prevImplementationAddress_ =
-		await hre.upgrades.erc1967.getImplementationAddress(contracts_.cosmicSignatureGameProxyAddress);
 	const { cosmicSignatureGameV3Factory_, cosmicSignatureGameV3Proxy_ } =
 		await withCodebaseSnapshotArtifacts(
 			COSMIC_SIGNATURE_GAME_V3_SNAPSHOT_INDEX,
@@ -60,7 +58,7 @@ async function upgradeGameToV3(contracts_, upgradeOptions_ = {}) {
 		);
 	const cosmicSignatureGameV3ImplementationAddress_ =
 		await hre.upgrades.erc1967.getImplementationAddress(contracts_.cosmicSignatureGameProxyAddress);
-	expect(cosmicSignatureGameV3ImplementationAddress_).not.equal(prevImplementationAddress_);
+	expect(cosmicSignatureGameV3ImplementationAddress_).not.equal(contracts_.cosmicSignatureGameV2ImplementationAddress);
 	contracts_.cosmicSignatureGameV3Factory = cosmicSignatureGameV3Factory_;
 	contracts_.cosmicSignatureGameV3Proxy = cosmicSignatureGameV3Proxy_;
 	contracts_.cosmicSignatureGameV3ImplementationAddress = cosmicSignatureGameV3ImplementationAddress_;
@@ -118,8 +116,13 @@ async function findTimeStampWithAffordableCstBidPrice(game_, maxPrice_, minTimeS
 
 /**
 JS mirror of `BiddingV3._addRoundLateBidPricePremiumAmountIfNeeded`.
-All arguments and the return value are bigints; `durationUntilMainPrize_` may be negative.
 The contract body is `unchecked`, but with sane parameters nothing wraps (Comment-202607119).
+@param {bigint} bidPrice_
+@param {bigint} durationUntilMainPrize_ May be negative.
+@param {bigint} roundLateBidDuration_
+@param {bigint} mainPrizeTimeIncrementInMicroSeconds_
+@param {bigint} [roundLateBidPricePremiumAmountBaseMultiplier_]
+@param {bigint} [roundLateBidPricePremiumAmountExponent_]
 */
 function addRoundLateBidPricePremiumAmountIfNeeded(
 	bidPrice_,

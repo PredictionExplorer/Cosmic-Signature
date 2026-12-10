@@ -6,8 +6,8 @@ import { IERC721 } from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import { CosmicSignatureToken } from "../production/CosmicSignatureToken.sol";
 import { RandomWalkNFT } from "../external/RandomWalkNFT.sol";
 import { CosmicSignatureNft } from "../production/CosmicSignatureNft.sol";
-import { PrizesWallet } from "../production/PrizesWallet.sol";
-import { CosmicSignatureGameV3 } from "../production/CosmicSignatureGameV3.sol";
+import { PrizesWalletV2 } from "../production/PrizesWalletV2.sol";
+import { CosmicSignatureGameV4 } from "../production/CosmicSignatureGameV4.sol";
 import { IBiddingV1 } from "./interfaces/IBiddingV1.sol";
 import { BrokenEthReceiver } from "./BrokenEthReceiver.sol";
 
@@ -18,7 +18,7 @@ import { BrokenEthReceiver } from "./BrokenEthReceiver.sol";
 /// [/Comment-202508069]
 /// A real production contract like this should be designed better. It probably must be `Ownable`.
 contract BidderContract is BrokenEthReceiver {
-	CosmicSignatureGameV3 public immutable cosmicSignatureGame;
+	CosmicSignatureGameV4 public immutable cosmicSignatureGame;
 
 	/// @notice Selects V1 or the shared V2/V3 bidding ABI.
 	uint256 public contractVersionNumber = 1;
@@ -34,7 +34,7 @@ contract BidderContract is BrokenEthReceiver {
 	/// [/Comment-202511146]
 	uint256[] public donatedNftIndexes;
 
-	constructor(CosmicSignatureGameV3 cosmicSignatureGame_) {
+	constructor(CosmicSignatureGameV4 cosmicSignatureGame_) {
 		cosmicSignatureGame = cosmicSignatureGame_;
 	}
 
@@ -73,7 +73,7 @@ contract BidderContract is BrokenEthReceiver {
 
 	function doBidWithEthAndDonateNft(IERC721 nftAddress_, uint256 nftId_) external payable {
 		nftAddress_.transferFrom(msg.sender, address(this), nftId_);
-		PrizesWallet prizesWallet_ = cosmicSignatureGame.prizesWallet();
+		PrizesWalletV2 prizesWallet_ = cosmicSignatureGame.prizesWallet();
 		uint256 nextDonatedNftIndex_ = prizesWallet_.nextDonatedNftIndex();
 		donatedNftIndexes.push(nextDonatedNftIndex_);
 		if (contractVersionNumber < 2) {
@@ -100,28 +100,28 @@ contract BidderContract is BrokenEthReceiver {
 	}
 
 	function doWithdrawEth(uint256 roundNum_) external {
-		PrizesWallet prizesWallet_ = cosmicSignatureGame.prizesWallet();
+		PrizesWalletV2 prizesWallet_ = cosmicSignatureGame.prizesWallet();
 		prizesWallet_.withdrawEth(roundNum_);
 
 		// Comment-202508067 applies.
 	}
 
 	function doWithdrawEth(uint256 roundNum_, address prizeWinnerAddress_) external {
-		PrizesWallet prizesWallet_ = cosmicSignatureGame.prizesWallet();
+		PrizesWalletV2 prizesWallet_ = cosmicSignatureGame.prizesWallet();
 		prizesWallet_.withdrawEth(roundNum_, prizeWinnerAddress_);
 
 		// Comment-202508067 applies.
 	}
 
 	function doWithdrawEthMany(uint256[] calldata roundNums_) external {
-		PrizesWallet prizesWallet_ = cosmicSignatureGame.prizesWallet();
+		PrizesWalletV2 prizesWallet_ = cosmicSignatureGame.prizesWallet();
 		prizesWallet_.withdrawEthMany(roundNums_);
 
 		// Comment-202508067 applies.
 	}
 
 	/// @dev Comment-202508069 applies.
-	/// Issue. There are `PrizesWallet.withdrawEverything` and/or other contract methods
+	/// Issue. There are `PrizesWalletV2.withdrawEverything` and/or other contract methods
 	/// that do multiple things in a single transaction. This method should, ideally, call those.
 	function withdrawEverything() external {
 		{
@@ -144,7 +144,7 @@ contract BidderContract is BrokenEthReceiver {
 		}
 
 		{
-			PrizesWallet prizesWallet_ = cosmicSignatureGame.prizesWallet();
+			PrizesWalletV2 prizesWallet_ = cosmicSignatureGame.prizesWallet();
 			prizesWallet_.withdrawEthMany(wonRoundNums);
 			delete wonRoundNums;
 

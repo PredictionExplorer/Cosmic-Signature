@@ -31,8 +31,19 @@ const deployContracts = async function (
 ) {
 	return /*await*/ deployContractsAdvanced(
 		deployerSigner,
+
+		// [Comment-202612199]
+		// Issue. Deploying old versions of both `CosmicSignatureGame` and `PrizesWallet`.
+		// This code does not work because neither contract exists in the current codebase.
+		// That's not too bad because this code never runs.
+		// [/Comment-202612199]
 		"CosmicSignatureGame",
+
 		randomWalkNftAddress,
+
+		// Comment-202612199 applies.
+		"PrizesWallet",
+
 		charityAddress,
 		transferContractOwnershipToCosmicSignatureDao,
 		roundActivationTime
@@ -44,8 +55,10 @@ const deployContracts = async function (
 
 /**
 @param {import("ethers").Signer} deployerSigner 
-@param {string} cosmicSignatureGameContractName 
+@param {string} cosmicSignatureGameContractName Can be, for example, "CosmicSignatureGame" or "SelfDestructibleCosmicSignatureGame".
+Note that neither exists in the current codebase.
 @param {string} randomWalkNftAddress May be empty or zero.
+@param {string} prizesWalletContractName
 @param {string} charityAddress May be empty or zero.
 @param {boolean} transferContractOwnershipToCosmicSignatureDao 
 @param {bigint} roundActivationTime See `setRoundActivationTimeIfNeeded`.
@@ -55,6 +68,7 @@ const deployContractsAdvanced = async function (
 	deployerSigner,
 	cosmicSignatureGameContractName,
 	randomWalkNftAddress,
+	prizesWalletContractName,
 	charityAddress,
 	transferContractOwnershipToCosmicSignatureDao,
 	roundActivationTime,
@@ -107,7 +121,7 @@ const deployContractsAdvanced = async function (
 	await cosmicSignatureNft.waitForDeployment();
 	const cosmicSignatureNftAddress = await cosmicSignatureNft.getAddress();
 
-	const prizesWalletFactory = await getContractFactory("PrizesWallet");
+	const prizesWalletFactory = await getContractFactory(prizesWalletContractName);
 	const prizesWallet = await prizesWalletFactory.deploy(cosmicSignatureGameProxyAddress);
 	await prizesWallet.waitForDeployment();
 	const prizesWalletAddress = await prizesWallet.getAddress();

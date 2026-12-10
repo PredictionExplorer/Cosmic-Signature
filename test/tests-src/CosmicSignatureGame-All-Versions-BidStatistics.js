@@ -11,7 +11,7 @@ const { testAcrossGameVersions, getBidderAddressAt, bidWithEthAt } = require("..
 describe("CosmicSignatureGame-All-Versions-BidStatistics", function () {
 	it("keeps round history across upgrades and saves V3+ champion durations and individual-bid flags only on main prize claim", async function () {
 		const completedRounds_ = [];
-		const numRoundsByVersion_ = [0, 0, 0, 0];
+		const numRoundsByVersion_ = [undefined, 0, 0, 0, 0];
 		const scenarios_ = [
 			{ bidderIndices: [1], bidTimeOffsets: [0n], claimOffset: 150n, enduranceDuration: 150n, chronoDuration: 150n, chronoBidderIndex: 1, sameBid: true },
 

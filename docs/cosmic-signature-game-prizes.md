@@ -95,11 +95,11 @@ Each raffle draw leaves all entries eligible for later draws, so the same bid or
 
 #### Group 2 Prizes -- an Alternative View
 
-- ETH Transferred Directly To The Winner
+- ETH Transferred Directly To the Winner
 	- Main Prize Winner (normally the Last Bidder)
 	- `CharityWallet`
 
-- ETH Transferred To `PrizesWallet`
+- ETH Transferred To the Prizes Wallet
 	- Chrono-Warrior
 	- Bidders Picked Via ETH Prize Raffle
 

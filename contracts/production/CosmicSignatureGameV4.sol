@@ -28,7 +28,7 @@ import { ICosmicSignatureGame } from "./interfaces/ICosmicSignatureGame.sol";
 // #region
 
 /// @custom:oz-upgrades-unsafe-allow missing-initializer
-contract CosmicSignatureGameV3 is
+contract CosmicSignatureGameV4 is
 	ReentrancyGuardTransientUpgradeable,
 	OwnableUpgradeableWithReservedStorageGaps,
 	UUPSUpgradeable,
@@ -52,7 +52,7 @@ contract CosmicSignatureGameV3 is
 	/// [/Comment-202503121]
 	/// @custom:oz-upgrades-unsafe-allow constructor
 	constructor() {
-		// // #enable_asserts // #disable_smtchecker console.log("CosmicSignatureGameV3.constructor");
+		// // #enable_asserts // #disable_smtchecker console.log("CosmicSignatureGameV4.constructor");
 		_disableInitializers();
 	}
 
@@ -81,31 +81,16 @@ contract CosmicSignatureGameV3 is
 		_onlyNonFirstRound()
 		_onlyIfPrevVersionWasInitialized()
 		reinitializer(uint64(CosmicSignatureConstants.COSMIC_SIGNATURE_GAME_VERSION_NUMBER)) {
-		// // #enable_asserts // #disable_smtchecker console.log("CosmicSignatureGameV3.reinitialize");
+		// // #enable_asserts // #disable_smtchecker console.log("CosmicSignatureGameV4.reinitialize");
 
-		// todo-1 +++ Remember to list all new variables here, at least commented.
+		// todo-1 Remember to list all new variables here, at least commented.
 
 		// [Comment-202610175]
-		// Assigning to these variables without emitting events that their setters would emit.
-		// Afterwards, clients must query these variables upon receiving the `Initialized` event.
+		// If a future reinitializer changes game parameters, clients must query them on `Initialized`.
 		// Comment-202605235 relates.
 		// Comment-202610177 relates.
 		// [/Comment-202610175]
-		cstDutchAuctionBeginningBidPriceMinLimit = CosmicSignatureConstants.DEFAULT_CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MIN_LIMIT_V3;
-		cstBidPriceDeclineMultiplier = CosmicSignatureConstants.INITIAL_CST_BID_PRICE_DECLINE_MULTIPLIER;
-		// // #enable_asserts // #disable_smtchecker console.log("202609284", cstBidPriceDeclineMultiplier);
-		cstBidPriceDeclineMultiplierChangeDivisor = CosmicSignatureConstants.DEFAULT_CST_BID_PRICE_DECLINE_MULTIPLIER_CHANGE_DIVISOR;
-		roundLateBidDurationDivisor = CosmicSignatureConstants.DEFAULT_ROUND_LATE_BID_DURATION_DIVISOR;
-		roundLateBidPricePremiumAmountBaseMultiplier = CosmicSignatureConstants.DEFAULT_ROUND_LATE_BID_PRICE_PREMIUM_AMOUNT_BASE_MULTIPLIER;
-		roundLateBidPricePremiumAmountExponent = CosmicSignatureConstants.DEFAULT_ROUND_LATE_BID_PRICE_PREMIUM_AMOUNT_EXPONENT;
-		bidCstRewardAmountMultiplier = CosmicSignatureConstants.DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER;
-		// // #enable_asserts // #disable_smtchecker console.log("202609285", bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds);
-		chronoWarriorEthPrizeAmountPercentage = CosmicSignatureConstants.DEFAULT_CHRONO_WARRIOR_ETH_PRIZE_AMOUNT_PERCENTAGE_V3;
-		raffleTotalEthPrizeAmountForBiddersPercentage = CosmicSignatureConstants.DEFAULT_RAFFLE_TOTAL_ETH_PRIZE_AMOUNT_FOR_BIDDERS_PERCENTAGE_V3;
-		cosmicSignatureNftStakingTotalEthRewardAmountPercentage = CosmicSignatureConstants.DEFAULT_COSMIC_SIGNATURE_NFT_STAKING_TOTAL_ETH_REWARD_AMOUNT_PERCENTAGE_V3;
-		mainEthPrizeAmountPercentage = CosmicSignatureConstants.DEFAULT_MAIN_ETH_PRIZE_AMOUNT_PERCENTAGE_V3;
-		mainPrizeNumCosmicSignatureNfts = CosmicSignatureConstants.DEFAULT_MAIN_PRIZE_NUM_COSMIC_SIGNATURE_NFTS;
-		charityEthDonationAmountPercentage = CosmicSignatureConstants.DEFAULT_CHARITY_ETH_DONATION_AMOUNT_PERCENTAGE_V3;
+		// V4 carries forward all V3 parameters.
 	}
 
 	// #endregion
@@ -141,7 +126,7 @@ contract CosmicSignatureGameV3 is
 	/// Comment-202606128 relates.
 	function _authorizeUpgrade(address newImplementationAddress_) internal view override onlyOwner() _onlyRoundIsInactive() {
 		// _providedAddressIsNonZero(newImplementationAddress_) {
-		// // #enable_asserts // #disable_smtchecker console.log("CosmicSignatureGameV3._authorizeUpgrade");
+		// // #enable_asserts // #disable_smtchecker console.log("CosmicSignatureGameV4._authorizeUpgrade");
 	}
 
 	// #endregion

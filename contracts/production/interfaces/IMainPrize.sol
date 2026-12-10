@@ -20,7 +20,7 @@ interface IMainPrize {
 	/// IDs of any additional NFTs are sequential.
 	/// @param prizeNumCosmicSignatureNfts The number of Cosmic Signature NFTs minted and awarded.
 	/// @param timeoutTimeToWithdrawSecondaryPrizes The ended bidding round's timeout time to withdraw prizes
-	/// from `PrizesWallet`.
+	/// from `PrizesWalletV2`.
 	event MainPrizeClaimed(
 		uint256 indexed roundNum,
 		address indexed beneficiaryAddress,

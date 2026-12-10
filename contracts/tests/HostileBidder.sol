@@ -2,14 +2,14 @@
 pragma solidity =0.8.34;
 
 import { CryptographyHelpers } from "../production/libraries/CryptographyHelpers.sol";
-import { CosmicSignatureGameV3 } from "../production/CosmicSignatureGameV3.sol";
+import { CosmicSignatureGameV4 } from "../production/CosmicSignatureGameV4.sol";
 
 /// @title A hostile bidder that tries to make itself impossible to pay the bid CST reward to.
 /// @notice This contract attempts the attack discussed in Comment-202607163: it places a bid
 /// and then behaves as hostile as possible towards any incoming call, attempting to make it impossible to pay
 /// the bid CST reward to the last bidder. If that could succeed, nobody would be able to place further bids.
 contract HostileBidder {
-	CosmicSignatureGameV3 public immutable game;
+	CosmicSignatureGameV4 public immutable game;
 
 	/// @notice
 	/// 1 = revert with a reason string;
@@ -20,7 +20,7 @@ contract HostileBidder {
 	/// any other value = accept incoming calls.
 	uint256 public hostilityModeCode = 0;
 
-	constructor(CosmicSignatureGameV3 game_) {
+	constructor(CosmicSignatureGameV4 game_) {
 		game = game_;
 	}
 

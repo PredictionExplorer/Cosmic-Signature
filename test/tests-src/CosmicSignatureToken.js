@@ -4,7 +4,7 @@ const { expect } = require("chai");
 const { describe, it } = require("mocha");
 const hre = require("hardhat");
 // const { chai } = require("@nomicfoundation/hardhat-chai-matchers");
-const { generateRandomUInt32, waitForTransactionReceipt } = require("../../src/Helpers.js");
+const { generateRandomUInt8, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { loadFixtureDeployContractsForTesting } = require("../../src/ContractTestingHelpers.js");
 
 describe("CosmicSignatureToken", function () {
@@ -97,7 +97,7 @@ describe("CosmicSignatureToken", function () {
 		const contracts_ = await loadFixtureDeployContractsForTesting(-1_000_000_000n);
 
 		const pickUnauthorizedCaller_ = () => {
-			return ((generateRandomUInt32() & 1) == 0) ? contracts_.ownerSigner : contracts_.signers[0];
+			return ((generateRandomUInt8() & 1) === 0) ? contracts_.ownerSigner : contracts_.signers[0];
 		};
 
 		const emptyAray_ = [];

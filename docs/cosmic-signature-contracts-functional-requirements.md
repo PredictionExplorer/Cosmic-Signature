@@ -4,7 +4,7 @@
 
 This document goes a little bit beyond purely functional requirements. It's intended to provide important details to the auditor.
 
-It describes the production source in this branch, distinguishing V1, V2, and V3 behavior. Upgrading the Game proxy does not upgrade the separately deployed token, NFT, DAO, or wallet contracts. The [white paper](white-paper/cosmic-signature-white-paper-v1.3.md) records the reviewed release and deployment baseline.
+It describes the production source in this branch and the historical behavior of V1 through V3. Upgrading the Game proxy does not upgrade the separately deployed token, NFT, DAO, or wallet contracts. The [white paper](white-paper/cosmic-signature-white-paper-v1.3.md) records the reviewed release and deployment baseline.
 
 ### Glossary
 
@@ -12,27 +12,27 @@ It describes the production source in this branch, distinguishing V1, V2, and V3
 
 ### Contracts
 
-- `CosmicSignatureGame`. This is our main Game contract, V1 of it. Its main part (not inherited) is responsible for initializing and upgrading the contract. It inherits OpenZeppelin's `UUPSUpgradeable`. Besides, it inherits multiple abstract contracts listed below.
+- `CosmicSignatureGameV4`. This is the current Game implementation. It supports upgrading the initialized V3 proxy. It inherits OpenZeppelin's `UUPSUpgradeable`. Besides, it inherits multiple abstract contracts listed below.
 
-- `CosmicSignatureGame is CosmicSignatureGameStorage`. This contract contains the shared Game-specific state variables. Inherited ownership, initialization, and reentrancy machinery also has its own state.
+- `CosmicSignatureGameV4 is CosmicSignatureGameStorage`. This contract contains the shared Game-specific state variables. Inherited ownership, initialization, and reentrancy machinery also has its own state.
 
-- `CosmicSignatureGame is BiddingCommon`. This contract contains a few simple methods.
+- `CosmicSignatureGameV4 is BiddingCommon`. This contract contains a few simple methods.
 
-- `CosmicSignatureGame is MainPrizeCommon`. This contract contains a few simple methods.
+- `CosmicSignatureGameV4 is MainPrizeCommon`. This contract contains a few simple methods.
 
-- `CosmicSignatureGame is SystemManagement`. This contract contains `CosmicSignatureGame` configurable parameter setters to be called only by the contract owner. With some exceptions, a typical setter requires that the current bidding round wasn't active yet.
+- `CosmicSignatureGameV4 is SystemManagement`. This contract contains `CosmicSignatureGameV4` configurable parameter setters to be called only by the contract owner. With some exceptions, a typical setter requires that the current bidding round wasn't active yet.
 
-- `CosmicSignatureGame is EthDonations`. Processes ETH donations made to `CosmicSignatureGame`.
+- `CosmicSignatureGameV4 is EthDonations`. Processes ETH donations made to the game.
 
-- `CosmicSignatureGame is BidStatistics`. This contract supports updating and getting game playing statistics, including Endurance Champion and Chrono-Warrior.
+- `CosmicSignatureGameV4 is BidStatistics`. This contract supports updating and getting game playing statistics, including Endurance Champion and Chrono-Warrior.
 
-- `CosmicSignatureGame is Bidding`. This contract supports bid price formation, processing arriving bids, as well as donated third party ERC-20 token amounts and ERC-721 NFTs that accompany the bids.
+- `CosmicSignatureGameV4 is Bidding`. This contract supports bid price formation, processing arriving bids, as well as donated third party ERC-20 token amounts and ERC-721 NFTs that accompany the bids.
 
-- `CosmicSignatureGame is SecondaryPrizes`. Secondary Prizes. This contract contains a few simple methods.
+- `CosmicSignatureGameV4 is SecondaryPrizes`. Secondary Prizes. This contract contains a few simple methods.
 
-- `CosmicSignatureGame is MainPrize`. This contract supports claiming bidding round main prize.
+- `CosmicSignatureGameV4 is MainPrize`. This contract supports claiming bidding round main prize.
 
-- `CosmicSignatureGameV2`, `CosmicSignatureGameV3`, and other V2 and V3 abstract contracts that the new Game contracts inherit from. These are further versions of the Game contract to upgrade to.
+- The previous game implementations are available in the [codebase snapshots](codebase-snapshots.md).
 
 - `CosmicSignatureToken`. The Official ERC-20 Token for the Cosmic Signature Ecosystem. Its symbol is CST. Only the Game proxy contract is permitted to mint or invoke the Game-specific burn methods. The inherited `ERC20Burnable` also lets CST holders burn their own CST. It supports permits and timestamp-based voting checkpoints. It's used by our DAO for voting power.
 
@@ -40,7 +40,7 @@ It describes the production source in this branch, distinguishing V1, V2, and V3
 
 - `CosmicSignatureNft`. The Official ERC-721 NFT for the Cosmic Signature Ecosystem. Its symbol is COSMIC. Only the Game proxy contract is permitted to mint new NFTs. Each token stores a seed and an optional name. The owner or an approved operator may set a name. The contract owner can change metadata and generation-script URIs.
 
-- `PrizesWallet`. A wallet to hold the Cosmic Signature Game prizes and donations. It supports depositing ETH, donating third party ERC-20 token amounts and ERC-721 NFTs, and allows prize winners (and after a timeout anybody) to withdraw their prizes.
+- `PrizesWalletV2`. A wallet to hold the Cosmic Signature Game prizes and donations. It supports depositing ETH, donating third party ERC-20 token amounts and ERC-721 NFTs, and allows prize winners (and after a timeout anybody) to withdraw their prizes.
 
 - `DonatedTokenHolder`. This contract acts as an account holding all third party ERC-20 token amounts donated during a particular bidding round.
 
@@ -48,9 +48,9 @@ It describes the production source in this branch, distinguishing V1, V2, and V3
 
 - `StakingWalletCosmicSignatureNft`. Staking Wallet for Cosmic Signature NFTs. It holds ETH to be distributed to stakers. It tracks the cumulative amount of ETH rewards earned by each staked NFT and pays it to the staker on NFT unstake.
 
-- `MarketingWallet`. This wallet holds CST funds and facilitates their distribution to fund marketing activities, such as rewarding people for marketing the project on social media. The `CosmicSignatureGame` contract mints a configurable CST amount to this wallet on main prize claim. Only its treasurer is permitted to use the payment methods. The treasurer initially is the deployer and can be changed by the wallet owner, which eventually will be the DAO.
+- `MarketingWallet`. This wallet holds CST funds and facilitates their distribution to fund marketing activities, such as rewarding people for marketing the project on social media. The `CosmicSignatureGameV4` contract mints a configurable CST amount to this wallet on main prize claim. Only its treasurer is permitted to use the payment methods. The treasurer initially is the deployer and can be changed by the wallet owner, which eventually will be the DAO.
 
-- `CharityWallet`. This contract holds an ETH balance to be donated to charity. `CosmicSignatureGame` deposits a configurable percentage of its ETH to this wallet on main prize claim. As noted in Comment-202409273, this contract lets anybody to transfer accumulated donations to the designated charity. Only the contract owner is permitted to configure charity address. Eventually, the contract ownership will be transferred to the DAO.
+- `CharityWallet`. This contract holds an ETH balance to be donated to charity. `CosmicSignatureGameV4` deposits a configurable percentage of its ETH to this wallet on main prize claim. As noted in Comment-202409273, this contract lets anybody to transfer accumulated donations to the designated charity. Only the contract owner is permitted to configure charity address. Eventually, the contract ownership will be transferred to the DAO.
 
 - `CosmicSignatureDao`. This contract implements the governance mechanism for the Cosmic Signature ecosystem. `${workspaceFolder}/test/tests-src/CosmicSignatureDao.js` shows what our DAO can be used for.
 
@@ -70,7 +70,7 @@ Each point in time is located within a bidding round, or simply round. Each roun
 
 So a round is broken down in the following stages: (1) inactive; (2.1) active before a bid; (2.2) active after a bid.
 
-Only during the inactive stage the contract owner is allowed to call most `CosmicSignatureGame` configurable parameter setters. But there are setters that are in addition allowed to be called during stage 2.1 and some at any time. Some other contracts also have configurable parameter setters, and those are OK to call at any time.
+Only during the inactive stage the contract owner is allowed to call most `CosmicSignatureGameV4` configurable parameter setters. But there are setters that are in addition allowed to be called during stage 2.1 and some at any time. Some other contracts also have configurable parameter setters, and those are OK to call at any time.
 
 Users are allowed to place bids during the active stage.
 
@@ -87,16 +87,16 @@ ETH bid is broken down into 2 subtypes: with and without a Random Walk NFT.
 
 ### Bid Price Formation
 
-The `CosmicSignatureGame` contract dictates bid prices. Bidders have no control over that. However it's still under their control when to bid, which affects the prices.
+The `CosmicSignatureGameV4` contract dictates bid prices. Bidders have no control over that. However it's still under their control when to bid, which affects the prices.
 
 Round zero's first **ETH bid price** equals a hardcoded constant. It does not change over time.\
 In any round, the base ETH bid price of the second and further ETH bids increases exponentially as the previous ETH bid's undiscounted base price plus a configurable fraction of it (the logic must ensure that even a small value will increase). This base price does not change over time.\
 Starting with round 1, the first bid beginning ETH bid price equals 2x of the first ETH bid's undiscounted base price in the previous round. Beginning at `roundActivationTime` and over a configurable duration, the price declines linearly from the maximum to the minimum. The minimum is the beginning price divided by a configurable divisor (the logic must ensure that the price is nonzero, as discussed in Comment-202503162). If bid price reaches its minimum and nobody bid yet it will stay at its minimum indefinitely (but the `halveEthDutchAuctionEndingBidPrice` method gives the contract owner an option to lower it further). That's a Dutch auction.
 
-If an ETH bid is accompanied by a Random Walk NFT, its required payment is `ceil(normalPrice / 2)`, including the late premium in V3. Rounding up preserves a nonzero price, as discussed in Comment-202503162.
+If an ETH bid is accompanied by a Random Walk NFT, its required payment is `ceil(normalPrice / 2)`, including the late premium in V3+. Rounding up preserves a nonzero price, as discussed in Comment-202503162.
 
 Every **CST bid price** is formed using a Dutch auction. The first CST Dutch auction in a given round begins when a user places the first ETH bid.\
-The first beginning CST bid price of round zero equals a configurable beginning minimum. The first beginning CST bid price in a nonzero round equals the second beginning CST bid price in the previous round, or remains unchanged if that round had no CST bid. When someone places a CST bid, the new beginning price is calculated as 2x of the base price without any late-bid premium, but no lower than the configured minimum, and, in V3, the duration-based floor below. After each CST bid, the Dutch auction repeats.\
+The first beginning CST bid price of round zero equals a configurable beginning minimum. The first beginning CST bid price in a nonzero round equals the second beginning CST bid price in the previous round, or remains unchanged if that round had no CST bid. When someone places a CST bid, the new beginning price is calculated as 2x of the base price without any late-bid premium, but no lower than the configured minimum, and, in V3+, the duration-based floor below. After each CST bid, the Dutch auction repeats.\
 The base CST bid price declines linearly and can reach zero. In V2-, CST Dutch auction duration over which the price declines down to zero is configurable, and in V2 it's automatically reduced on each ETH and increased on each CST bid to encourage a mix of ETH and CST bids. In V3+, the price declines a configurable amount per second, which is similarly changed on bids, but in the opposite directions. After a CST bid, the new beginning price is also forced to be at least the new decline rate times `CST_DUTCH_AUCTION_DURATION_MIN_LIMIT` (3 minutes), mitigating potentially possible bursts of free CST bids. An ETH bid increases the decline rate only if the resulting total auction duration, measured from its start, would remain at least that minimum. See Comment-202611053 for details.
 
 In V3+, bids near or after `mainPrizeTime` pay a polynomial premium. The premium multiplies the base price, so a zero base CST price remains zero.
@@ -139,9 +139,9 @@ There are designated storage variables to store the current Endurance Champion a
 
 ### Donating Assets
 
-- Anybody can make an ETH donation to the `CosmicSignatureGame` contract without placing a bid, with or without providing a message.
+- Anybody can make an ETH donation to the `CosmicSignatureGameV4` contract without placing a bid, with or without providing a message.
 
-- A bid may include a third party ERC-20 token amount or ERC-721 NFT donation. The donated asset will be transferred to `PrizesWallet`.
+- A bid may include a third party ERC-20 token amount or ERC-721 NFT donation. The donated asset will be transferred to `PrizesWalletV2`.
 
 ### Prizes
 
@@ -151,21 +151,21 @@ All prizes are listed in `${workspaceFolder}/docs/cosmic-signature-game-prizes.m
 
 ### Prize Transfer Reversals
 
-One allocation is an ETH transfer to `CosmicSignatureGameStorage.charityAddress`, normally `CharityWallet`. A failed transfer is recorded without reverting the main prize claim, leaving that ETH in the Game. See Comment-202411078, Comment-202411077 for details. This exception does not cover every external call. A failed direct payment to the main prize claimant or a failed token mint reverts bidding round finalization. A division-by-zero panic from the Cosmic Signature staking deposit, normally caused by an empty staking pool, is caught; other staking failures propagate. Secondary winners receive escrow credits in `PrizesWallet` rather than an immediate ETH callback.
+One allocation is an ETH transfer to `CosmicSignatureGameStorage.charityAddress`, normally `CharityWallet`. A failed transfer is recorded without reverting the main prize claim, leaving that ETH in the Game. See Comment-202411078, Comment-202411077 for details. This exception does not cover every external call. A failed direct payment to the main prize claimant or a failed token mint reverts bidding round finalization. A division-by-zero panic from the Cosmic Signature staking deposit, normally caused by an empty staking pool, is caught; other staking failures propagate. Secondary winners receive escrow credits in `PrizesWalletV2` rather than an immediate ETH callback.
 
 ### Withdrawing Prizes
 
 - The main ETH prize is transfered directly to main prize winner. There is nothing to withdraw in this case.
 
-- Other (secondary) ETH prizes are transferred to `PrizesWallet`. Even main prize winner can get their secondary ETH prizes this way.
+- Other (secondary) ETH prizes are transferred to `PrizesWalletV2`. Even main prize winner can get their secondary ETH prizes this way.
 
 - COSMIC staking ETH rewards are transferred to `StakingWalletCosmicSignatureNft`. The funds will stay there indefinitely until the user unstakes their NFT.
 
-- Donated third party ERC-20 token amounts and ERC-721 NFTs are transferred to `PrizesWallet`. They are claimable by main prize winner.
+- Donated third party ERC-20 token amounts and ERC-721 NFTs are transferred to `PrizesWalletV2`. They are claimable by main prize winner.
 
 - CST and COSMIC prizes are minted to the winner addresses by making calls to respective token contracts. There is nothing to withdraw in this case.
 
-- Winners retrieve their escrowed prizes through `PrizesWallet`. When the round ends, the wallet records an absolute deadline using its configured timeout duration. At or after that deadline, anyone may retrieve an unretrieved balance or asset for themselves.
+- Winners retrieve their escrowed prizes through `PrizesWalletV2`. When the round ends, the wallet records an absolute deadline using its configured timeout duration. At or after that deadline, anyone may retrieve an unretrieved balance or asset for themselves.
 
 ### Random Number Generation
 
@@ -192,9 +192,9 @@ According to Comment-202610044, a user also can force-send ETH to the Game contr
 
 - While a round is active, a user can place an ETH bid. The current ETH bid price, or a half of it if an RWLK was provided, is transferred to the Game contract.
 
-- At the end of each round, the configured percentages of the Game's ETH balance are distributed: the main prize claimant is paid directly; COSMIC staking allocations go to `StakingWalletCosmicSignatureNft`; the charity allocation goes to the configured charity address, typically `CharityWallet`; secondary ETH allocations go to `PrizesWallet`. Defaults total 50%, subject to skipped-transfer cases described above.
+- At the end of each round, the configured percentages of the Game's ETH balance are distributed: the main prize claimant is paid directly; COSMIC staking allocations go to `StakingWalletCosmicSignatureNft`; the charity allocation goes to the configured charity address, typically `CharityWallet`; secondary ETH allocations go to `PrizesWalletV2`. Defaults total 50%, subject to skipped-transfer cases described above.
 
-- At any time, a user can withdraw their ETH prizes from `PrizesWallet`. After a timeout, anybody is allowed to withdraw unclaimed assets from there.
+- At any time, a user can withdraw their ETH prizes from `PrizesWalletV2`. After a timeout, anybody is allowed to withdraw unclaimed assets from there.
 
 - Anyone can call `CharityWallet.send` to forward ETH to its configured nonzero beneficiary.
 
@@ -230,9 +230,9 @@ According to Comment-202610044, a user also can force-send ETH to the Game contr
 
 #### Third Party ERC-20 Token Amount and ERC-721 NFT
 
-- When a bidding round is active, one or the other asset can accompany a bid of any type. The donated asset goes to `PrizesWallet`.
+- When a bidding round is active, one or the other asset can accompany a bid of any type. The donated asset goes to `PrizesWalletV2`.
 
-- After bidding round finalization, the round's main prize winner can retrieve the round's donated ERC-20s and ERC-721s through `PrizesWallet`. Once the recorded timeout expires, anybody can retrieve remaining assets for themselves.
+- After bidding round finalization, the round's main prize winner can retrieve the round's donated ERC-20s and ERC-721s through `PrizesWalletV2`. Once the recorded timeout expires, anybody can retrieve remaining assets for themselves.
 
 ### Actions Logic
 

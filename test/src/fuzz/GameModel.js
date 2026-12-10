@@ -40,8 +40,8 @@ class GameModel {
 
 	constructor() {
 		/**
-		Game code version: 1 = V1, 2 = V2, 3 = V3.
-		@type {1 | 2 | 3}
+		Game implementation version.
+		@type {1 | 2 | 3 | 4}
 		*/
 		this.version = 1;
 
@@ -57,7 +57,7 @@ class GameModel {
 		this.cstDutchAuctionBeginningBidPriceMinLimit = 0n;
 		this.bidMessageLengthMaxLimit = 0n;
 		this.bidCstRewardAmount = 0n; // V1 only
-		this.bidCstRewardAmountMultiplier = 0n; // V2 only
+		this.bidCstRewardAmountMultiplier = 0n; // V2+
 		this.cstPrizeAmount = 0n;
 		this.chronoWarriorEthPrizeAmountPercentage = 0n;
 		this.raffleTotalEthPrizeAmountForBiddersPercentage = 0n;
@@ -81,7 +81,7 @@ class GameModel {
 		this.charityAddress = "";
 		/** @type {string} */
 		this.marketingWalletAddress = "";
-		/** @type {string} The original V1 prizes wallet used throughout the campaign. */
+		/** @type {string} The prizes wallet registered for the current round. */
 		this.prizesWalletAddress = "";
 
 		// Round / bidding state.
@@ -131,7 +131,7 @@ class GameModel {
 	/**
 	Reads every getter from the deployed game once, so the model starts exactly in sync.
 	@param {import("ethers").Contract} game_ Game proxy with the ABI matching `version_`.
-	@param {1 | 2 | 3} version_
+	@param {1 | 2 | 3 | 4} version_
 	*/
 	async initFromChain(game_, version_) {
 		this.version = version_;
@@ -144,8 +144,10 @@ class GameModel {
 			this.cstDutchAuctionDurationDivisor = await game_.cstDutchAuctionDurationDivisor();
 			this.bidCstRewardAmount = await game_.bidCstRewardAmount();
 		} else {
-			this.cstDutchAuctionDuration = await game_.cstDutchAuctionDuration();
-			this.cstDutchAuctionDurationChangeDivisor = await game_.cstDutchAuctionDurationChangeDivisor();
+			if (version_ <= 3) {
+				this.cstDutchAuctionDuration = await game_.cstDutchAuctionDuration();
+				this.cstDutchAuctionDurationChangeDivisor = await game_.cstDutchAuctionDurationChangeDivisor();
+			}
 			this.bidCstRewardAmountMultiplier = await game_.bidCstRewardAmountMultiplier();
 		}
 		if (version_ >= 3) {

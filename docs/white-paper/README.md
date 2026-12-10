@@ -3,7 +3,7 @@
 [Read white paper 1.3](cosmic-signature-white-paper-v1.3.md) or
 [download its PDF](cosmic-signature-white-paper-v1.3.pdf).
 
-The English Markdown is the canonical source. It describes V3 in this branch,
+The English Markdown is the canonical source. It describes the deployed V3 game,
 compares it with V2, and lists the substantive corrections to the previous English paper 1.0.
 V3 has been deployed from `v3-deployment`; see the paper's Section 10.3.
 The October 17 snapshot records the preceding V2 deployment.
@@ -14,8 +14,8 @@ Future translations should identify the canonical English edition they follow.
 
 ## Source evidence
 
-<!-- todo-1 The documentation review and technical changes links below now open TODOs.
-     todo-1 Codex has suggested to link to the full documents on the `20261125-CosmicSignatureGameV3-snapshot` branch. -->
+<!-- todo-1 The local documentation review now opens a TODO.
+     todo-1 Codex has suggested to link to the full review on the `20261125-CosmicSignatureGameV3-snapshot` branch. -->
 
 - [Deployment snapshot](deployment-snapshot.json): raw getter values at Arbitrum
   block 515784460, deployment/upgrade transaction references, exact-match
@@ -26,7 +26,7 @@ Future translations should identify the canonical English edition they follow.
   with its explicit precompile simulation limits.
 - [Documentation review](../documentation-review-v3.md): review scope, claim
   references, corrections, validation results, and per-file coverage.
-- [V2-to-V3 technical changes](../v3-vs-v2-changes.md): detailed behavior, ABI,
+- [V2-to-V3 technical changes](https://github.com/PredictionExplorer/Cosmic-Signature/blob/20261125-CosmicSignatureGameV3-snapshot/docs/v3-vs-v2-changes.md): detailed behavior, ABI,
   initialization, storage, and optional wallet replacement.
 
 The snapshot is historical evidence, not a live configuration feed. Its source

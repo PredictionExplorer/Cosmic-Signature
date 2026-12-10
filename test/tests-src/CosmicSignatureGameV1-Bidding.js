@@ -5,7 +5,7 @@ const { describe, it } = require("mocha");
 const hre = require("hardhat");
 // const { chai } = require("@nomicfoundation/hardhat-chai-matchers");
 const { SECONDS_PER_HOUR, SECONDS_PER_DAY } = require("../../src/CosmicSignatureConstants.js");
-const { generateRandomUInt32, generateRandomUInt256, waitForTransactionReceipt } = require("../../src/Helpers.js");
+const { generateRandomUInt16, generateRandomUInt32, generateRandomUInt256, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { setRoundActivationTimeIfNeeded } = require("../../src/ContractDeploymentHelpers.js");
 const { LONG_TEST_MODE_CODE, loadFixtureDeployContractsForTesting, makeNextBlockTimeDeterministic } = require("../../src/ContractTestingHelpers.js");
 const { activateCurrentRound } = require("../src/GameV2UpgradeTestHelpers.js");
@@ -150,7 +150,7 @@ describe("CosmicSignatureGameV1-Bidding", function () {
 				// [Comment-202508153]
 				// Similar magic numbers exist in multiple places.
 				// [/Comment-202508153]
-				let iteration2CounterMaxLimit_ = generateRandomUInt32() % 6;
+				let iteration2CounterMaxLimit_ = generateRandomUInt16() % 6;
 
 				if (iteration2CounterMaxLimit_ <= 0) {
 					// This is effectively unlimited.
@@ -297,11 +297,11 @@ describe("CosmicSignatureGameV1-Bidding", function () {
 
 			{
 				let configurationRestored_ = false;
-				for (let roundCounter_ = generateRandomUInt32() % 40; ; ) {
+				for (let roundCounter_ = generateRandomUInt16() % 40; ; ) {
 					let nextEthBidPrice_;
-					for (let bidCounter_ = generateRandomUInt32() % 5; ; ) {
+					for (let bidCounter_ = generateRandomUInt16() % 5; ; ) {
 						// console.info("%s", "202508169");
-						const signer_ = contracts_.signers[generateRandomUInt32() % contracts_.signers.length];
+						const signer_ = contracts_.signers[generateRandomUInt16() % contracts_.signers.length];
 						nextEthBidPrice_ = await contracts_.cosmicSignatureGameProxy.getNextEthBidPriceAdvanced(1n);
 						await waitForTransactionReceipt(contracts_.cosmicSignatureGameProxy.connect(signer_).bidWithEth(-1n, "", {value: nextEthBidPrice_,}));
 						if (( -- bidCounter_ ) < 0) {
@@ -354,7 +354,7 @@ describe("CosmicSignatureGameV1-Bidding", function () {
 						break;
 					}
 					const roundActivationTime_ = await contracts_.cosmicSignatureGameProxy.roundActivationTime();
-					const nextBlockTime_ = Number(roundActivationTime_) + generateRandomUInt32() % (Number(SECONDS_PER_HOUR));
+					const nextBlockTime_ = Number(roundActivationTime_) + generateRandomUInt32() % Number(SECONDS_PER_HOUR);
 					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(nextBlockTime_),]);
 					// await hre.ethers.provider.send("evm_mine");
 				}

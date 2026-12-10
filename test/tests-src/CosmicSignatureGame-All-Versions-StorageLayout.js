@@ -9,6 +9,7 @@ const { waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { loadFixtureDeployContractsForTesting } = require("../../src/ContractTestingHelpers.js");
 const { completeRoundZero, upgradeGameToV2 } = require("../src/GameV2UpgradeTestHelpers.js");
 const { upgradeGameToV3, assertDefaultGameV3Initialization } = require("../src/GameV3UpgradeTestHelpers.js");
+const { upgradeGameToV4 } = require("../src/GameV4UpgradeTestHelpers.js");
 
 async function snapshotCarriedState(game_) {
 	return {
@@ -62,12 +63,12 @@ async function snapshotCarriedState(game_) {
 
 async function assertCarriedStateUnchanged(game_, snapshot_) {
 	for (const [name_, value_] of Object.entries(snapshot_)) {
-		expect(await game_[name_](), `${name_} should survive V3 upgrade unchanged`).equal(value_);
+		expect(await game_[name_](), `${name_} should survive the upgrade unchanged`).equal(value_);
 	}
 }
 
-describe("CosmicSignatureGameV3-StorageLayout", function () {
-	it("preserves carried V1/V2 state and applies only the documented overwrites", async function () {
+describe("CosmicSignatureGame-All-Versions-StorageLayout", function () {
+	it("preserves carried state, V3 configuration, and both retired storage slots through V4", async function () {
 		const contracts_ = { ...await loadFixtureDeployContractsForTesting(2n) };
 		await completeRoundZero(contracts_);
 		await upgradeGameToV2(contracts_);
@@ -152,5 +153,29 @@ describe("CosmicSignatureGameV3-StorageLayout", function () {
 
 			expect(await gameV3_.getNextEthBidPrice()).greaterThan(0n);
 		}
+		// V4 must retain live V3 parameters, including customized values.
+		await waitForTransactionReceipt(gameV3_.connect(contracts_.ownerSigner).setBidCstRewardAmountMultiplier(654_321n));
+		await waitForTransactionReceipt(gameV3_.connect(contracts_.ownerSigner).setCstBidPriceDeclineMultiplier(123n));
+		const { cstDutchAuctionDuration, cstDutchAuctionDurationChangeDivisor, prizesWallet, ...sharedState_ } = carriedState_;
+		await upgradeGameToV4(contracts_);
+		const gameV4_ = contracts_.cosmicSignatureGameV4Proxy;
+		await assertCarriedStateUnchanged(gameV4_, sharedState_);
+		expect(await gameV4_.bidCstRewardAmountMultiplier()).equal(654_321n);
+		expect(await gameV4_.cstBidPriceDeclineMultiplier()).equal(123n);
+		expect(await gameV4_.roundStats(0n)).deep.equal([completedRoundNumBids_, ...Array(8).fill(0n)]);
+		expect(await gameV4_.getBidInfoAt(0n, 0n)).deep.equal([firstBidderAddress_, 0n]);
+		expect(contracts_.prizesWalletAddress).not.equal(prizesWallet);
+		expect(await gameV4_.prizesWallet()).equal(contracts_.prizesWalletAddress);
+
+		// The V3 ABI can still encode these calls. V4 removes the selectors and preserves their storage words.
+		for (const [name_, args_] of [
+			["cstDutchAuctionDuration", []], ["setCstDutchAuctionDuration", [1n]],
+			["cstDutchAuctionDurationChangeDivisor", []], ["setCstDutchAuctionDurationChangeDivisor", [1n]],
+		]) {
+			expect(gameV4_.interface.getFunction(name_)).equal(null);
+			await expect(gameV3_[name_].staticCall(...args_)).revertedWithoutReason();
+		}
+		expect(BigInt(await hre.ethers.provider.getStorage(gameV4_.target, 277))).equal(cstDutchAuctionDuration);
+		expect(BigInt(await hre.ethers.provider.getStorage(gameV4_.target, 307))).equal(cstDutchAuctionDurationChangeDivisor);
 	});
 });

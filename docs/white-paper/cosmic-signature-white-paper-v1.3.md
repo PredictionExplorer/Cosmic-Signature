@@ -22,7 +22,7 @@ todo-1 Re-generate the PDF.
 
 **White paper 1.3 | Canonical English edition | Contract V3**
 
-This paper describes the [V3 contracts in this branch][source].
+This paper describes the [V3 contracts][source].
 V3 has been deployed from the `v3-deployment` branch.
 The deployment history and version comparisons are in Sections 10 and 11;
 Appendix A preserves the pre-upgrade V2 snapshot.
@@ -164,7 +164,7 @@ initial settings. Every subsequent Gesture adds `floor(I / 1,000,000)` seconds
 to the stored deadline.
 
 <!-- Comment-202606059 applies to the increment update; Comment-202606175 applies to deadline extension.
-todo-1 Comment-202606175 is to be shortened. Revisit this text and why the comment is mentioned here.
+todo-1 Comment-202606175 has been shortened. Revisit this text and why the comment is mentioned here.
 -->
 
 The increment began at one hour. On finalization it becomes
@@ -984,7 +984,7 @@ transaction.
 
 # References
 
-1. [V3 contract source in this branch][source], including [pricing][bidding],
+1. [V3 contract source][source], including [pricing][bidding],
    [finalization][main-prize], [initialization][initializer], and
    [constants][constants].
 2. [Verified V2 deployment record and sources][verified-v2].
@@ -1003,16 +1003,16 @@ This paper is dedicated to the public domain under the repository's CC0 1.0
 license. Its technical descriptions do not promise asset prices, liquidity,
 future value, or a risk-free outcome from participation.
 
-[source]: ../../contracts/production
-[bidding]: ../../contracts/production/BiddingV3.sol
-[main-prize]: ../../contracts/production/MainPrizeV3.sol
-[initializer]: ../../contracts/production/CosmicSignatureGameV3.sol
-[constants]: ../../contracts/production/libraries/CosmicSignatureConstants.sol
+[source]: https://github.com/PredictionExplorer/Cosmic-Signature/tree/20261125-CosmicSignatureGameV3-snapshot/contracts/production
+[bidding]: https://github.com/PredictionExplorer/Cosmic-Signature/blob/20261125-CosmicSignatureGameV3-snapshot/contracts/production/BiddingV3.sol
+[main-prize]: https://github.com/PredictionExplorer/Cosmic-Signature/blob/20261125-CosmicSignatureGameV3-snapshot/contracts/production/MainPrizeV3.sol
+[initializer]: https://github.com/PredictionExplorer/Cosmic-Signature/blob/20261125-CosmicSignatureGameV3-snapshot/contracts/production/CosmicSignatureGameV3.sol
+[constants]: https://github.com/PredictionExplorer/Cosmic-Signature/blob/20261125-CosmicSignatureGameV3-snapshot/contracts/production/libraries/CosmicSignatureConstants.sol
 [verified-v2]: https://sourcify.dev/server/v2/contract/42161/0x50eB3d05d2C463949DE9238D419385594f7AdB97?fields=sources,metadata,compilation,deployment
 [v1-tx]: https://arbiscan.io/tx/0xb9db34c4f095e2c207e5048fdff5d539b4dcb4f56dc455f2c74dc2d8e056532f
 [v2-tx]: https://arbiscan.io/tx/0xd084284f4a44452eb94f4fd2614dfdc6bbde57856d8c53265bb5c440415e5eb9
 [v3-deployment]: https://github.com/PredictionExplorer/Cosmic-Signature/blob/d7b7b310c236bacf265988f6e8f3ba7ba537fd03/tasks/output/upgrade-cosmic-signature-game-report-arbitrumOne-CosmicSignatureGameV3.json
-[delta]: ../v3-vs-v2-changes.md
+[delta]: https://github.com/PredictionExplorer/Cosmic-Signature/blob/20261125-CosmicSignatureGameV3-snapshot/docs/v3-vs-v2-changes.md
 [endurance]: ../endurance-chrono-README.md
 [generator]: https://github.com/PredictionExplorer/CS-Image-Generation/tree/59b324d035252c7db503743441d04d0355b81f3b
 [ember]: https://github.com/PredictionExplorer/CS-Image-Generation/blob/59b324d035252c7db503743441d04d0355b81f3b/src/ember/certificate.rs

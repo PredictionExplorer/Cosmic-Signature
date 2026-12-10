@@ -5,7 +5,7 @@ const { describe, it } = require("mocha");
 const hre = require("hardhat");
 const { anyUint } = require("@nomicfoundation/hardhat-chai-matchers/withArgs");
 const { asUint256 } = require("../../src/BigIntMathHelpers.js");
-const { shuffleArray, generateRandomUInt32, generateRandomUInt256, waitForTransactionReceipt } = require("../../src/Helpers.js");
+const { shuffleArray, generateRandomUInt8, generateRandomUInt256, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { loadFixtureDeployContractsForTesting, assertAddressIsValid } = require("../../src/ContractTestingHelpers.js");
 
 describe("StakingWalletRandomWalkNft", function () {
@@ -390,7 +390,7 @@ describe("StakingWalletRandomWalkNft", function () {
 		// console.info("%d", stakingWalletRandomWalkNftNftStakedParsedLog_.args.stakeActionId);
 
 		{
-			const stakeActionId_ = stakingWalletRandomWalkNftNftStakedParsedLog_.args.stakeActionId + BigInt(1 - (generateRandomUInt32() & 2));
+			const stakeActionId_ = stakingWalletRandomWalkNftNftStakedParsedLog_.args.stakeActionId + BigInt(1 - (generateRandomUInt8() & 2));
 			for ( let counter_ = 0; counter_ < 2; ++ counter_ ) {
 				transactionResponsePromise_ =
 					(counter_ <= 0) ?
@@ -405,7 +405,7 @@ describe("StakingWalletRandomWalkNft", function () {
 		{
 			const stakeActionId_ = stakingWalletRandomWalkNftNftStakedParsedLog_.args.stakeActionId;
 			transactionResponsePromise_ =
-				((generateRandomUInt32() & 1) == 0) ?
+				((generateRandomUInt8() & 1) === 0) ?
 				contracts_.stakingWalletRandomWalkNft.connect(contracts_.signers[0]).unstake(stakeActionId_) :
 				contracts_.stakingWalletRandomWalkNft.connect(contracts_.signers[0]).unstakeMany([stakeActionId_]);
 			await waitForTransactionReceipt(transactionResponsePromise_);

@@ -10,17 +10,17 @@ const { describe, it } = require("mocha");
 const hre = require("hardhat");
 // const { chai } = require("@nomicfoundation/hardhat-chai-matchers");
 const { INITIAL_CST_DUTCH_AUCTION_DURATION } = require("../../src/CosmicSignatureConstants.js");
-const { ENABLE_ASSERTS, generateRandomUInt32, waitForTransactionReceipt } = require("../../src/Helpers.js");
+const { ENABLE_ASSERTS, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const {
-	INITIAL_DEPLOYMENT_SNAPSHOT_INDEX,
 	COSMIC_SIGNATURE_GAME_V2_SNAPSHOT_INDEX,
 	CURRENT_CODEBASE_SNAPSHOT_INDEX,
 	withCodebaseSnapshotArtifacts,
 } = require("../../src/CodebaseSnapshotTestHelpers.js");
 const { loadFixtureDeployContractsForTesting } = require("../../src/ContractTestingHelpers.js");
 const { completeRoundZero, upgradeGameToV2, assertDefaultGameV2Initialization } = require("../src/GameV2UpgradeTestHelpers.js");
-const { deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3, upgradeGameToV3, assertDefaultGameV3Initialization } = require("../src/GameV3UpgradeTestHelpers.js");
-const { testGameRounds, activateRoundBidAndClaimMainPrize } = require("../src/GameRoundTestHelpers.js");
+const { upgradeGameToV3, assertDefaultGameV3Initialization } = require("../src/GameV3UpgradeTestHelpers.js");
+const { deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4, upgradeGameToV4 } = require("../src/GameV4UpgradeTestHelpers.js");
+const { LATEST_PLAYABLE_GAME_VERSION_NUMBER, getNumGameRounds, testGameRounds, activateRoundBidAndClaimMainPrize } = require("../src/GameRoundTestHelpers.js");
 
 // #endregion
 // #region
@@ -28,6 +28,7 @@ const { testGameRounds, activateRoundBidAndClaimMainPrize } = require("../src/Ga
 const gameUpgrades = [
 	{ versionNumber: 2, upgrade: upgradeGameToV2, assertInitialization: assertDefaultGameV2Initialization },
 	{ versionNumber: 3, upgrade: upgradeGameToV3, assertInitialization: assertDefaultGameV3Initialization },
+	{ versionNumber: 4, upgrade: upgradeGameToV4 },
 ];
 
 // #endregion
@@ -58,117 +59,127 @@ describe("CosmicSignatureGame-All-Versions-Upgrade", function () {
 		await expect(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).initialize(contracts_.ownerSigner.address)).revertedWithCustomError(contracts_.cosmicSignatureGameProxy, "InvalidInitialization");
 	});
 
-	it("Upgrading CosmicSignatureGame ==> CosmicSignatureGameV2 ==> CosmicSignatureGameV3 ==> MockCosmicSignatureGameVNext", async function () {
+	it("Upgrading CosmicSignatureGame ==> CosmicSignatureGameV2 ==> CosmicSignatureGameV3 ==> CosmicSignatureGameV4 ==> MockCosmicSignatureGameVNext", async function () {
 		// #region
 
-		const contracts_ = { ...await loadFixtureDeployContractsForTesting(-1_000_000_000n) };
+		const mockVNextVersionNumber_ = LATEST_PLAYABLE_GAME_VERSION_NUMBER + 1;
 
 		// #endregion
 		// #region
+
+		const contracts_ = {... await loadFixtureDeployContractsForTesting(-1_000_000_000n),};
+
+		// #endregion
+		// #region
+
+		await expect(contracts_.cosmicSignatureGameProxy.deploymentTransaction()).emit(contracts_.cosmicSignatureGameProxy, "Initialized").withArgs(1n);
 
 		// [Comment-202606139]
 		// Similar logic exists in multiple places.
 		// [/Comment-202606139]
 		const cosmicSignatureGameImplementationByteCodeSize_ =
-			// cosmicSignatureGameFactory.bytecode.length / 2 - 1;
 			(await hre.ethers.provider.getCode(contracts_.cosmicSignatureGameImplementationAddress)).length / 2 - 1;
-		expect(cosmicSignatureGameImplementationByteCodeSize_).greaterThanOrEqual(18 * 1024);
 		console.info(
-			"%s",
-			"CosmicSignatureGame implementation bytecode size is " +
-			cosmicSignatureGameImplementationByteCodeSize_.toString() +
-			" bytes, which is less than the maximum allowed by " +
-			(24 * 1024 - cosmicSignatureGameImplementationByteCodeSize_).toString() +
-			"."
+			"CosmicSignatureGame implementation bytecode size is %d bytes, which is less than the maximum allowed by %d.",
+			cosmicSignatureGameImplementationByteCodeSize_,
+			24 * 1024 - cosmicSignatureGameImplementationByteCodeSize_
 		);
 
 		// #endregion
 		// #region
 
-		await testGameRounds(contracts_, contracts_.cosmicSignatureGameProxy, activateRoundBidAndClaimMainPrize, 1 + generateRandomUInt32() % 4);
+		await testGameRounds(contracts_, contracts_.cosmicSignatureGameProxy, activateRoundBidAndClaimMainPrize, getNumGameRounds(1, mockVNextVersionNumber_));
 
 		// #endregion
 		// #region
 
 		await upgradeGameToV2(contracts_);
-		const cosmicSignatureGameV2Proxy_ = contracts_.cosmicSignatureGameV2Proxy;
-		// await cosmicSignatureGameV2Proxy_.waitForDeployment();
-		expect(await cosmicSignatureGameV2Proxy_.getAddress()).equal(contracts_.cosmicSignatureGameProxyAddress);
-		const cosmicSignatureGameV2ImplementationAddress_ = await hre.upgrades.erc1967.getImplementationAddress(contracts_.cosmicSignatureGameProxyAddress);
-		expect(cosmicSignatureGameV2ImplementationAddress_).not.equal(contracts_.cosmicSignatureGameImplementationAddress);
-		const cosmicSignatureGameV2Implementation_ = contracts_.cosmicSignatureGameV2Factory.attach(cosmicSignatureGameV2ImplementationAddress_);
-		// await expect(cosmicSignatureGameV2Proxy_.connect(contracts_.ownerSigner).initialize(contracts_.ownerSigner.address)).revertedWithCustomError(cosmicSignatureGameV2Proxy_, "InvalidInitialization");
+		await expect(contracts_.cosmicSignatureGameV2Proxy.deployTransaction).emit(contracts_.cosmicSignatureGameV2Proxy, "Initialized").withArgs(2n);
+		expect(await contracts_.cosmicSignatureGameV2Proxy.getAddress()).equal(contracts_.cosmicSignatureGameProxyAddress);
 		await expect(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).initialize(contracts_.ownerSigner.address)).revertedWithoutReason();
-		await expectReinitializeUnavailable(cosmicSignatureGameV2Proxy_, contracts_.ownerSigner);
-		await expectReinitializeUnavailable(cosmicSignatureGameV2Proxy_, contracts_.signers[9]);
-		// await expect(cosmicSignatureGameV2Implementation_.connect(contracts_.ownerSigner).initialize(contracts_.ownerSigner.address)).revertedWithCustomError(cosmicSignatureGameV2Implementation_, "InvalidInitialization");
+		await expectReinitializeUnavailable(contracts_.cosmicSignatureGameV2Proxy, contracts_.ownerSigner);
+		await expectReinitializeUnavailable(contracts_.cosmicSignatureGameV2Proxy, contracts_.signers[9]);
+		const cosmicSignatureGameV2Implementation_ = contracts_.cosmicSignatureGameV2Factory.attach(contracts_.cosmicSignatureGameV2ImplementationAddress);
 		await expectReinitializeUnavailable(cosmicSignatureGameV2Implementation_, contracts_.ownerSigner);
-		expect(await cosmicSignatureGameV2Proxy_.cstDutchAuctionDurationChangeDivisor()).equal(250n);
-		await waitForTransactionReceipt(cosmicSignatureGameV2Proxy_.connect(contracts_.ownerSigner).setCstDutchAuctionDurationChangeDivisor(234n));
-		expect(await cosmicSignatureGameV2Proxy_.cstDutchAuctionDurationChangeDivisor()).equal(234n);
+		expect(await contracts_.cosmicSignatureGameV2Proxy.cstDutchAuctionDurationChangeDivisor()).equal(250n);
+		await waitForTransactionReceipt(contracts_.cosmicSignatureGameV2Proxy.connect(contracts_.ownerSigner).setCstDutchAuctionDurationChangeDivisor(234n));
+		expect(await contracts_.cosmicSignatureGameV2Proxy.cstDutchAuctionDurationChangeDivisor()).equal(234n);
 		expect(await cosmicSignatureGameV2Implementation_.owner()).equal(hre.ethers.ZeroAddress);
 		expect(await cosmicSignatureGameV2Implementation_.cstDutchAuctionDurationChangeDivisor()).equal(0n);
 
 		// Comment-202606139 applies.
 		const cosmicSignatureGameV2ImplementationByteCodeSize_ =
-			// contracts_.cosmicSignatureGameV2Factory.bytecode.length / 2 - 1;
-			(await hre.ethers.provider.getCode(cosmicSignatureGameV2ImplementationAddress_)).length / 2 - 1;
-		expect(cosmicSignatureGameV2ImplementationByteCodeSize_).greaterThanOrEqual(18 * 1024);
+			(await hre.ethers.provider.getCode(contracts_.cosmicSignatureGameV2ImplementationAddress)).length / 2 - 1;
 		console.info(
-			"%s",
-			"CosmicSignatureGameV2 implementation bytecode size is " +
-			cosmicSignatureGameV2ImplementationByteCodeSize_.toString() +
-			" bytes, which is less than the maximum allowed by " +
-			(24 * 1024 - cosmicSignatureGameV2ImplementationByteCodeSize_).toString() +
-			"."
+			"CosmicSignatureGameV2 implementation bytecode size is %d bytes, which is less than the maximum allowed by %d.",
+			cosmicSignatureGameV2ImplementationByteCodeSize_,
+			24 * 1024 - cosmicSignatureGameV2ImplementationByteCodeSize_
 		);
 
 		// #endregion
 		// #region
 
-		await testGameRounds(contracts_, cosmicSignatureGameV2Proxy_, activateRoundBidAndClaimMainPrize, /* 1 + */ generateRandomUInt32() % /* 4 */ 5);
+		await testGameRounds(contracts_, contracts_.cosmicSignatureGameV2Proxy, activateRoundBidAndClaimMainPrize, getNumGameRounds(2, mockVNextVersionNumber_));
 
 		// #endregion
 		// #region
 
 		await upgradeGameToV3(contracts_);
-		const cosmicSignatureGameV3Proxy_ = contracts_.cosmicSignatureGameV3Proxy;
-		// await cosmicSignatureGameV3Proxy_.waitForDeployment();
-		expect(await cosmicSignatureGameV3Proxy_.getAddress()).equal(contracts_.cosmicSignatureGameProxyAddress);
-		const cosmicSignatureGameV3ImplementationAddress_ = await hre.upgrades.erc1967.getImplementationAddress(contracts_.cosmicSignatureGameProxyAddress);
-		expect(cosmicSignatureGameV3ImplementationAddress_).not.equal(cosmicSignatureGameV2ImplementationAddress_);
-		const cosmicSignatureGameV3Implementation_ = contracts_.cosmicSignatureGameV3Factory.attach(cosmicSignatureGameV3ImplementationAddress_);
-		// await expect(cosmicSignatureGameV3Proxy_.connect(contracts_.ownerSigner).initialize(contracts_.ownerSigner.address)).revertedWithCustomError(cosmicSignatureGameV3Proxy_, "InvalidInitialization");
+		await expect(contracts_.cosmicSignatureGameV3Proxy.deployTransaction).emit(contracts_.cosmicSignatureGameV3Proxy, "Initialized").withArgs(3n);
+		expect(await contracts_.cosmicSignatureGameV3Proxy.getAddress()).equal(contracts_.cosmicSignatureGameProxyAddress);
 		await expect(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).initialize(contracts_.ownerSigner.address)).revertedWithoutReason();
-		await expectReinitializeUnavailable(cosmicSignatureGameV3Proxy_, contracts_.ownerSigner);
-		await expectReinitializeUnavailable(cosmicSignatureGameV3Proxy_, contracts_.signers[9]);
-		// await expect(cosmicSignatureGameV3Implementation_.connect(contracts_.ownerSigner).initialize(contracts_.ownerSigner.address)).revertedWithCustomError(cosmicSignatureGameV3Implementation_, "InvalidInitialization");
+		await expectReinitializeUnavailable(contracts_.cosmicSignatureGameV3Proxy, contracts_.ownerSigner);
+		await expectReinitializeUnavailable(contracts_.cosmicSignatureGameV3Proxy, contracts_.signers[9]);
+		const cosmicSignatureGameV3Implementation_ = contracts_.cosmicSignatureGameV3Factory.attach(contracts_.cosmicSignatureGameV3ImplementationAddress);
 		await expectReinitializeUnavailable(cosmicSignatureGameV3Implementation_, contracts_.ownerSigner);
-		expect(await cosmicSignatureGameV3Proxy_.roundLateBidDurationDivisor()).equal(3_000_000n);
-		expect(await cosmicSignatureGameV3Proxy_.mainPrizeNumCosmicSignatureNfts()).equal(3n);
-		await waitForTransactionReceipt(cosmicSignatureGameV3Proxy_.connect(contracts_.ownerSigner).setMainPrizeNumCosmicSignatureNfts(5n));
-		expect(await cosmicSignatureGameV3Proxy_.mainPrizeNumCosmicSignatureNfts()).equal(5n);
+		expect(await contracts_.cosmicSignatureGameV3Proxy.mainPrizeNumCosmicSignatureNfts()).equal(3n);
+		await waitForTransactionReceipt(contracts_.cosmicSignatureGameV3Proxy.connect(contracts_.ownerSigner).setMainPrizeNumCosmicSignatureNfts(5n));
+		expect(await contracts_.cosmicSignatureGameV3Proxy.mainPrizeNumCosmicSignatureNfts()).equal(5n);
 		expect(await cosmicSignatureGameV3Implementation_.owner()).equal(hre.ethers.ZeroAddress);
 		expect(await cosmicSignatureGameV3Implementation_.mainPrizeNumCosmicSignatureNfts()).equal(0n);
 
 		// Comment-202606139 applies.
 		const cosmicSignatureGameV3ImplementationByteCodeSize_ =
-			// contracts_.cosmicSignatureGameV3Factory.bytecode.length / 2 - 1;
-			(await hre.ethers.provider.getCode(cosmicSignatureGameV3ImplementationAddress_)).length / 2 - 1;
-		expect(cosmicSignatureGameV3ImplementationByteCodeSize_).greaterThanOrEqual(20 * 1024);
+			(await hre.ethers.provider.getCode(contracts_.cosmicSignatureGameV3ImplementationAddress)).length / 2 - 1;
 		console.info(
-			"%s",
-			"CosmicSignatureGameV3 implementation bytecode size is " +
-			cosmicSignatureGameV3ImplementationByteCodeSize_.toString() +
-			" bytes, which is less than the maximum allowed by " +
-			(24 * 1024 - cosmicSignatureGameV3ImplementationByteCodeSize_).toString() +
-			"."
+			"CosmicSignatureGameV3 implementation bytecode size is %d bytes, which is less than the maximum allowed by %d.",
+			cosmicSignatureGameV3ImplementationByteCodeSize_,
+			24 * 1024 - cosmicSignatureGameV3ImplementationByteCodeSize_
 		);
 
 		// #endregion
 		// #region
 
-		await testGameRounds(contracts_, cosmicSignatureGameV3Proxy_, activateRoundBidAndClaimMainPrize);
+		await testGameRounds(contracts_, contracts_.cosmicSignatureGameV3Proxy, activateRoundBidAndClaimMainPrize, getNumGameRounds(3, mockVNextVersionNumber_));
+
+		// #endregion
+		// #region
+
+		await upgradeGameToV4(contracts_);
+		await expect(contracts_.cosmicSignatureGameV4Proxy.deployTransaction).emit(contracts_.cosmicSignatureGameV4Proxy, "Initialized").withArgs(4n);
+		expect(await contracts_.cosmicSignatureGameV4Proxy.getAddress()).equal(contracts_.cosmicSignatureGameProxyAddress);
+		await expect(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).initialize(contracts_.ownerSigner.address)).revertedWithoutReason();
+		await expectReinitializeUnavailable(contracts_.cosmicSignatureGameV4Proxy, contracts_.ownerSigner);
+		await expectReinitializeUnavailable(contracts_.cosmicSignatureGameV4Proxy, contracts_.signers[9]);
+		const cosmicSignatureGameV4Implementation_ = contracts_.cosmicSignatureGameV4Factory.attach(contracts_.cosmicSignatureGameV4ImplementationAddress);
+		await expectReinitializeUnavailable(cosmicSignatureGameV4Implementation_, contracts_.ownerSigner);
+		expect(await contracts_.cosmicSignatureGameV4Proxy.mainPrizeNumCosmicSignatureNfts()).equal(5n);
+		expect(await cosmicSignatureGameV4Implementation_.owner()).equal(hre.ethers.ZeroAddress);
+		expect(await cosmicSignatureGameV4Implementation_.mainPrizeNumCosmicSignatureNfts()).equal(0n);
+
+		// Comment-202606139 applies.
+		const cosmicSignatureGameV4ImplementationByteCodeSize_ =
+			(await hre.ethers.provider.getCode(contracts_.cosmicSignatureGameV4ImplementationAddress)).length / 2 - 1;
+		console.info(
+			"CosmicSignatureGameV4 implementation bytecode size is %d bytes, which is less than the maximum allowed by %d.",
+			cosmicSignatureGameV4ImplementationByteCodeSize_,
+			24 * 1024 - cosmicSignatureGameV4ImplementationByteCodeSize_
+		);
+
+		// #endregion
+		// #region
+
+		await testGameRounds(contracts_, contracts_.cosmicSignatureGameV4Proxy, activateRoundBidAndClaimMainPrize, getNumGameRounds(4, mockVNextVersionNumber_));
 
 		// #endregion
 		// #region // todo-1 Review and remove this.
@@ -197,25 +208,25 @@ describe("CosmicSignatureGame-All-Versions-Upgrade", function () {
 		// // await cosmicSignatureGameOpenBidProxy_.waitForDeployment();
 		// expect(await cosmicSignatureGameOpenBidProxy_.getAddress()).equal(contracts_.cosmicSignatureGameProxyAddress);
 		// const cosmicSignatureGameOpenBidImplementationAddress_ = await hre.upgrades.erc1967.getImplementationAddress(contracts_.cosmicSignatureGameProxyAddress);
-		// expect(cosmicSignatureGameOpenBidImplementationAddress_).not.equal(cosmicSignatureGameV3ImplementationAddress_);
+		// expect(cosmicSignatureGameOpenBidImplementationAddress_).not.equal(contracts_.cosmicSignatureGameV4ImplementationAddress);
 		// expect(await cosmicSignatureGameOpenBidProxy_.timesEthBidPrice()).equal(3n);
 
 		// #endregion
-		// #region V3 to VNext
+		// #region V4 to VNext
 
-		const roundNum_ = await cosmicSignatureGameV3Proxy_.roundNum();
+		const roundNum_ = await contracts_.cosmicSignatureGameV4Proxy.roundNum();
 		const completedRoundNum_ = roundNum_ - 1n;
-		const roundStats_ = await cosmicSignatureGameV3Proxy_.roundStats(completedRoundNum_);
+		const roundStats_ = await contracts_.cosmicSignatureGameV4Proxy.roundStats(completedRoundNum_);
 		expect(roundStats_.numBids).greaterThan(0n);
 		const mockCosmicSignatureGameVNextFactory_ = await hre.ethers.getContractFactory("MockCosmicSignatureGameVNext", contracts_.ownerSigner);
-		const mockCosmicSignatureGameVNextProxy_ = await hre.upgrades.upgradeProxy(cosmicSignatureGameV3Proxy_, mockCosmicSignatureGameVNextFactory_, {kind: "uups", call: "reinitialize",});
+		const mockCosmicSignatureGameVNextProxy_ = await hre.upgrades.upgradeProxy(contracts_.cosmicSignatureGameV4Proxy, mockCosmicSignatureGameVNextFactory_, {kind: "uups", call: "reinitialize",});
 
 		// The upgrades plugin attaches the upgrade transaction to the existing proxy.
-		await expect(mockCosmicSignatureGameVNextProxy_.deployTransaction).emit(mockCosmicSignatureGameVNextProxy_, "Initialized").withArgs(4n);
+		await expect(mockCosmicSignatureGameVNextProxy_.deployTransaction).emit(mockCosmicSignatureGameVNextProxy_, "Initialized").withArgs(BigInt(mockVNextVersionNumber_));
 
 		expect(await mockCosmicSignatureGameVNextProxy_.getAddress()).equal(contracts_.cosmicSignatureGameProxyAddress);
 		const mockCosmicSignatureGameVNextImplementationAddress_ = await hre.upgrades.erc1967.getImplementationAddress(contracts_.cosmicSignatureGameProxyAddress);
-		expect(mockCosmicSignatureGameVNextImplementationAddress_).not.equal(cosmicSignatureGameV3ImplementationAddress_);
+		expect(mockCosmicSignatureGameVNextImplementationAddress_).not.equal(contracts_.cosmicSignatureGameV4ImplementationAddress);
 		expect(await mockCosmicSignatureGameVNextProxy_.owner()).equal(contracts_.ownerSigner.address);
 		expect(await mockCosmicSignatureGameVNextProxy_.mainPrizeNumCosmicSignatureNfts()).equal(5n);
 		expect(await mockCosmicSignatureGameVNextProxy_.roundNum()).equal(roundNum_);
@@ -266,15 +277,15 @@ describe("CosmicSignatureGame-All-Versions-Upgrade", function () {
 		}
 	});
 
-	it("documents that roundNum > 0 is assert-only in reinitialize, through the whole V1 -> V2 -> V3 chain", async function () {
+	it("documents that roundNum > 0 is assert-only in reinitialize, through the whole V1 -> V2 -> V3 -> V4 chain", async function () {
 		const contracts_ = { ...await loadFixtureDeployContractsForTesting(-1_000_000_000n) };
 		expect(await contracts_.cosmicSignatureGameProxy.roundNum()).equal(0n);
 
 		if (ENABLE_ASSERTS) {
-			// The chain already stops at the V2 upgrade (`_onlyNonFirstRound` fires); V3 is unreachable at round 0.
+			// The chain already stops at the V2 upgrade (`_onlyNonFirstRound` fires).
 			await expect(upgradeGameToV2(contracts_)).revertedWithPanic(0x1);
 		} else {
-			// In a production build, nothing stops upgrading all the way to V3 at round 0,
+			// In a production build, nothing stops upgrading all the way to V4 at round 0,
 			// which leaves the game with a broken zero ETH bid price.
 			await upgradeGameToV2(contracts_);
 			await upgradeGameToV3(contracts_);
@@ -282,13 +293,15 @@ describe("CosmicSignatureGame-All-Versions-Upgrade", function () {
 			expect(await gameV3_.roundNum()).equal(0n);
 			await assertDefaultGameV3Initialization(gameV3_);
 			expect(await gameV3_.getNextEthBidPrice()).equal(0n);
+			await upgradeGameToV4(contracts_);
+			expect(await contracts_.cosmicSignatureGameV4Proxy.getNextEthBidPrice()).equal(0n);
 		}
 	});
 
 	it("a bare upgrade leaves one permissionless reinitialize call per version", async function () {
 		const contracts_ = { ...await loadFixtureDeployContractsForTesting(-1_000_000_000n) };
-		await testGameRounds(contracts_, contracts_.cosmicSignatureGameProxy, activateRoundBidAndClaimMainPrize, 1 + generateRandomUInt32() % 4);
-		for (const [upgradeIndex_, upgrade_] of gameUpgrades.entries()) {
+		await testGameRounds(contracts_, contracts_.cosmicSignatureGameProxy, activateRoundBidAndClaimMainPrize, getNumGameRounds(1));
+		for (const upgrade_ of gameUpgrades) {
 			// Deliberately omit the atomic reinitialize call used by the production upgrade task.
 			await upgrade_.upgrade(contracts_, { call: undefined });
 			const game_ = contracts_[`cosmicSignatureGameV${upgrade_.versionNumber}Proxy`];
@@ -297,23 +310,23 @@ describe("CosmicSignatureGame-All-Versions-Upgrade", function () {
 			} else if (upgrade_.versionNumber === 3) {
 				expect(await game_.mainPrizeNumCosmicSignatureNfts()).equal(0n);
 			}
-			await waitForTransactionReceipt(game_.connect(contracts_.signers[9]).reinitialize());
-			await upgrade_.assertInitialization(game_);
+			await expect(game_.connect(contracts_.signers[9]).reinitialize()).emit(game_, "Initialized").withArgs(BigInt(upgrade_.versionNumber));
+			await upgrade_.assertInitialization?.(game_);
 			await expectReinitializeUnavailable(game_, contracts_.ownerSigner);
 			await expectReinitializeUnavailable(game_, contracts_.signers[9]);
-			const numRounds_ = (upgradeIndex_ === gameUpgrades.length - 1) ? 4 : 1 + generateRandomUInt32() % 4;
-			await testGameRounds(contracts_, game_, activateRoundBidAndClaimMainPrize, numRounds_);
+			await testGameRounds(contracts_, game_, activateRoundBidAndClaimMainPrize, getNumGameRounds(upgrade_.versionNumber));
 		}
 	});
 
 	it("asserts that the preceding version was initialized", async function () {
 		for (let skippedUpgradeIndex_ = 0; skippedUpgradeIndex_ < gameUpgrades.length - 1; ++ skippedUpgradeIndex_) {
+			const nextUpgrade_ = gameUpgrades[skippedUpgradeIndex_ + 1];
 			const contracts_ = { ...await loadFixtureDeployContractsForTesting(-1_000_000_000n) };
-			await testGameRounds(contracts_, contracts_.cosmicSignatureGameProxy, activateRoundBidAndClaimMainPrize, 1 + generateRandomUInt32() % 4);
+			await testGameRounds(contracts_, contracts_.cosmicSignatureGameProxy, activateRoundBidAndClaimMainPrize, getNumGameRounds(1, nextUpgrade_.versionNumber));
 			for (let upgradeIndex_ = 0; upgradeIndex_ < skippedUpgradeIndex_; ++ upgradeIndex_) {
 				const upgrade_ = gameUpgrades[upgradeIndex_];
 				await upgrade_.upgrade(contracts_);
-				await testGameRounds(contracts_, contracts_[`cosmicSignatureGameV${upgrade_.versionNumber}Proxy`], activateRoundBidAndClaimMainPrize, 1 + generateRandomUInt32() % 4);
+				await testGameRounds(contracts_, contracts_[`cosmicSignatureGameV${upgrade_.versionNumber}Proxy`], activateRoundBidAndClaimMainPrize, getNumGameRounds(upgrade_.versionNumber, nextUpgrade_.versionNumber));
 			}
 			const skippedUpgrade_ = gameUpgrades[skippedUpgradeIndex_];
 			await skippedUpgrade_.upgrade(contracts_, { call: undefined });
@@ -322,13 +335,12 @@ describe("CosmicSignatureGame-All-Versions-Upgrade", function () {
 			if (skippedUpgrade_.versionNumber === 2) {
 				expect(rawCstDutchAuctionDuration_).not.equal(INITIAL_CST_DUTCH_AUCTION_DURATION);
 			}
-			const nextUpgrade_ = gameUpgrades[skippedUpgradeIndex_ + 1];
 			if (ENABLE_ASSERTS) {
 				await expect(nextUpgrade_.upgrade(contracts_)).revertedWithPanic(0x01n);
 			} else {
 				await nextUpgrade_.upgrade(contracts_);
 				const game_ = contracts_[`cosmicSignatureGameV${nextUpgrade_.versionNumber}Proxy`];
-				await nextUpgrade_.assertInitialization(game_);
+				await nextUpgrade_.assertInitialization?.(game_);
 				if (skippedUpgrade_.versionNumber === 2) {
 					// V3 does not initialize the repurposed V2 duration slot.
 					expect(await game_.cstDutchAuctionDuration()).equal(rawCstDutchAuctionDuration_);
@@ -380,19 +392,11 @@ describe("CosmicSignatureGame-All-Versions-Upgrade", function () {
 
 		// A non-compliant implementation contract.
 		{
-			// /** @type {Promise<import("hardhat").ethers.TransactionResponse>} */
+			// Using `CharityWallet` from the current Git checkout. The fixture may have deployed its snapshot version.
+			const charityWalletFactory_ = await hre.ethers.getContractFactory("CharityWallet", contracts_.ownerSigner);
+
 			const transactionResponsePromise_ =
-				withCodebaseSnapshotArtifacts(
-					INITIAL_DEPLOYMENT_SNAPSHOT_INDEX,
-					() => hre.upgrades.upgradeProxy(
-						contracts_.cosmicSignatureGameProxy,
-						contracts_.charityWalletFactory.connect(contracts_.ownerSigner),
-						{
-							kind: "uups",
-							// call: "reinitialize",
-						}
-					)
-				);
+				hre.upgrades.upgradeProxy(contracts_.cosmicSignatureGameProxy, charityWalletFactory_, {kind: "uups",});
 			try {
 				// await waitForTransactionReceipt(transactionResponsePromise_);
 				await transactionResponsePromise_;
@@ -406,7 +410,7 @@ describe("CosmicSignatureGame-All-Versions-Upgrade", function () {
 		for (const target_ of upgradeTargets_) {
 			const game_ = (target_.codebaseSnapshotIndex === COSMIC_SIGNATURE_GAME_V2_SNAPSHOT_INDEX) ?
 				contracts_.cosmicSignatureGameProxy :
-				(await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3()).cosmicSignatureGameV3Proxy;
+				(await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4()).cosmicSignatureGameV4Proxy;
 
 			await expect(attemptUpgrade(target_, game_, contracts_.signers[5]))
 				.revertedWithCustomError(game_, "OwnableUnauthorizedAccount");

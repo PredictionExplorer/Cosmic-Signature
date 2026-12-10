@@ -50,6 +50,7 @@ task("deploy-cosmic-signature-contracts", "Deploys Cosmic Signature contracts to
 			deployerSigner,
 			deployConfigObject.cosmicSignatureGameContractName,
 			deployConfigObject.randomWalkNftAddress,
+			"PrizesWalletV2",
 			deployConfigObject.charityAddress,
 			deployConfigObject.transferContractOwnershipToCosmicSignatureDao,
 			BigInt(deployConfigObject.roundActivationTime)
@@ -58,7 +59,7 @@ task("deploy-cosmic-signature-contracts", "Deploys Cosmic Signature contracts to
 	console.info(/*"%s",*/ `${nodeOs.EOL}CosmicSignatureToken address:`, contracts.cosmicSignatureTokenAddress);
 	console.info(/*"%s",*/ "RandomWalkNFT address:", contracts.randomWalkNftAddress);
 	console.info(/*"%s",*/ "CosmicSignatureNft address:", contracts.cosmicSignatureNftAddress);
-	console.info(/*"%s",*/ "PrizesWallet address:", contracts.prizesWalletAddress);
+	console.info(/*"%s",*/ "PrizesWalletV2 address:", contracts.prizesWalletAddress);
 	console.info(/*"%s",*/ "StakingWalletRandomWalkNft address:", contracts.stakingWalletRandomWalkNftAddress);
 	console.info(/*"%s",*/ "StakingWalletCosmicSignatureNft address:", contracts.stakingWalletCosmicSignatureNftAddress);
 	console.info(/*"%s",*/ "MarketingWallet address:", contracts.marketingWalletAddress);
@@ -155,7 +156,7 @@ task("register-cosmic-signature-contracts", "Verifies and registers deployed Cos
 		constructorArguments: [deployCosmicSignatureContractsReportObject.cosmicSignatureGameProxyAddress,],
 	});
 
-	console.info("%s", `${nodeOs.EOL}Registering PrizesWallet.`);
+	console.info("%s", `${nodeOs.EOL}Registering PrizesWalletV2.`);
 	await hre.run("verify:verify", {
 		address: deployCosmicSignatureContractsReportObject.prizesWalletAddress,
 		constructorArguments: [deployCosmicSignatureContractsReportObject.cosmicSignatureGameProxyAddress,],
@@ -298,21 +299,21 @@ task("upgrade-cosmic-signature-game", "Upgrades the CosmicSignatureGame contract
 	console.info("%s", `Done. Report saved to "${upgradeConfigObject.reportFilePath}".${nodeOs.EOL}`);
 
 	// // [Comment-202607153]
-	// // Pairing the new game contract with a fresh `PrizesWallet`.
+	// // Pairing the new game contract with a fresh `PrizesWalletV2`.
 	// // The round must still be inactive for `setPrizesWallet` to succeed.
-	// // When testing an assert-enabled `PrizesWallet`, Comment-202610038 applies: bypass the round-sequence asserts
+	// // When testing an assert-enabled `PrizesWalletV2`, Comment-202610038 relates: bypass the round-sequence asserts
 	// // for its first main prize claim, then re-enable them for subsequent rounds.
 	// // Comment-202607156 relates.
 	// // [/Comment-202607153]
 	// {
-	// 	console.info("%s", `${nodeOs.EOL}Deploying a new PrizesWallet.`);
-	// 	const prizesWalletFactory = await hre.ethers.getContractFactory("PrizesWallet", deployerSigner);
+	// 	console.info("%s", `${nodeOs.EOL}Deploying a new PrizesWalletV2.`);
+	// 	const prizesWalletFactory = await hre.ethers.getContractFactory("PrizesWalletV2", deployerSigner);
 	// 	const newPrizesWallet = await prizesWalletFactory.deploy(deployCosmicSignatureContractsReportObject.cosmicSignatureGameProxyAddress);
 	// 	await newPrizesWallet.waitForDeployment();
 	// 	const newPrizesWalletAddress = await newPrizesWallet.getAddress();
-	// 	console.info(/*"%s",*/ "New PrizesWallet address:", newPrizesWalletAddress);
+	// 	console.info(/*"%s",*/ "New PrizesWalletV2 address:", newPrizesWalletAddress);
 	// 
-	// 	console.info("%s", "Pointing the game proxy contract at the new PrizesWallet.");
+	// 	console.info("%s", "Pointing the game proxy contract at the new PrizesWalletV2.");
 	// 	const newCosmicSignatureGameProxy =
 	// 		newCosmicSignatureGameFactory.attach(deployCosmicSignatureContractsReportObject.cosmicSignatureGameProxyAddress);
 	// 	await waitForTransactionReceipt(newCosmicSignatureGameProxy.setPrizesWallet(newPrizesWalletAddress));
@@ -320,7 +321,7 @@ task("upgrade-cosmic-signature-game", "Upgrades the CosmicSignatureGame contract
 	// 	console.info("%s", "Done.");
 	// 	console.info(
 	// 		"%s",
-	// 		`${nodeOs.EOL}Reminder. Update the PrizesWallet address in "${deployConfigObject.reportFilePath}" and any its copies, as well as on the web site.`
+	// 		`${nodeOs.EOL}Reminder. Update prizesWalletAddress in ${deployConfigObject.reportFilePath} and any its copies, as well as on the web site.`
 	// 	);
 	// }
 })
@@ -341,7 +342,7 @@ task("register-upgraded-cosmic-signature-game", "Verifies and registers a newly 
 	});
 
 	// // [Comment-202607156]
-	// // Registering the new `PrizesWallet` deployed near Comment-202607153.
+	// // Registering the new `PrizesWalletV2` deployed near Comment-202607153.
 	// // *** Before running this, edit the hardcoded addresses.
 	// // [/Comment-202607156]
 	// {
@@ -352,7 +353,7 @@ task("register-upgraded-cosmic-signature-game", "Verifies and registers a newly 
 	// 	// Take it from the upgrade-cosmic-signature-game task console output.
 	// 	const newPrizesWalletAddress = "0x0000000000000000000000000000000000000000";
 	// 
-	// 	console.info("%s", `${nodeOs.EOL}Registering PrizesWallet.`);
+	// 	console.info("%s", `${nodeOs.EOL}Registering PrizesWalletV2.`);
 	// 	await hre.run("verify:verify", {
 	// 		address: newPrizesWalletAddress,
 	// 		constructorArguments: [cosmicSignatureGameProxyAddress,],

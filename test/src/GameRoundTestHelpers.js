@@ -2,27 +2,64 @@
 
 const { expect } = require("chai");
 const hre = require("hardhat");
-const { generateRandomUInt32, waitForTransactionReceipt } = require("../../src/Helpers.js");
+const { COSMIC_SIGNATURE_GAME_VERSION_NUMBER } = require("../../src/CosmicSignatureConstants.js");
+const { generateRandomUInt8, generateRandomUInt16, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { loadFixtureDeployContractsForTesting } = require("../../src/ContractTestingHelpers.js");
 const { upgradeGameToV2, activateCurrentRound, setNextBlockTimeToAtLeast, getLatestBlockTimestamp, blockTimestampOfReceipt } = require("./GameV2UpgradeTestHelpers.js");
 const { upgradeGameToV3 } = require("./GameV3UpgradeTestHelpers.js");
+const { upgradeGameToV4, restorePrizesWalletAssertsAfterFirstRound } = require("./GameV4UpgradeTestHelpers.js");
 
-/** Uses one proxy throughout: random 1-4 rounds before upgrades, then four rounds on the final version. */
-async function testAcrossGameVersions(testRound_, firstVersion_ = 1, lastVersion_ = 3) {
+const LATEST_PLAYABLE_GAME_VERSION_NUMBER = COSMIC_SIGNATURE_GAME_VERSION_NUMBER;
+
+/**
+Plays rounds on the specified game versions.
+Comment-202612204 applies.
+*/
+async function testAcrossGameVersions(testRound_, firstVersion_ = 1, lastVersion_ = LATEST_PLAYABLE_GAME_VERSION_NUMBER, numRoundsInLastVersion_ = 4) {
+	if (lastVersion_ > LATEST_PLAYABLE_GAME_VERSION_NUMBER) {
+		throw new RangeError("This helper only upgrades to playable game versions.");
+	}
 	const contracts_ = { ...await loadFixtureDeployContractsForTesting(-1_000_000_000n) };
 	for (let version_ = 1; version_ <= lastVersion_; ++ version_) {
-		if (version_ === 2) await upgradeGameToV2(contracts_);
-		else if (version_ === 3) await upgradeGameToV3(contracts_);
+		if (version_ === 2) {
+			await upgradeGameToV2(contracts_);
+		} else if (version_ === 3) {
+			await upgradeGameToV3(contracts_);
+		} else if (version_ === 4) {
+			await upgradeGameToV4(contracts_);
+		}
 		const game_ = (version_ === 1) ? contracts_.cosmicSignatureGameProxy : contracts_[`cosmicSignatureGameV${version_}Proxy`];
-		const numRounds_ = (version_ === lastVersion_) ? 4 : (1 + generateRandomUInt32() % 4);
-		await testGameRounds(contracts_, game_, async (contracts_, game_, roundNum_) => {
-			if (version_ >= firstVersion_) {
-				await testRound_(contracts_, game_, roundNum_, version_);
-			} else {
-				await activateRoundBidAndClaimMainPrize(contracts_, game_);
-			}
-		}, numRounds_);
+		await testGameRounds(
+			contracts_,
+			game_,
+			async (contracts_, game_, roundNum_) => {
+				if (version_ >= firstVersion_) {
+					await testRound_(contracts_, game_, roundNum_, version_);
+				} else {
+					await activateRoundBidAndClaimMainPrize(contracts_, game_);
+				}
+			},
+			getNumGameRounds(version_, lastVersion_, numRoundsInLastVersion_)
+		);
 	}
+}
+
+/**
+[Comment-202612204]
+Earlier versions play 0-4 random rounds to vary the state inherited by the final version.
+V1 plays 1-4 before an upgrade because it must complete round zero.
+The final version plays a fixed number of rounds (normally 4).
+Mock VNext can only be upgraded to and plays none.
+[/Comment-202612204]
+*/
+function getNumGameRounds(version_, lastVersion_ = LATEST_PLAYABLE_GAME_VERSION_NUMBER, numRoundsInLastVersion_ = 4) {
+	if (version_ === LATEST_PLAYABLE_GAME_VERSION_NUMBER + 1) {
+		return 0;
+	}
+	if (version_ === lastVersion_) {
+		return numRoundsInLastVersion_;
+	}
+	return (version_ === 1) ? (1 + (generateRandomUInt8() & 3)) : (generateRandomUInt16() % 5);
 }
 
 /** Repeats the scenario on successive rounds, without restoring snapshots between rounds. */
@@ -35,6 +72,7 @@ async function testGameRounds(contracts_, game_, testRound_, numRounds_ = 4) {
 		expect(await game_.roundNum(), "the scenario must finish its round").greaterThan(roundNum_);
 
 		expect(await game_.lastBidderAddress()).equal(hre.ethers.ZeroAddress);
+		await restorePrizesWalletAssertsAfterFirstRound(contracts_);
 	}
 }
 
@@ -65,7 +103,9 @@ async function bidWithEthAt(game_, bidder_, timeStamp_) {
 	expect(timeStamp_).greaterThan(await getLatestBlockTimestamp());
 	const price_ = await game_.getNextEthBidPriceAdvanced(timeStamp_ - await getLatestBlockTimestamp());
 	const args_ = [-1n, ""];
-	if (game_.interface.getFunction("bidWithEth").inputs.length === 3) args_.push(0n);
+	if (game_.interface.getFunction("bidWithEth").inputs.length === 3) {
+		args_.push(0n);
+	}
 	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(timeStamp_)]);
 	const receipt_ = await waitForTransactionReceipt(game_.connect(bidder_).bidWithEth(...args_, { value: price_ }));
 	expect(await blockTimestampOfReceipt(receipt_)).equal(timeStamp_);
@@ -74,12 +114,16 @@ async function bidWithEthAt(game_, bidder_, timeStamp_) {
 
 /** Reads the address stored for an individual bid using the active implementation's ABI. */
 async function getBidderAddressAt(game_, version_, roundNum_, bidIndex_) {
-	if (version_ < 3) return game_.getBidderAddressAt(roundNum_, bidIndex_);
+	if (version_ < 3) {
+		return /* await */ game_.getBidderAddressAt(roundNum_, bidIndex_);
+	}
 	return (await game_.getBidInfoAt(roundNum_, bidIndex_)).bidderAddress;
 }
 
 module.exports = {
+	LATEST_PLAYABLE_GAME_VERSION_NUMBER,
 	testAcrossGameVersions,
+	getNumGameRounds,
 	testGameRounds,
 	activateRoundBidAndClaimMainPrize,
 	bidAndClaimMainPrize,

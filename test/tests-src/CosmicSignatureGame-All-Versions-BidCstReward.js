@@ -1,6 +1,6 @@
 "use strict";
 
-// Tests `BiddingV3`'s linear bid CST reward:
+// Tests the V3+ game's linear bid CST reward:
 // the reward accrues at `bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds` CST Wei
 // per second since the last bid, and when someone places a bid, the WHOLE reward is minted to the bidder
 // being outbid (`lastBidderAddress`). Nothing is minted on the first bid in a bidding round.
@@ -23,8 +23,8 @@ const { getPriceAndBidWithEthAt, getPriceAndBidWithCstAt, findParsedEvents } = r
 const { configureRewardAndDeployHostileBidder, hostileBidWithEthAt } = require("../src/AdversarialTestHelpers.js");
 const { testAcrossGameVersions, finishGameRound, bidWithEthAt } = require("../src/GameRoundTestHelpers.js");
 
-describe("CosmicSignatureGameV3-BidCstReward", function () {
-	it("reinitialize sets bidCstRewardAmountMultiplier so the reward accrues at ~1 CST per minute", async function () {
+describe("CosmicSignatureGame-All-Versions-BidCstReward", function () {
+	it("V3 reinitialize sets bidCstRewardAmountMultiplier so the reward accrues at ~1 CST per minute", async function () {
 		const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3();
 		const game_ = contracts_.cosmicSignatureGameV3Proxy;
 		await assertDefaultGameV3Initialization(game_);
@@ -93,7 +93,7 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 				expect(await game_.getBidCstRewardAmount()).equal(0n);
 			}
 			await finishGameRound(contracts_, game_);
-		}, 3, 3);
+		}, 3);
 	});
 
 	it("nothing is minted on the first bid; the whole reward is minted to the outbid bidder afterwards", async function () {
@@ -167,27 +167,28 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 			await finishGameRound(contracts_, game_);
 
 			// #endregion
-		}, 3, 3);
+		}, 3);
 	});
 
 	it("a CST bid burns the price and mints the whole reward to the outbid bidder in a single transaction", async function () {
 		await testAcrossGameVersions(async (contracts_, game_) => {
 			const token_ = contracts_.cosmicSignatureToken;
 
-			// A high reward rate, so that the bidders can quickly afford CST bids: ~60 CST per minute.
-			const bidCstRewardAmountMultiplier_ = 60n * DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER;
+			// Fund bidder2 from bid rewards even when earlier rounds have raised the opening CST price.
+			const mainPrizeTimeIncrementInMicroSeconds_ = await game_.mainPrizeTimeIncrementInMicroSeconds();
+			const openingCstPrice_ = await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice();
+			const bidCstRewardAmountMultiplier_ = openingCstPrice_ * mainPrizeTimeIncrementInMicroSeconds_ / 200n;
 			await waitForTransactionReceipt(game_.connect(contracts_.ownerSigner).setBidCstRewardAmountMultiplier(bidCstRewardAmountMultiplier_));
 			await activateCurrentRound(game_, contracts_.ownerSigner);
-			const mainPrizeTimeIncrementInMicroSeconds_ = await game_.mainPrizeTimeIncrementInMicroSeconds();
-			const rewardAt_ = (elapsedDuration_) =>
+			const rewardAt_ =
+				(elapsedDuration_) =>
 				getV3BidCstRewardAmount(elapsedDuration_, bidCstRewardAmountMultiplier_, mainPrizeTimeIncrementInMicroSeconds_);
 			const bidder1_ = contracts_.signers[1];
 			const bidder2_ = contracts_.signers[2];
 			const cstBidPriceDeclineMultiplierChangeDivisor_ = await game_.cstBidPriceDeclineMultiplierChangeDivisor();
 			let expectedCstBidPriceDeclineMultiplier_ = await game_.cstBidPriceDeclineMultiplier();
 
-			// Accumulate CST for bidder2: it places the 2nd bid and gets outbid 400 seconds later,
-			// which mints it ~400 CST.
+			// Being outbid 400 seconds later earns bidder2 about twice the opening price.
 			for (const [bidder_, elapsedDuration_] of [
 				[bidder1_, 10n],
 				[bidder2_, 30n],
@@ -261,7 +262,7 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 					.equal(expectedCstBidPriceDeclineMultiplier_);
 			}
 			await finishGameRound(contracts_, game_);
-		}, 3, 3);
+		}, 3);
 	});
 
 	it("bidCstRewardAmountMinLimit_ compares against the whole reward; on the first bid it's ignored", async function () {
@@ -298,7 +299,7 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 				expect(bidPlaced_.args.bidCstRewardAmount).equal(totalRewardAmount_);
 			}
 			await finishGameRound(contracts_, game_);
-		}, 3, 3);
+		}, 3);
 	});
 
 	it("bidCstRewardAmountMultiplier controls the reward getter and minting", async function () {
@@ -323,7 +324,7 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 				expect(await token_.balanceOf(bidder1_.address) - bidder1CstBalanceBefore_).equal(totalRewardAmount_);
 			}
 			await finishGameRound(contracts_, game_);
-		}, 3, 3);
+		}, 3);
 	});
 
 	// Proves that the attack discussed in Comment-202607163 is impossible: a bidder contract that cannot
@@ -418,7 +419,7 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 			// And a normal EOA can still bid afterwards.
 			await bidWithEthAt(game_, eoaBidder1_, (await getLatestBlockTimestamp()) + 45n);
 			await finishGameRound(contracts_, game_);
-		}, 3, 3);
+		}, 3);
 	});
 
 	it("randomized campaign: exact CST accounting across many random bids and reward multipliers", async function () {
@@ -514,6 +515,6 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 			}
 			expect(await token_.totalSupply() - expectedTotalSupplyBefore_, "final CST total supply").equal(expectedTotalSupplyChange_);
 			await finishGameRound(contracts_, game_);
-		}, 3, 3);
+		}, 3);
 	});
 });

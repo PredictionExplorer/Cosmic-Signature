@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
 pragma solidity =0.8.34;
 
-import { CosmicSignatureGameV3 } from "../production/CosmicSignatureGameV3.sol";
+import { CosmicSignatureGameV4 } from "../production/CosmicSignatureGameV4.sol";
 import { IBiddingV1 } from "./interfaces/IBiddingV1.sol";
 
 contract MaliciousBidder {
-	CosmicSignatureGameV3 public immutable cosmicSignatureGame;
+	CosmicSignatureGameV4 public immutable cosmicSignatureGame;
 	uint256 public modeCode = 0;
 	uint256 public transient reentryDepth;
 
-	constructor(CosmicSignatureGameV3 cosmicSignatureGame_) {
+	constructor(CosmicSignatureGameV4 cosmicSignatureGame_) {
 		cosmicSignatureGame = cosmicSignatureGame_;
 	}
 

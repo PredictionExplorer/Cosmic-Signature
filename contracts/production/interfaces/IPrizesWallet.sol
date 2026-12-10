@@ -66,7 +66,7 @@ interface IPrizesWallet {
 		///    (2) `tokenAddress.transferFrom` would accept a greater value.
 		///    (3) The caller wants to save gas.
 		///    (4) For whatever reason, the caller/user wants to provide a different value.
-		/// So the caller can call `PrizesWallet.getDonatedTokenBalanceAmount` off-chain
+		/// So the caller can call `PrizesWalletV2.getDonatedTokenBalanceAmount` off-chain
 		/// and, optionally, apply some formula to its return value.
 		/// [/Comment-202507143]
 		uint256 amount;

@@ -99,7 +99,7 @@ describe("CosmicSignatureGame-All-Versions-SystemManagement", function () {
 					expect(await cosmicSignatureGameProxyForOwner_.cstDutchAuctionDurationChangeDivisor()).equal(newValue_);
 					await waitForTransactionReceipt(cosmicSignatureGameProxyForOwner_.setCstDutchAuctionDurationChangeDivisor(prevValue_));
 				}
-			} else {
+			} else if (contractVersionNumber_ === 3) {
 				const newValue_ = 9n + generateRandomUInt256() % 3n;
 
 				// [Comment-202608014]
@@ -497,7 +497,7 @@ describe("CosmicSignatureGame-All-Versions-SystemManagement", function () {
 			} else if (contractVersionNumber_ <= 2) {
 				await expect(cosmicSignatureGameProxyForOwner_.setCstDutchAuctionDuration(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "RoundIsActive");
 				await expect(cosmicSignatureGameProxyForOwner_.setCstDutchAuctionDurationChangeDivisor(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "RoundIsActive");
-			} else {
+			} else if (contractVersionNumber_ === 3) {
 				// Comment-202608014 applies.
 				await expect(cosmicSignatureGameProxyForOwner_.setCstDutchAuctionDuration(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "NotImplemented");
 				await expect(cosmicSignatureGameProxyForOwner_.setCstDutchAuctionDurationChangeDivisor(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "NotImplemented");
@@ -540,7 +540,7 @@ describe("CosmicSignatureGame-All-Versions-SystemManagement", function () {
 			await expect(cosmicSignatureGameProxyForOwner_.setCharityAddress(testSigner_.address)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "RoundIsActive");
 			await expect(cosmicSignatureGameProxyForOwner_.setCharityEthDonationAmountPercentage(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "RoundIsActive");
 
-			await waitForTransactionReceipt(contracts_.signers[3].sendTransaction({to: contracts_.cosmicSignatureGameProxyAddress, value: 10n ** 18n,}));
+			await waitForTransactionReceipt(contracts_.signers[3].sendTransaction({to: contracts_.cosmicSignatureGameProxyAddress, value: await cosmicSignatureGameProxyForOwner_.getNextEthBidPriceAdvanced(1n),}));
 			randomNumber1_ ^= 1n;
 			await waitForTransactionReceipt(cosmicSignatureGameProxyForOwner_.setDelayDurationBeforeRoundActivation(randomNumber1_));
 			await expect(cosmicSignatureGameProxyForOwner_.setRoundActivationTime(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "BidHasBeenPlacedInCurrentRound");
@@ -569,7 +569,7 @@ describe("CosmicSignatureGame-All-Versions-SystemManagement", function () {
 			} else if (contractVersionNumber_ <= 2) {
 				await expect(cosmicSignatureGameProxyForSigner_.setCstDutchAuctionDuration(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "OwnableUnauthorizedAccount");
 				await expect(cosmicSignatureGameProxyForSigner_.setCstDutchAuctionDurationChangeDivisor(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "OwnableUnauthorizedAccount");
-			} else {
+			} else if (contractVersionNumber_ === 3) {
 				// Comment-202608014 applies.
 				await expect(cosmicSignatureGameProxyForSigner_.setCstDutchAuctionDuration(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "NotImplemented");
 				await expect(cosmicSignatureGameProxyForSigner_.setCstDutchAuctionDurationChangeDivisor(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "NotImplemented");

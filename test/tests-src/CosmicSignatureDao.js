@@ -5,7 +5,7 @@ const { describe, it } = require("mocha");
 const hre = require("hardhat");
 // const { chai } = require("@nomicfoundation/hardhat-chai-matchers");
 const { SECONDS_PER_DAY } = require("../../src/CosmicSignatureConstants.js");
-const { generateRandomUInt32, waitForTransactionReceipt } = require("../../src/Helpers.js");
+const { generateRandomUInt8, generateRandomUInt16, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { loadFixtureDeployContractsForTesting } = require("../../src/ContractTestingHelpers.js");
 
 describe("CosmicSignatureDao", function () {
@@ -66,12 +66,12 @@ describe("CosmicSignatureDao", function () {
 
 		{
 			const oldVotingDelay_ = votingDelay_;
-			votingDelay_ += BigInt(1 - (generateRandomUInt32() & 2));
+			votingDelay_ += BigInt(1 - (generateRandomUInt8() & 2));
 			const proposalCallData_ = contracts_.cosmicSignatureDao.interface.encodeFunctionData("setVotingDelay", [votingDelay_]);
 			const proposalDescription_ = "Call CosmicSignatureDao.setVotingDelay";
 			const proposalDescriptionHashSum_ = hre.ethers.id(proposalDescription_);
 			/** @type {Promise<import("hardhat").ethers.TransactionResponse>} */
-			const transactionResponsePromise_ = contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt32() & 1]).propose([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescription_);
+			const transactionResponsePromise_ = contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt8() & 1]).propose([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescription_);
 			const transactionReceipt_ = await waitForTransactionReceipt(transactionResponsePromise_);
 			const parsedLog_ = contracts_.cosmicSignatureDao.interface.parseLog(transactionReceipt_.logs[0]);
 			const proposalHashSum_ = parsedLog_.args.proposalId;
@@ -80,21 +80,21 @@ describe("CosmicSignatureDao", function () {
 			await hre.ethers.provider.send("evm_increaseTime", [Number(oldVotingDelay_) + 1]);
 
 			// await hre.ethers.provider.send("evm_mine");
-			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt32() & 1]).castVote(proposalHashSum_, 1n));
+			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt8() & 1]).castVote(proposalHashSum_, 1n));
 			await hre.ethers.provider.send("evm_increaseTime", [Number(votingPeriod_)]);
 			// await hre.ethers.provider.send("evm_mine");
-			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt32() & 3]).execute([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescriptionHashSum_));
+			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt8() & 3]).execute([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescriptionHashSum_));
 			expect(await contracts_.cosmicSignatureDao.votingDelay()).equal(votingDelay_);
 		}
 
 		{
 			const oldVotingPeriod_ = votingPeriod_;
-			votingPeriod_ += BigInt(1 - (generateRandomUInt32() & 2));
+			votingPeriod_ += BigInt(1 - (generateRandomUInt8() & 2));
 			const proposalCallData_ = contracts_.cosmicSignatureDao.interface.encodeFunctionData("setVotingPeriod", [votingPeriod_]);
 			const proposalDescription_ = "Call CosmicSignatureDao.setVotingPeriod";
 			const proposalDescriptionHashSum_ = hre.ethers.id(proposalDescription_);
 			/** @type {Promise<import("hardhat").ethers.TransactionResponse>} */
-			const transactionResponsePromise_ = contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt32() & 1]).propose([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescription_);
+			const transactionResponsePromise_ = contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt8() & 1]).propose([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescription_);
 			const transactionReceipt_ = await waitForTransactionReceipt(transactionResponsePromise_);
 			const parsedLog_ = contracts_.cosmicSignatureDao.interface.parseLog(transactionReceipt_.logs[0]);
 			const proposalHashSum_ = parsedLog_.args.proposalId;
@@ -103,20 +103,20 @@ describe("CosmicSignatureDao", function () {
 			await hre.ethers.provider.send("evm_increaseTime", [Number(votingDelay_) + 1]);
 
 			// await hre.ethers.provider.send("evm_mine");
-			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt32() & 1]).castVote(proposalHashSum_, 1n));
+			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt8() & 1]).castVote(proposalHashSum_, 1n));
 			await hre.ethers.provider.send("evm_increaseTime", [Number(oldVotingPeriod_)]);
 			// await hre.ethers.provider.send("evm_mine");
-			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt32() & 3]).execute([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescriptionHashSum_));
+			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt8() & 3]).execute([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescriptionHashSum_));
 			expect(await contracts_.cosmicSignatureDao.votingPeriod()).equal(votingPeriod_);
 		}
 
 		{
-			proposalThreshold_ += BigInt(1 - (generateRandomUInt32() & 2));
+			proposalThreshold_ += BigInt(1 - (generateRandomUInt8() & 2));
 			const proposalCallData_ = contracts_.cosmicSignatureDao.interface.encodeFunctionData("setProposalThreshold", [proposalThreshold_]);
 			const proposalDescription_ = "Call CosmicSignatureDao.setProposalThreshold";
 			const proposalDescriptionHashSum_ = hre.ethers.id(proposalDescription_);
 			/** @type {Promise<import("hardhat").ethers.TransactionResponse>} */
-			const transactionResponsePromise_ = contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt32() & 1]).propose([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescription_);
+			const transactionResponsePromise_ = contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt8() & 1]).propose([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescription_);
 			const transactionReceipt_ = await waitForTransactionReceipt(transactionResponsePromise_);
 			const parsedLog_ = contracts_.cosmicSignatureDao.interface.parseLog(transactionReceipt_.logs[0]);
 			const proposalHashSum_ = parsedLog_.args.proposalId;
@@ -125,20 +125,20 @@ describe("CosmicSignatureDao", function () {
 			await hre.ethers.provider.send("evm_increaseTime", [Number(votingDelay_) + 1]);
 
 			// await hre.ethers.provider.send("evm_mine");
-			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt32() & 1]).castVote(proposalHashSum_, 1n));
+			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt8() & 1]).castVote(proposalHashSum_, 1n));
 			await hre.ethers.provider.send("evm_increaseTime", [Number(votingPeriod_)]);
 			// await hre.ethers.provider.send("evm_mine");
-			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt32() & 3]).execute([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescriptionHashSum_));
+			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt8() & 3]).execute([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescriptionHashSum_));
 			expect(await contracts_.cosmicSignatureDao.proposalThreshold()).equal(proposalThreshold_);
 		}
 
 		{
-			quorumNumerator_ += BigInt(1 - (generateRandomUInt32() & 2));
+			quorumNumerator_ += BigInt(1 - (generateRandomUInt8() & 2));
 			const proposalCallData_ = contracts_.cosmicSignatureDao.interface.encodeFunctionData("updateQuorumNumerator", [quorumNumerator_]);
 			const proposalDescription_ = "Call CosmicSignatureDao.updateQuorumNumerator";
 			const proposalDescriptionHashSum_ = hre.ethers.id(proposalDescription_);
 			/** @type {Promise<import("hardhat").ethers.TransactionResponse>} */
-			const transactionResponsePromise_ = contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt32() & 1]).propose([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescription_);
+			const transactionResponsePromise_ = contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt8() & 1]).propose([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescription_);
 			const transactionReceipt_ = await waitForTransactionReceipt(transactionResponsePromise_);
 			const parsedLog_ = contracts_.cosmicSignatureDao.interface.parseLog(transactionReceipt_.logs[0]);
 			const proposalHashSum_ = parsedLog_.args.proposalId;
@@ -147,10 +147,10 @@ describe("CosmicSignatureDao", function () {
 			await hre.ethers.provider.send("evm_increaseTime", [Number(votingDelay_) + 1]);
 
 			// await hre.ethers.provider.send("evm_mine");
-			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt32() & 1]).castVote(proposalHashSum_, 1n));
+			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt8() & 1]).castVote(proposalHashSum_, 1n));
 			await hre.ethers.provider.send("evm_increaseTime", [Number(votingPeriod_)]);
 			// await hre.ethers.provider.send("evm_mine");
-			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt32() & 3]).execute([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescriptionHashSum_));
+			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt8() & 3]).execute([contracts_.cosmicSignatureDao.target], [0n], [proposalCallData_], proposalDescriptionHashSum_));
 			expect(await contracts_.cosmicSignatureDao.quorumNumerator()).equal(quorumNumerator_);
 		}
 	});
@@ -173,7 +173,7 @@ describe("CosmicSignatureDao", function () {
 
 		// This can return 0 through 7.
 		const generateRandomSignerIndex_ = () => {
-			let signerIndex_ = generateRandomUInt32() % 8;
+			let signerIndex_ = generateRandomUInt8() & 7;
 			// console.info("%d", signerIndex_);
 			return signerIndex_;
 		};
@@ -181,7 +181,7 @@ describe("CosmicSignatureDao", function () {
 		// Picks a signer that has a nonzero voting weight.
 		// This can return 0, 1, or 3.
 		const generateRandomQualifiedSignerIndex_ = () => {
-			let signerIndex_ = generateRandomUInt32() % 3;
+			let signerIndex_ = generateRandomUInt16() % 3;
 			if (signerIndex_ >= 2) {
 				++ signerIndex_;
 			}
@@ -192,7 +192,7 @@ describe("CosmicSignatureDao", function () {
 		// Picks a signer that has a zero voting weight.
 		// This can return 2, 4, 5, 6, or 7.
 		const generateRandomUnqualifiedSignerIndex_ = () => {
-			let signerIndex_ = generateRandomUInt32() % 5 + 2;
+			let signerIndex_ = generateRandomUInt16() % 5 + 2;
 			if (signerIndex_ >= 3) {
 				++ signerIndex_;
 			}
@@ -260,7 +260,7 @@ describe("CosmicSignatureDao", function () {
 			// [Comment-202508035]
 			// It's too early.
 			// [/Comment-202508035]
-			await expect(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomSignerIndex_()]).castVote(proposalHashSum_, BigInt(generateRandomUInt32() % 3)))
+			await expect(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomSignerIndex_()]).castVote(proposalHashSum_, BigInt(generateRandomUInt16() % 3)))
 				.revertedWithCustomError(contracts_.cosmicSignatureDao, "GovernorUnexpectedProposalState");
 
 			// [Comment-202508051]
@@ -279,7 +279,7 @@ describe("CosmicSignatureDao", function () {
 
 			// A signer with a zero voting weight is not prohibited to vote.
 			// However doing so does not affect the voting outcome.
-			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUnqualifiedSignerIndex_()]).castVote(proposalHashSum_, BigInt(generateRandomUInt32() % 3)));
+			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUnqualifiedSignerIndex_()]).castVote(proposalHashSum_, BigInt(generateRandomUInt16() % 3)));
 			expect(await contracts_.cosmicSignatureDao.proposalVotes(proposalHashSum_)).deep.equals([0n, 0n, 0n,]);
 
 			await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[0]).castVote(proposalHashSum_, 2n));
@@ -355,12 +355,12 @@ describe("CosmicSignatureDao", function () {
 		// Comment-202508086 applies.
 		await waitForTransactionReceipt(contracts_.marketingWallet.connect(contracts_.ownerSigner).transferOwnership(contracts_.cosmicSignatureDaoAddress));
 
-		const newTreasurerAddress_ = contracts_.signers[generateRandomUInt32() & 3].address;
+		const newTreasurerAddress_ = contracts_.signers[generateRandomUInt8() & 3].address;
 		const proposalCallData_ = contracts_.marketingWallet.interface.encodeFunctionData("setTreasurerAddress", [newTreasurerAddress_]);
 		const proposalDescription_ = "change Marketing Wallet treasurer";
 		const proposalDescriptionHashSum_ = hre.ethers.id(proposalDescription_);
 		/** @type {Promise<import("hardhat").ethers.TransactionResponse>} */
-		const transactionResponsePromise_ = contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt32() & 1]).propose([contracts_.marketingWalletAddress], [0n], [proposalCallData_], proposalDescription_);
+		const transactionResponsePromise_ = contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt8() & 1]).propose([contracts_.marketingWalletAddress], [0n], [proposalCallData_], proposalDescription_);
 		const transactionReceipt_ = await waitForTransactionReceipt(transactionResponsePromise_);
 		const parsedLog_ = contracts_.cosmicSignatureDao.interface.parseLog(transactionReceipt_.logs[0]);
 		const proposalHashSum_ = parsedLog_.args.proposalId;
@@ -369,10 +369,10 @@ describe("CosmicSignatureDao", function () {
 		await hre.ethers.provider.send("evm_increaseTime", [Number(votingDelay_) + 1]);
 
 		// await hre.ethers.provider.send("evm_mine");
-		await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt32() & 1]).castVote(proposalHashSum_, 1n));
+		await waitForTransactionReceipt(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt8() & 1]).castVote(proposalHashSum_, 1n));
 		await hre.ethers.provider.send("evm_increaseTime", [Number(votingPeriod_)]);
 		// await hre.ethers.provider.send("evm_mine");
-		await expect(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt32() & 3]).execute([contracts_.marketingWalletAddress], [0n], [proposalCallData_], proposalDescriptionHashSum_))
+		await expect(contracts_.cosmicSignatureDao.connect(contracts_.signers[generateRandomUInt8() & 3]).execute([contracts_.marketingWalletAddress], [0n], [proposalCallData_], proposalDescriptionHashSum_))
 			.emit(contracts_.marketingWallet, "TreasurerAddressChanged")
 			.withArgs(newTreasurerAddress_);
 		expect(await contracts_.marketingWallet.treasurerAddress()).equal(newTreasurerAddress_);

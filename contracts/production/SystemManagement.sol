@@ -6,7 +6,7 @@ import { AddressValidator } from "./AddressValidator.sol";
 import { ICosmicSignatureToken, CosmicSignatureToken } from "./CosmicSignatureToken.sol";
 import { IRandomWalkNFT, RandomWalkNFT } from "../external/RandomWalkNFT.sol";
 import { ICosmicSignatureNft, CosmicSignatureNft } from "./CosmicSignatureNft.sol";
-import { IPrizesWallet, PrizesWallet } from "./PrizesWallet.sol";
+import { IPrizesWallet, PrizesWalletV2 } from "./PrizesWalletV2.sol";
 import { IStakingWalletRandomWalkNft, StakingWalletRandomWalkNft } from "./StakingWalletRandomWalkNft.sol";
 import { IStakingWalletCosmicSignatureNft, StakingWalletCosmicSignatureNft } from "./StakingWalletCosmicSignatureNft.sol";
 import { CosmicSignatureGameStorage } from "./CosmicSignatureGameStorage.sol";
@@ -192,7 +192,7 @@ abstract contract SystemManagement is
 		onlyOwner
 		_onlyRoundIsInactive
 		_providedAddressIsNonZero(address(newValue_)) {
-		prizesWallet = PrizesWallet(address(newValue_));
+		prizesWallet = PrizesWalletV2(address(newValue_));
 		emit PrizesWalletAddressChanged(newValue_);
 	}
 

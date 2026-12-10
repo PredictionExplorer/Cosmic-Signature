@@ -40,7 +40,7 @@ async function runInvariants(ctx_) {
 	{
 		const trackedHolders_ = new Set([
 			...ctx_.actors.map((a_) => a_.addressLower),
-			contracts.prizesWalletAddress.toLowerCase(),
+			...ledger.prizesWallets.keys(),
 		]);
 		for (const holder_ of trackedHolders_) {
 			const onChain_ = await contracts.fuzzTestMockErc20.balanceOf(holder_);
@@ -97,8 +97,10 @@ async function runInvariants(ctx_) {
 	expect(await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice(), "nextRoundFirstCstDutchAuctionBeginningBidPrice vs model")
 		.to.equal(model.nextRoundFirstCstDutchAuctionBeginningBidPrice);
 	if (model.version >= 2) {
-		expect(await game_.cstDutchAuctionDuration(), "cstDutchAuctionDuration vs model").to.equal(model.cstDutchAuctionDuration);
-		expect(await game_.cstDutchAuctionDurationChangeDivisor(), "cstDutchAuctionDurationChangeDivisor vs model").to.equal(model.cstDutchAuctionDurationChangeDivisor);
+		if (model.version <= 3) {
+			expect(await game_.cstDutchAuctionDuration(), "cstDutchAuctionDuration vs model").to.equal(model.cstDutchAuctionDuration);
+			expect(await game_.cstDutchAuctionDurationChangeDivisor(), "cstDutchAuctionDurationChangeDivisor vs model").to.equal(model.cstDutchAuctionDurationChangeDivisor);
+		}
 		expect(await game_.bidCstRewardAmountMultiplier(), "bidCstRewardAmountMultiplier vs model").to.equal(model.bidCstRewardAmountMultiplier);
 	} else {
 		expect(await game_.cstDutchAuctionDurationDivisor(), "cstDutchAuctionDurationDivisor vs model").to.equal(model.cstDutchAuctionDurationDivisor);
@@ -278,10 +280,11 @@ async function runInvariants(ctx_) {
 	// #endregion
 	// #region PrizesWallet solvency
 
-	{
-		const onChainBalance_ = await engine.provider.getBalance(contracts.prizesWalletAddress);
-		expect(onChainBalance_ >= ledger.prizesWalletEthTotal(), "PrizesWallet must hold at least its tracked ETH obligations").to.equal(true);
-		expect(await contracts.prizesWallet.nextDonatedNftIndex(), "PrizesWallet nextDonatedNftIndex").to.equal(ledger.prizesWallet.nextDonatedNftIndex);
+	for (const [address_, walletLedger_] of ledger.prizesWallets) {
+		const onChainBalance_ = await engine.provider.getBalance(address_);
+		expect(onChainBalance_ >= ledger.prizesWalletEthTotal(walletLedger_), "prizes wallet must cover its ETH obligations").to.equal(true);
+		const wallet_ = contracts.prizesWallet.attach(address_);
+		expect(await wallet_.nextDonatedNftIndex(), "prizes wallet donation count").to.equal(walletLedger_.nextDonatedNftIndex);
 	}
 
 	// #endregion
@@ -388,7 +391,7 @@ function assertCoverageFloors(statsMap_, profile_) {
 	// ... and every meaningful user action the protocol supports must have actually SUCCEEDED at least
 	// once across the soak — covering bids (ETH / Random Walk NFT / CST), staking and unstaking, ETH and
 	// donation flows, prize and donated-asset withdrawals (the winner receiving donated NFTs/ERC-20s),
-	// CST/NFT transfers and signatures, RW NFT mint/withdraw, and the V1 -> V2 -> V3 upgrade chain.
+	// CST/NFT transfers and signatures, RW NFT mint/withdraw, and all three game upgrades.
 	const mustSucceed_ = [
 		"bidWithEth", "bidWithEthExactPrice", "bidWithEthSwallow", "bidWithEthRefund",
 		"bidWithEthPlusRandomWalkNft", "bidWithEthReceive", "bidWithEthAndDonateToken", "bidWithEthAndDonateNft",
@@ -407,7 +410,7 @@ function assertCoverageFloors(statsMap_, profile_) {
 		"adminMutateParameters", "daoGovernanceCycle",
 		"adversarialReentrancyOnBidRefund", "adversarialMaliciousTokenDonation",
 		"upgradeAuthProbe",
-		"upgradeGameToV2", "upgradeGameToV3",
+		"upgradeGameToV2", "upgradeGameToV3", "upgradeGameToV4",
 	];
 	const neverSucceeded_ = mustSucceed_.filter((name_) => succeeded_(name_) <= 0);
 	expect(

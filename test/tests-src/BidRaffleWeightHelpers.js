@@ -116,8 +116,12 @@ describe("BidRaffleWeightHelpers", function () {
 			const totalWeight_ = cumulativeWeights_.at(-1);
 			const targetCumulativeWeights_ = [0n, totalWeight_ - 1n,];
 			for (const cumulativeWeight_ of cumulativeWeights_) {
-				if (cumulativeWeight_ < totalWeight_) targetCumulativeWeights_.push(cumulativeWeight_);
-				if (cumulativeWeight_ > 0n) targetCumulativeWeights_.push(cumulativeWeight_ - 1n);
+				if (cumulativeWeight_ < totalWeight_) {
+					targetCumulativeWeights_.push(cumulativeWeight_);
+				}
+				if (cumulativeWeight_ > 0n) {
+					targetCumulativeWeights_.push(cumulativeWeight_ - 1n);
+				}
 			}
 			for ( let counter_ = 0; counter_ < 30; ++ counter_ ) {
 				targetCumulativeWeights_.push(random_() % totalWeight_);

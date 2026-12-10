@@ -62,7 +62,7 @@ The same blockchains are supported.
 
 - Review the values changed by `CosmicSignatureGameV3.reinitialize` (Comment-202610175); other existing configuration is carried forward.
 
-- Run `npm run hardhat-test-quick` from the repository root. In particular, review the `CosmicSignatureGameV3-DeployedV2StorageLayout`, `CosmicSignatureGameV3-StorageLayout`, and `CosmicSignatureGame-All-Versions-Upgrade` suites. The first uses a committed deployed-V2 layout, not a live fork; the second upgrades local fixtures. No mainnet-fork rehearsal is configured by these scripts.
+- Run `npm run hardhat-test-quick` from the repository root. In particular, review the `CosmicSignatureGameV3-DeployedV2StorageLayout`, `CosmicSignatureGame-All-Versions-StorageLayout`, and `CosmicSignatureGame-All-Versions-Upgrade` suites. The first uses a committed deployed-V2 layout, not a live fork; the second upgrades local fixtures. No mainnet-fork rehearsal is configured by these scripts.
 
 - Before submitting the real upgrade, separately rehearse the intended transaction against a pinned Arbitrum fork with the actual proxy state and owner. The ordinary localhost runner starts an empty local chain and does not perform this rehearsal automatically.
 

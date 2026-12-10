@@ -83,23 +83,8 @@ class ShadowState {
 			usedNfts: new Set(),
 		};
 
-		// PrizesWallet.
-		this.prizesWallet = {
-			/** @type {Map<string, bigint>} key `${roundNum}|${winnerLowercase}` → ETH amount. */
-			ethBalances: new Map(),
-			/** @type {Map<string, string>} roundNum → main prize beneficiary (lowercase). */
-			mainPrizeBeneficiaries: new Map(),
-			/** @type {Map<string, bigint>} roundNum → withdrawal timeout time. */
-			roundTimeouts: new Map(),
-			timeoutDurationToWithdrawPrizes: 0n,
-			/** @type {Map<string, {roundNum: bigint, nftAddress: string, nftId: bigint, claimed: boolean}>} donated NFT index → record. */
-			donatedNfts: new Map(),
-			nextDonatedNftIndex: 0n,
-			/** @type {Map<string, bigint>} roundNum → donated mock-ERC-20 amount currently held. */
-			donatedMockErc20: new Map(),
-			/** @type {Map<string, string>} roundNum → `DonatedTokenHolder` address (lowercase). */
-			donatedTokenHolders: new Map(),
-		};
+		// Wallets have independent balances and donation indexes after a replacement.
+		this.prizesWallets = new Map();
 
 		// RandomWalkNFT economic state.
 		this.randomWalkNft = {
@@ -119,12 +104,39 @@ class ShadowState {
 
 	/**
 	Registers deployment addresses + interfaces so `applyReceipt` can dispatch logs.
-	@param {object} addresses_ Lowercase addresses of the game, token, prizes wallet, mock ERC-20, and mock ERC-721.
+	@param {object} addresses_ Lowercase addresses of the game, token, mock ERC-20, and mock ERC-721.
 	@param {Map<string, {name: string, iface: import("ethers").Interface}>} contractsByAddress_
 	*/
 	registerContracts(addresses_, contractsByAddress_) {
 		this.addresses = addresses_;
 		this.contractsByAddress = contractsByAddress_;
+	}
+
+	/** Start a fresh ledger while preserving the preceding wallet's obligations. */
+	registerPrizesWallet(wallet_) {
+		const address_ = wallet_.target.toLowerCase();
+		this.addresses.prizesWallet = address_;
+		this.contractsByAddress.set(address_, { name: "PrizesWallet", iface: wallet_.interface });
+		this.prizesWallets.set(address_, {
+			/** @type {Map<string, bigint>} key `${roundNum}|${winnerLowercase}` → ETH amount. */
+			ethBalances: new Map(),
+			/** @type {Map<string, string>} roundNum → main prize beneficiary (lowercase). */
+			mainPrizeBeneficiaries: new Map(),
+			/** @type {Map<string, bigint>} roundNum → withdrawal timeout time. */
+			roundTimeouts: new Map(),
+			timeoutDurationToWithdrawPrizes: 0n,
+			/** @type {Map<string, {roundNum: bigint, nftAddress: string, nftId: bigint, claimed: boolean}>} donated NFT index → record. */
+			donatedNfts: new Map(),
+			nextDonatedNftIndex: 0n,
+			/** @type {Map<string, bigint>} roundNum → donated mock-ERC-20 amount currently held. */
+			donatedMockErc20: new Map(),
+			/** @type {Map<string, string>} roundNum → `DonatedTokenHolder` address (lowercase). */
+			donatedTokenHolders: new Map(),
+		});
+	}
+
+	get prizesWallet() {
+		return this.prizesWallets.get(this.addresses.prizesWallet);
 	}
 
 	// #endregion
@@ -323,9 +335,9 @@ class ShadowState {
 		return this.prizesWallet.ethBalances.get(`${roundNum_}|${winnerAddress_.toLowerCase()}`) ?? 0n;
 	}
 
-	prizesWalletEthTotal() {
+	prizesWalletEthTotal(walletLedger_) {
 		let sum_ = 0n;
-		for (const value_ of this.prizesWallet.ethBalances.values()) {
+		for (const value_ of walletLedger_.ethBalances.values()) {
 			sum_ += value_;
 		}
 		return sum_;
@@ -470,46 +482,47 @@ class ShadowState {
 				break;
 			}
 			case "PrizesWallet": {
+				const walletLedger_ = this.prizesWallets.get(contractAddress_);
 				if (parsed_.name === "EthReceived") {
 					const [roundNum_, , prizeWinnerAddress_, amount_] = parsed_.args;
 					const key_ = `${roundNum_}|${prizeWinnerAddress_.toLowerCase()}`;
-					this.prizesWallet.ethBalances.set(key_, (this.prizesWallet.ethBalances.get(key_) ?? 0n) + amount_);
+					walletLedger_.ethBalances.set(key_, (walletLedger_.ethBalances.get(key_) ?? 0n) + amount_);
 				} else if (parsed_.name === "EthWithdrawn") {
 					const [roundNum_, prizeWinnerAddress_, , amount_] = parsed_.args;
 					const key_ = `${roundNum_}|${prizeWinnerAddress_.toLowerCase()}`;
-					const previous_ = this.prizesWallet.ethBalances.get(key_) ?? 0n;
+					const previous_ = walletLedger_.ethBalances.get(key_) ?? 0n;
 					expect(previous_, "PrizesWallet ledger: EthWithdrawn amount mismatch").to.equal(amount_);
-					this.prizesWallet.ethBalances.delete(key_);
+					walletLedger_.ethBalances.delete(key_);
 				} else if (parsed_.name === "TimeoutDurationToWithdrawPrizesChanged") {
-					this.prizesWallet.timeoutDurationToWithdrawPrizes = parsed_.args[0];
+					walletLedger_.timeoutDurationToWithdrawPrizes = parsed_.args[0];
 				} else if (parsed_.name === "NftDonated") {
 					const [roundNum_, , nftAddress_, nftId_, index_] = parsed_.args;
-					expect(index_).to.equal(this.prizesWallet.nextDonatedNftIndex);
-					this.prizesWallet.donatedNfts.set(index_.toString(), {
+					expect(index_).to.equal(walletLedger_.nextDonatedNftIndex);
+					walletLedger_.donatedNfts.set(index_.toString(), {
 						roundNum: roundNum_,
 						nftAddress: nftAddress_.toLowerCase(),
 						nftId: nftId_,
 						claimed: false,
 					});
-					this.prizesWallet.nextDonatedNftIndex += 1n;
+					walletLedger_.nextDonatedNftIndex += 1n;
 				} else if (parsed_.name === "DonatedNftClaimed") {
 					const index_ = parsed_.args[4];
-					const record_ = this.prizesWallet.donatedNfts.get(index_.toString());
+					const record_ = walletLedger_.donatedNfts.get(index_.toString());
 					expect(record_ !== undefined && !record_.claimed, "PrizesWallet ledger: double NFT claim").to.equal(true);
 					record_.claimed = true;
 				} else if (parsed_.name === "TokenDonated") {
 					const [roundNum_, , tokenAddress_, amount_] = parsed_.args;
 					if (tokenAddress_.toLowerCase() === a_.mockErc20) {
 						const key_ = roundNum_.toString();
-						this.prizesWallet.donatedMockErc20.set(key_, (this.prizesWallet.donatedMockErc20.get(key_) ?? 0n) + amount_);
+						walletLedger_.donatedMockErc20.set(key_, (walletLedger_.donatedMockErc20.get(key_) ?? 0n) + amount_);
 					}
 				} else if (parsed_.name === "DonatedTokenClaimed") {
 					const [roundNum_, , tokenAddress_, amount_] = parsed_.args;
 					if (tokenAddress_.toLowerCase() === a_.mockErc20) {
 						const key_ = roundNum_.toString();
-						const previous_ = this.prizesWallet.donatedMockErc20.get(key_) ?? 0n;
+						const previous_ = walletLedger_.donatedMockErc20.get(key_) ?? 0n;
 						expect(previous_ >= amount_, "PrizesWallet ledger: donated token over-claim").to.equal(true);
-						this.prizesWallet.donatedMockErc20.set(key_, previous_ - amount_);
+						walletLedger_.donatedMockErc20.set(key_, previous_ - amount_);
 					}
 				}
 				break;

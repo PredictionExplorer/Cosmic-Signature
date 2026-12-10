@@ -9,7 +9,7 @@ pragma solidity =0.8.34;
 import { CosmicSignatureToken } from "./CosmicSignatureToken.sol";
 import { RandomWalkNFT } from "../external/RandomWalkNFT.sol";
 import { CosmicSignatureNft } from "./CosmicSignatureNft.sol";
-import { PrizesWallet } from "./PrizesWallet.sol";
+import { PrizesWalletV2 } from "./PrizesWalletV2.sol";
 import { StakingWalletRandomWalkNft } from "./StakingWalletRandomWalkNft.sol";
 import { StakingWalletCosmicSignatureNft } from "./StakingWalletCosmicSignatureNft.sol";
 import { ICosmicSignatureGameStorage } from "./interfaces/ICosmicSignatureGameStorage.sol";
@@ -57,12 +57,6 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// Issue. It could make sense to combine `roundStats` and `biddersInfo`,
 	/// but doing so would break storage layout compatibility, so Comment-202609134 applies.
 	/// [/Comment-202610054]
-	/// [ToDo-202607169-1]
-	/// Before upgrading to the next contract version, revisit OpenZeppelin annotations
-	/// that acknowledge storage variable renames or type changes.
-	/// [/ToDo-202607169-1]
-	/// @custom:oz-renamed-from bidderAddresses
-	/// @custom:oz-retyped-from mapping(uint256 => ICosmicSignatureGameStorage.BidderAddresses)
 	mapping(uint256 roundNum => RoundStats) public roundStats;
 
 	/// @dev Comment-202411098 applies.
@@ -209,7 +203,11 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// Comment-202501022 applies.
 	uint256 public cstDutchAuctionBeginningTimeStamp;
 
-	/// @dev ToDo-202607169-1 applies.
+	/// @dev
+	/// [ToDo-202607169-1]
+	/// In the next contract version, revisit OpenZeppelin annotations
+	/// that acknowledge storage variable renames or type changes.
+	/// [/ToDo-202607169-1]
 	/// @custom:oz-renamed-from cstDutchAuctionDuration
 	uint256 private _retiredCstDutchAuctionDuration;
 
@@ -257,9 +255,6 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 
 	/// @notice Multiplier used to calculate the previous bidder's CST reward.
 	/// Comment-202411064 applies.
-	/// @dev ToDo-202607169-1 applies.
-	/// // @custom:oz-renamed-from cstRewardAmountForBidding
-	/// @custom:oz-renamed-from bidCstRewardAmount
 	uint256 public bidCstRewardAmountMultiplier;
 
 	// #endregion
@@ -333,7 +328,7 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// @notice If the main prize winner doesn't claim the prize within this timeout, anybody will be welcomed to claim it.
 	/// Comment-202411064 applies.
 	/// Comment-202412312 applies.
-	/// See also: `PrizesWallet.timeoutDurationToWithdrawPrizes`.
+	/// See also: `PrizesWalletV2.timeoutDurationToWithdrawPrizes`.
 	uint256 public timeoutDurationToClaimMainPrize;
 
 	/// @notice The percentage of ETH in the Game contract account to be paid to the main prize beneficiary.
@@ -365,7 +360,7 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	// #region Prizes Wallet
 
 	/// @notice Comment-202411064 applies.
-	PrizesWallet public prizesWallet;
+	PrizesWalletV2 public prizesWallet;
 
 	// #endregion
 	// #region NFT Staking

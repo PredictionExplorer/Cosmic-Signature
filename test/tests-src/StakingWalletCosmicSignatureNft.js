@@ -5,7 +5,7 @@ const { describe, it } = require("mocha");
 const hre = require("hardhat");
 const { anyUint } = require("@nomicfoundation/hardhat-chai-matchers/withArgs");
 const { SECONDS_PER_HOUR } = require("../../src/CosmicSignatureConstants.js");
-const { shuffleArray, generateRandomUInt32, waitForTransactionReceipt } = require("../../src/Helpers.js");
+const { shuffleArray, generateRandomUInt8, generateRandomUInt16, generateRandomUInt32, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { setRoundActivationTimeIfNeeded } = require("../../src/ContractDeploymentHelpers.js");
 const { loadFixtureDeployContractsForTesting } = require("../../src/ContractTestingHelpers.js");
 
@@ -198,10 +198,10 @@ describe("StakingWalletCosmicSignatureNft", function () {
 		const stakingWalletCosmicSignatureNftEthDepositReceivedTopicHash_ = contracts_.stakingWalletCosmicSignatureNft.interface.getEvent("EthDepositReceived").topicHash;
 
 		// Signers 1 through `numBidders_` will act as bidders.
-		const numBidders_ = 5 + generateRandomUInt32() % 3;
+		const numBidders_ = 5 + generateRandomUInt16() % 3;
 
-		const numIterations_ = 5 + generateRandomUInt32() % 3;
-		const numRoundsPerIteration_ = 5 + generateRandomUInt32() % 3;
+		const numIterations_ = 5 + generateRandomUInt16() % 3;
+		const numRoundsPerIteration_ = 5 + generateRandomUInt16() % 3;
 		const bidders_ = [];
 
 		for ( let signerIndex_ = numBidders_; signerIndex_ > 0; -- signerIndex_ ) {
@@ -226,9 +226,9 @@ describe("StakingWalletCosmicSignatureNft", function () {
 				await setRoundActivationTimeIfNeeded(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner), (nextEthBidPrice_ < 10n ** (18n - 2n)) ? 2n : (-999_999n));
 
 				shuffleArray(bidders_);
-				for ( let bidderIndex_ = generateRandomUInt32() % numBidders_; ; ) {
+				for ( let bidderIndex_ = generateRandomUInt16() % numBidders_; ; ) {
 					// console.info("%s", "202507215");
-					await hre.ethers.provider.send("evm_increaseTime", [generateRandomUInt32() % (Number(SECONDS_PER_HOUR)),]);
+					await hre.ethers.provider.send("evm_increaseTime", [generateRandomUInt32() % Number(SECONDS_PER_HOUR),]);
 					// await hre.ethers.provider.send("evm_mine");
 					await waitForTransactionReceipt(contracts_.cosmicSignatureGameProxy.connect(bidders_[bidderIndex_]).bidWithEth(-1n, "", {value: 10n ** 18n,}));
 					if (( -- bidderIndex_ ) < 0) {
@@ -573,7 +573,7 @@ describe("StakingWalletCosmicSignatureNft", function () {
 		// console.info("%d", stakingWalletCosmicSignatureNftNftStakedParsedLog_.args.stakeActionId);
 
 		{
-			const stakeActionId_ = stakingWalletCosmicSignatureNftNftStakedParsedLog_.args.stakeActionId + BigInt(1 - (generateRandomUInt32() & 2));
+			const stakeActionId_ = stakingWalletCosmicSignatureNftNftStakedParsedLog_.args.stakeActionId + BigInt(1 - (generateRandomUInt8() & 2));
 			for ( let counter_ = 0; counter_ < 2; ++ counter_ ) {
 				transactionResponsePromise_ =
 					(counter_ <= 0) ?
@@ -588,7 +588,7 @@ describe("StakingWalletCosmicSignatureNft", function () {
 		{
 			const stakeActionId_ = stakingWalletCosmicSignatureNftNftStakedParsedLog_.args.stakeActionId;
 			transactionResponsePromise_ =
-				((generateRandomUInt32() & 1) == 0) ?
+				((generateRandomUInt8() & 1) === 0) ?
 				contracts_.stakingWalletCosmicSignatureNft.connect(contracts_.signers[0]).unstake(stakeActionId_) :
 				contracts_.stakingWalletCosmicSignatureNft.connect(contracts_.signers[0]).unstakeMany([stakeActionId_]);
 			await waitForTransactionReceipt(transactionResponsePromise_);

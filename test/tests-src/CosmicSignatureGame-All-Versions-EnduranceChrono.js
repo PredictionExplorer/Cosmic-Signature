@@ -43,7 +43,9 @@ async function bidWithEthInOneBlockAt(game_, bidders_, timeStamp_) {
 	// Each bid increases the next one's price, so overpay. The excess is refunded.
 	const ethBidPrice_ = await game_.getNextEthBidPriceAdvanced(timeStamp_ - latestTimeStamp_);
 	const args_ = [-1n, ""];
-	if (game_.interface.getFunction("bidWithEth").inputs.length === 3) args_.push(0n);
+	if (game_.interface.getFunction("bidWithEth").inputs.length === 3) {
+		args_.push(0n);
+	}
 	const transactionResponses_ = [];
 	await hre.network.provider.send("evm_setAutomine", [false]);
 	try {
@@ -309,7 +311,7 @@ describe("CosmicSignatureGame-All-Versions-EnduranceChrono", function () {
 	});
 
 	it("follows the documented bid-by-bid, real-time, and main prize claim champion logic", async function () {
-		const numRoundsByVersion_ = [undefined, 0, 0, 0,];
+		const numRoundsByVersion_ = [undefined, 0, 0, 0, 0,];
 		const scenarios_ = [...SCENARIOS];
 		shuffleArray(scenarios_);
 

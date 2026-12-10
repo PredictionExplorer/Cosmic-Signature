@@ -21,7 +21,7 @@ import { IPrizesWallet } from "./interfaces/IPrizesWallet.sol";
 // #endregion
 // #region
 
-contract PrizesWallet is ReentrancyGuardTransient, Ownable, AddressValidator, IPrizesWallet {
+contract PrizesWalletV2 is ReentrancyGuardTransient, Ownable, AddressValidator, IPrizesWallet {
 	// #region State
 
 	/// @notice The game proxy contract address.
@@ -63,7 +63,7 @@ contract PrizesWallet is ReentrancyGuardTransient, Ownable, AddressValidator, IP
 	// #enable_asserts /// @notice Comment-202411064 applies.
 	// #enable_asserts /// @dev
 	// #enable_asserts /// [Comment-202610038]
-	// #enable_asserts /// In the assert-enabled build, this facilitates testing `PrizesWallet` redeployment
+	// #enable_asserts /// In the assert-enabled build, this facilitates testing `PrizesWalletV2` redeployment
 	// #enable_asserts /// and re-registration with the Game after at least 1 bidding round completes.
 	// #enable_asserts /// [/Comment-202610038]
 	// #enable_asserts bool public bypassSomeAsserts = false;
@@ -172,7 +172,6 @@ contract PrizesWallet is ReentrancyGuardTransient, Ownable, AddressValidator, IP
 			// so I have wrapped all code in the `_registerRoundEnd` method in an `unchecked` block.
 			// The contract owner can still set `timeoutDurationToWithdrawPrizes` to a small value or zero before a round ends
 			// to shorten winner exclusivity timeout. That is an accepted benevolent-owner risk rather than a min/max clamp.
-			// `PrizesWallet` has already been deployed, but it's unnecessary to add a new `PrizesWalletV2` with this fix.
 			// [/Comment-202606264]
 			uint256 roundTimeoutTimeToWithdrawPrizes_ = block.timestamp + timeoutDurationToWithdrawPrizes;
 

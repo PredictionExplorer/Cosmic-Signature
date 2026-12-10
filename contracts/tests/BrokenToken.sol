@@ -2,7 +2,7 @@
 pragma solidity =0.8.34;
 
 import { AddressValidator } from "../production/AddressValidator.sol";
-import { PrizesWallet } from "../production/PrizesWallet.sol";
+import { PrizesWalletV2 } from "../production/PrizesWalletV2.sol";
 
 /// @title Deliberately broken token used to test failed token transfers
 /// @notice This incomplete test double exposes the shared ERC-20 and ERC-721 `transferFrom`
@@ -13,7 +13,7 @@ import { PrizesWallet } from "../production/PrizesWallet.sol";
 // solhint-disable-next-line comprehensive-interface
 contract BrokenToken is AddressValidator {
 	/// @notice The prizes wallet whose outgoing NFT transfers can be made to fail.
-	PrizesWallet public immutable prizesWallet;
+	PrizesWalletV2 public immutable prizesWallet;
 
 	/// @notice Selects the simulated failure behavior.
 	/// Mode 1 rejects every `transferFrom`;
@@ -26,7 +26,7 @@ contract BrokenToken is AddressValidator {
 
 	/// @notice Creates the broken token test double.
 	/// @param prizesWallet_ The prizes wallet whose outgoing transfers mode 2 rejects.
-	constructor(PrizesWallet prizesWallet_) _providedAddressIsNonZero(address(prizesWallet_)) {
+	constructor(PrizesWalletV2 prizesWallet_) _providedAddressIsNonZero(address(prizesWallet_)) {
 		prizesWallet = prizesWallet_;
 	}
 

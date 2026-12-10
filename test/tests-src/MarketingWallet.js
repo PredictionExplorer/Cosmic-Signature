@@ -4,7 +4,7 @@ const { expect } = require("chai");
 const { describe, it } = require("mocha");
 const hre = require("hardhat");
 // const { chai } = require("@nomicfoundation/hardhat-chai-matchers");
-const { generateRandomUInt32, waitForTransactionReceipt } = require("../../src/Helpers.js");
+const { generateRandomUInt8, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { loadFixtureDeployContractsForTesting } = require("../../src/ContractTestingHelpers.js");
 
 describe("MarketingWallet", function () {
@@ -18,9 +18,9 @@ describe("MarketingWallet", function () {
 	it("Changing the treasurer", async function () {
 		const contracts_ = await loadFixtureDeployContractsForTesting(-1_000_000_000n);
 
-		let randomNumber32_ = generateRandomUInt32();
-		const unauthorizedOwnerSigner_ = ((randomNumber32_ & 1) == 0) ? contracts_.treasurerSigner : contracts_.signers[11];
-		const newTreasurerSigner_ = ((randomNumber32_ & 2) == 0) ? contracts_.ownerSigner : contracts_.signers[12];
+		const randomNumber_ = generateRandomUInt8();
+		const unauthorizedOwnerSigner_ = ((randomNumber_ & 1) === 0) ? contracts_.treasurerSigner : contracts_.signers[11];
+		const newTreasurerSigner_ = ((randomNumber_ & 2) === 0) ? contracts_.ownerSigner : contracts_.signers[12];
 		await expect(contracts_.marketingWallet.connect(unauthorizedOwnerSigner_).setTreasurerAddress(newTreasurerSigner_.address))
 			.revertedWithCustomError(contracts_.marketingWallet, "OwnableUnauthorizedAccount");
 		await expect(contracts_.marketingWallet.connect(contracts_.ownerSigner).setTreasurerAddress(hre.ethers.ZeroAddress))
@@ -44,8 +44,8 @@ describe("MarketingWallet", function () {
 
 		{
 			const availableMarketingRewardAmount_ = await contracts_.cosmicSignatureToken.balanceOf(contracts_.marketingWalletAddress);
-			let randomNumber32_ = generateRandomUInt32();
-			const unauthorizedTreasurerSigner_ = ((randomNumber32_ & 1) == 0) ? contracts_.ownerSigner : contracts_.signers[11];
+			const randomNumber_ = generateRandomUInt8();
+			const unauthorizedTreasurerSigner_ = ((randomNumber_ & 1) === 0) ? contracts_.ownerSigner : contracts_.signers[11];
 
 			await expect(contracts_.marketingWallet.connect(unauthorizedTreasurerSigner_).payReward(contracts_.signers[1].address, 0n))
 				.revertedWithCustomError(contracts_.marketingWallet, "UnauthorizedCaller")

@@ -10,7 +10,8 @@ const { describe, it } = require("mocha");
 const hre = require("hardhat");
 const { MAX_UINT256 } = require("../../src/BigIntMathHelpers.js");
 const { generateRandomUInt256, generateRandomUInt256FromSeedWrapper, waitForTransactionReceipt } = require("../../src/Helpers.js");
-const { LONG_TEST_MODE_CODE, loadFixtureDeployContractsForTesting, tryWaitForTransactionReceipt } = require("../../src/ContractTestingHelpers.js");
+const { LONG_TEST_MODE_CODE, tryWaitForTransactionReceipt } = require("../../src/ContractTestingHelpers.js");
+const { deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4 } = require("../src/GameV4UpgradeTestHelpers.js");
 
 // #endregion
 // #region
@@ -59,7 +60,7 @@ describe("PrizesWallet-Workflow", function () {
 		// #endregion
 		// #region
 
-		const contracts_ = await loadFixtureDeployContractsForTesting(-1_000_000_000n);
+		const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4();
 
 		const fakeGame_ = contracts_.signers[19];
 
@@ -88,7 +89,7 @@ describe("PrizesWallet-Workflow", function () {
 		}
 
 		// We will not use `contracts_.prizesWallet`.
-		const newPrizesWallet_ = await contracts_.prizesWalletFactory.deploy(fakeGame_.address);
+		const newPrizesWallet_ = await hre.ethers.deployContract("PrizesWalletV2", [fakeGame_.address], contracts_.deployerSigner);
 		await newPrizesWallet_.waitForDeployment();
 		const newPrizesWalletAddress_ = await newPrizesWallet_.getAddress();
 		await waitForTransactionReceipt(newPrizesWallet_.transferOwnership(contracts_.ownerSigner.address));
@@ -390,7 +391,6 @@ describe("PrizesWallet-Workflow", function () {
 					await expect(transactionResponsePromise_)
 						.revertedWithCustomError(newPrizesWallet_, "EthWithdrawalDenied")
 						.withArgs(
-							"Only the ETH prize winner is permitted to withdraw the prize before a timeout expires.",
 							prizeRoundNum_,
 							contracts_.signers[prizeWinnerIndex_].address,
 							contracts_.signers[strangerIndex_].address,
@@ -621,7 +621,6 @@ describe("PrizesWallet-Workflow", function () {
 								await expect(transactionResponsePromise_)
 									.revertedWithCustomError(newPrizesWallet_, "DonatedTokenClaimDenied")
 									.withArgs(
-										"Only the bidding round main prize beneficiary is permitted to claim this ERC-20 token donation before a timeout expires.",
 										donationRoundNum_,
 										contracts_.signers[mainPrizeBeneficiaryIndex_].address,
 										tokensAddress_[tokenIndex_],
@@ -799,7 +798,7 @@ describe("PrizesWallet-Workflow", function () {
 						// console.info("%s", "202506167");
 						await expect(transactionResponsePromise_)
 							.revertedWithCustomError(newPrizesWallet_, "InvalidDonatedNftIndex")
-							.withArgs("Invalid donated NFT index.", contracts_.signers[mainPrizeBeneficiaryIndex_].address, BigInt(donatedNftIndex_));
+							.withArgs(contracts_.signers[mainPrizeBeneficiaryIndex_].address, BigInt(donatedNftIndex_));
 						transactionShouldHaveSucceeded_ = false;
 					}
 				}
@@ -808,7 +807,7 @@ describe("PrizesWallet-Workflow", function () {
 						// console.info("%s", "202506168");
 						await expect(transactionResponsePromise_)
 							.revertedWithCustomError(newPrizesWallet_, "DonatedNftAlreadyClaimed")
-							.withArgs("Donated NFT already claimed.", contracts_.signers[mainPrizeBeneficiaryIndex_].address, BigInt(donatedNftIndex_));
+							.withArgs(contracts_.signers[mainPrizeBeneficiaryIndex_].address, BigInt(donatedNftIndex_));
 						transactionShouldHaveSucceeded_ = false;
 					}
 				}
@@ -830,7 +829,6 @@ describe("PrizesWallet-Workflow", function () {
 							await expect(transactionResponsePromise_)
 								.revertedWithCustomError(newPrizesWallet_, "DonatedNftClaimDenied")
 								.withArgs(
-									"Only the bidding round main prize beneficiary is permitted to claim this NFT before a timeout expires.",
 									contracts_.signers[mainPrizeBeneficiaryIndex_].address,
 									BigInt(donatedNftIndex_),
 									donationRoundTimeoutTimeToWithdrawPrizes_,

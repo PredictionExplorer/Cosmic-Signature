@@ -4,7 +4,7 @@ const { expect } = require("chai");
 const { describe, it } = require("mocha");
 const hre = require("hardhat");
 // const { anyValue } = require("@nomicfoundation/hardhat-chai-matchers/withArgs");
-const { generateRandomUInt32, sleepForMilliSeconds, waitForTransactionReceipt } = require("../../src/Helpers.js");
+const { generateRandomUInt8, generateRandomUInt16, sleepForMilliSeconds, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { loadFixtureDeployContractsForTesting, makeNextBlockTimeDeterministic } = require("../../src/ContractTestingHelpers.js");
 
 // Comment-202501193 relates and/or applies.
@@ -13,7 +13,7 @@ describe("BlockTimeStamps", function () {
 		const contracts_ = await loadFixtureDeployContractsForTesting(-1_000_000_000n);
 
 		const mineBlock_ = async () => {
-			switch (generateRandomUInt32() % 4) {
+			switch (generateRandomUInt8() & 3) {
 				case 0: {
 					await hre.ethers.provider.send("evm_mine");
 					break;
@@ -38,25 +38,25 @@ describe("BlockTimeStamps", function () {
 		let latestBlock_ = await hre.ethers.provider.getBlock("latest");
 		let latestBlockExpectedTimeStamp_ = latestBlock_.timestamp;
 		for ( let counter_ = 0; counter_ < 10; ++ counter_ ) {
-			const numSecondsToSleepFor_ = generateRandomUInt32() % 4;
+			const numSecondsToSleepFor_ = generateRandomUInt8() & 3;
 
 			// This reaches the beginning of a second `numSecondsToSleepFor_` times.
 			// Comment-202506264 applies.
 			await sleepForMilliSeconds(numSecondsToSleepFor_ * 1000 + 1);
 
-			switch (generateRandomUInt32() % 3) {
+			switch (generateRandomUInt16() % 3) {
 				case 0: {
 					latestBlockExpectedTimeStamp_ += Math.max(numSecondsToSleepFor_, 1);
 					break;
 				}
 				case 1: {
-					const nextBlockTimeIncrease_ = generateRandomUInt32() % 4;
+					const nextBlockTimeIncrease_ = generateRandomUInt8() & 3;
 					await hre.ethers.provider.send("evm_increaseTime", [nextBlockTimeIncrease_]);
 					latestBlockExpectedTimeStamp_ += Math.max(numSecondsToSleepFor_ + nextBlockTimeIncrease_, 1);
 					break;
 				}
 				default: {
-					const nextBlockTimeIncrease_ = generateRandomUInt32() % 3 + 1;
+					const nextBlockTimeIncrease_ = generateRandomUInt16() % 3 + 1;
 					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [latestBlock_.timestamp + nextBlockTimeIncrease_,]);
 					latestBlockExpectedTimeStamp_ += nextBlockTimeIncrease_;
 					break;

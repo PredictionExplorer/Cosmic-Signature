@@ -10,6 +10,7 @@ const hre = require("hardhat");
 const { SECONDS_PER_HOUR, SECONDS_PER_DAY } = require("../../../../src/CosmicSignatureConstants.js");
 const { MAX_UINT256 } = require("../../../../src/BigIntMathHelpers.js");
 const { ENABLE_SMTCHECKER } = require("../../../../src/Helpers.js");
+const { restorePrizesWalletAssertsAfterFirstRound } = require("../../GameV4UpgradeTestHelpers.js");
 const {
 	pickBiddableRandomWalkNft,
 	pickStakeableRandomWalkNft,
@@ -136,10 +137,18 @@ async function executeClaim(ctx_, claimer_, ts_) {
 
 	verifyClaimReceipt(ctx_, { claimerAddress: claimer_.address, receipt: receipt_, breakdown: breakdown_, rwNftStakerOwnersBefore: rwNftStakerOwners_ });
 	await ledger.verifyDirtyEth();
+	await restoreWalletAssertsAfterClaim(ctx_);
 	if (engine.profile.verbosity >= 2) {
 		console.info(`      claimed round ${breakdown_.roundNum} by ${ledger.labelOf(claimer_.address)}; new round ${model.roundNum}`);
 	}
 	return "ok";
+}
+
+async function restoreWalletAssertsAfterClaim(ctx_) {
+	if (await restorePrizesWalletAssertsAfterFirstRound(ctx_.contracts)) {
+		await ctx_.engine.resyncTime();
+		await ctx_.ledger.resyncEth(ctx_.contracts.ownerSigner.address);
+	}
 }
 
 /**
@@ -331,6 +340,7 @@ async function runClaimRace(ctx_) {
 	const breakdown_ = model.applyClaim(claimer_.address, ts_, gameEthBalanceBefore_, numStakedCs_, numStakedRwNfts_);
 	verifyClaimReceipt(ctx_, { claimerAddress: claimer_.address, receipt: results_[0].receipt, breakdown: breakdown_, rwNftStakerOwnersBefore: rwNftStakerOwners_ });
 	await ledger.verifyDirtyEth();
+	await restoreWalletAssertsAfterClaim(ctx_);
 	engine._statsFor("claimRace").attempted += 1;
 	engine._statsFor("claimRace").succeeded += 1;
 	return true;

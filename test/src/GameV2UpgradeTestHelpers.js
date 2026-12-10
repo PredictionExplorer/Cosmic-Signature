@@ -30,10 +30,12 @@ async function completeRoundZero(contracts_, bidderIndex_ = 1) {
 	return { bidder_, receipt_, mainPrizeTime_ };
 }
 
-// `contracts_` must be a mutable, test-local copy, not the frozen fixture object.
+/**
+[Comment-202612193]
+According to Comment-202612195, `contracts_` must be a mutable, test-local shallow copy, not the frozen fixture object.
+[/Comment-202612193]
+*/
 async function upgradeGameToV2(contracts_, upgradeOptions_ = {}) {
-	const prevImplementationAddress_ =
-		await hre.upgrades.erc1967.getImplementationAddress(contracts_.cosmicSignatureGameProxyAddress);
 	const { cosmicSignatureGameV2Factory_, cosmicSignatureGameV2Proxy_ } =
 		await withCodebaseSnapshotArtifacts(
 			COSMIC_SIGNATURE_GAME_V2_SNAPSHOT_INDEX,
@@ -54,7 +56,7 @@ async function upgradeGameToV2(contracts_, upgradeOptions_ = {}) {
 		);
 	const cosmicSignatureGameV2ImplementationAddress_ =
 		await hre.upgrades.erc1967.getImplementationAddress(contracts_.cosmicSignatureGameProxyAddress);
-	expect(cosmicSignatureGameV2ImplementationAddress_).not.equal(prevImplementationAddress_);
+	expect(cosmicSignatureGameV2ImplementationAddress_).not.equal(contracts_.cosmicSignatureGameImplementationAddress);
 	contracts_.cosmicSignatureGameV2Factory = cosmicSignatureGameV2Factory_;
 	contracts_.cosmicSignatureGameV2Proxy = cosmicSignatureGameV2Proxy_;
 	contracts_.cosmicSignatureGameV2ImplementationAddress = cosmicSignatureGameV2ImplementationAddress_;

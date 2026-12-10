@@ -217,7 +217,7 @@ library CosmicSignatureConstants {
 	// #endregion
 	// #region Cosmic Signature Game
 
-	uint256 internal constant COSMIC_SIGNATURE_GAME_VERSION_NUMBER = 3;
+	uint256 internal constant COSMIC_SIGNATURE_GAME_VERSION_NUMBER = 4;
 
 	// #endregion
 	// #region Cosmic Signature Token
@@ -245,7 +245,7 @@ library CosmicSignatureConstants {
 	// #endregion
 	// #region Prizes Wallet
 
-	/// @notice Default `PrizesWallet.timeoutDurationToWithdrawPrizes`.
+	/// @notice Default `PrizesWalletV2.timeoutDurationToWithdrawPrizes`.
 	/// Comment-202506139 applies.
 	/// See also: `DEFAULT_TIMEOUT_DURATION_TO_CLAIM_MAIN_PRIZE_V2`.
 	uint256 internal constant DEFAULT_TIMEOUT_DURATION_TO_WITHDRAW_PRIZES = 5 weeks;

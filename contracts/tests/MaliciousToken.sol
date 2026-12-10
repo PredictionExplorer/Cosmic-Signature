@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
 pragma solidity =0.8.34;
 
-import { PrizesWallet } from "../production/PrizesWallet.sol";
-import { CosmicSignatureGameV3 } from "../production/CosmicSignatureGameV3.sol";
+import { PrizesWalletV2 } from "../production/PrizesWalletV2.sol";
+import { CosmicSignatureGameV4 } from "../production/CosmicSignatureGameV4.sol";
 import { MaliciousActorBase } from "./MaliciousActorBase.sol";
 
 /// @notice This contract can be used where an ERC-20 or ERC-721 contract is needed.
 contract MaliciousToken is MaliciousActorBase {
 	// mapping(address => uint256 balanceAmount) public balanceAmounts;
 
-	constructor(PrizesWallet prizesWallet_, CosmicSignatureGameV3 game_) MaliciousActorBase(prizesWallet_, game_) {
+	constructor(PrizesWalletV2 prizesWallet_, CosmicSignatureGameV4 game_) MaliciousActorBase(prizesWallet_, game_) {
 		// Doing nothing.
 	}
 

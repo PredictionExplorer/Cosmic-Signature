@@ -4,18 +4,18 @@ pragma solidity =0.8.34;
 import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import { IERC721 } from "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import { CosmicSignatureHelpers } from "../production/libraries/CosmicSignatureHelpers.sol";
-import { IPrizesWallet, PrizesWallet } from "../production/PrizesWallet.sol";
-import { CosmicSignatureGameV3 } from "../production/CosmicSignatureGameV3.sol";
+import { IPrizesWallet, PrizesWalletV2 } from "../production/PrizesWalletV2.sol";
+import { CosmicSignatureGameV4 } from "../production/CosmicSignatureGameV4.sol";
 import { IBiddingV1 } from "./interfaces/IBiddingV1.sol";
 
 abstract contract MaliciousActorBase {
-	PrizesWallet public immutable prizesWallet;
-	CosmicSignatureGameV3 public immutable game;
+	PrizesWalletV2 public immutable prizesWallet;
+	CosmicSignatureGameV4 public immutable game;
 	uint256 public contractVersionNumber = 1;
 	uint256 public modeCode = 0;
 	uint256 public transient reentryDepth;
 
-	constructor(PrizesWallet prizesWallet_, CosmicSignatureGameV3 game_) {
+	constructor(PrizesWalletV2 prizesWallet_, CosmicSignatureGameV4 game_) {
 		prizesWallet = prizesWallet_;
 		game = game_;
 	}

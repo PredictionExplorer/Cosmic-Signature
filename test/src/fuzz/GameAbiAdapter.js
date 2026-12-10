@@ -1,23 +1,10 @@
 "use strict";
 
-// todo-1 The V3 changes document cited below now contains only a TODO.
-// todo-1 The ABI comparison is on the `20261125-CosmicSignatureGameV3-snapshot` branch.
-// todo-1 Fix the wording when it becomes possible.
-/**
-Routes game calls to the V1 or V2+ ABI. Actions call these helpers and never construct
-version-specific call data themselves, so every action works in every campaign phase.
-
-V2 differences handled here (see `docs/v3-vs-v2-changes.md` for the V3 deltas, which change
-no call shapes):
-- all 6 bid methods gain a `bidCstRewardAmountMinLimit_` parameter (donate variants insert it 3rd);
-- `receive()` exists in every version (plain ETH transfer);
-- `getBidCstRewardAmount*` exist only in V2+.
-V3 keeps the V2 call shapes and only adds views (`getRoundLateBidDuration`) and setters.
-*/
+/** Routes bidding calls to the V1 signature or the V2+ signature with a minimum CST reward. */
 class GameAbiAdapter {
 	/**
 	@param {import("ethers").Contract} gameContract_ Proxy bound to the right ABI for `version_`.
-	@param {1 | 2 | 3} version_
+	@param {1 | 2 | 3 | 4} version_
 	*/
 	constructor(gameContract_, version_) {
 		this.contract = gameContract_;

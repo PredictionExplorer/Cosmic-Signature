@@ -23,7 +23,7 @@ const { ShadowState } = require("./ShadowState.js");
 const { GameAbiAdapter } = require("./GameAbiAdapter.js");
 const { FuzzEngine } = require("./FuzzEngine.js");
 const { runInvariants, hasMinimalCoverageFloors, assertCoverageFloors, printCoverageReport, mergeStatsInto } = require("./Invariants.js");
-const { performGameUpgradeToV2, performGameUpgradeToV3, upgradeAuthProbe } = require("./UpgradePhase.js");
+const { performGameUpgradeToV2, performGameUpgradeToV3, performGameUpgradeToV4, upgradeAuthProbe } = require("./UpgradePhase.js");
 const {
 	biddingActions,
 	forceCompleteRound,
@@ -58,10 +58,10 @@ function buildProfile(longTestModeCode_, envOverrides_) {
 	if (longTestModeCode_ < 2) {
 		base_ = {
 			numActors: 6,
-			// Equal V1/V2/V3 rounds => roughly a third of the fuzzing time on each code version.
 			v1Rounds: 2,
 			v2Rounds: 2,
 			v3Rounds: 2,
+			v4Rounds: 2,
 			actionsPerSegment: 22,
 			invariantEveryActions: 18,
 			negativeProbePercent: 14,
@@ -81,6 +81,7 @@ function buildProfile(longTestModeCode_, envOverrides_) {
 			v1Rounds: 3,
 			v2Rounds: 3,
 			v3Rounds: 3,
+			v4Rounds: 3,
 			actionsPerSegment: 32,
 			invariantEveryActions: 28,
 			negativeProbePercent: 13,
@@ -97,10 +98,10 @@ function buildProfile(longTestModeCode_, envOverrides_) {
 	} else {
 		base_ = {
 			numActors: 9,
-			// Equal V1/V2/V3 rounds per campaign => roughly a third of the time on each code version.
 			v1Rounds: 7,
 			v2Rounds: 7,
 			v3Rounds: 7,
+			v4Rounds: 7,
 			actionsPerSegment: 45,
 			invariantEveryActions: 40,
 			negativeProbePercent: 12,
@@ -131,6 +132,7 @@ function readEnvOverrides() {
 	num_("FUZZ_V1_ROUNDS", "v1Rounds");
 	num_("FUZZ_V2_ROUNDS", "v2Rounds");
 	num_("FUZZ_V3_ROUNDS", "v3Rounds");
+	num_("FUZZ_V4_ROUNDS", "v4Rounds");
 	num_("FUZZ_ACTORS", "numActors");
 	num_("FUZZ_MAX_SECONDS", "maxSeconds");
 	return overrides_;
@@ -293,7 +295,6 @@ class FuzzCampaign {
 		register_(c_.cosmicSignatureTokenAddress, "CosmicSignatureToken", c_.cosmicSignatureToken);
 		register_(c_.cosmicSignatureNftAddress, "CosmicSignatureNft", c_.cosmicSignatureNft);
 		register_(c_.randomWalkNftAddress, "RandomWalkNFT", c_.randomWalkNft);
-		register_(c_.prizesWalletAddress, "PrizesWallet", c_.prizesWallet);
 		register_(c_.stakingWalletCosmicSignatureNftAddress, "StakingWalletCosmicSignatureNft", c_.stakingWalletCosmicSignatureNft);
 		register_(c_.stakingWalletRandomWalkNftAddress, "StakingWalletRandomWalkNft", c_.stakingWalletRandomWalkNft);
 		register_(c_.fuzzTestMockErc20Address, "FuzzTestMockErc20", c_.fuzzTestMockErc20);
@@ -315,12 +316,13 @@ class FuzzCampaign {
 			{
 				game: c_.cosmicSignatureGameProxyAddress.toLowerCase(),
 				token: c_.cosmicSignatureTokenAddress.toLowerCase(),
-				prizesWallet: c_.prizesWalletAddress.toLowerCase(),
 				mockErc20: c_.fuzzTestMockErc20Address.toLowerCase(),
 				mockErc721: c_.fuzzTestMockErc721Address.toLowerCase(),
 			},
 			contractsByAddress_
 		);
+
+		this.ledger.registerPrizesWallet(c_.prizesWallet);
 
 		// Revert-decoding interfaces.
 		this.engine.revertInterfaces = [
@@ -750,12 +752,12 @@ class FuzzCampaign {
 			`ENABLE_SMTCHECKER=${ENABLE_SMTCHECKER}`;
 
 		console.info("\n" + "=".repeat(80));
-		console.info(`  COSMIC SIGNATURE - UNIFIED FUZZ ${label_} (V1 -> upgrade -> V2 -> upgrade -> V3)`);
+		console.info(`  COSMIC SIGNATURE - UNIFIED FUZZ ${label_} (V1 -> V2 -> V3 -> V4)`);
 		console.info("=".repeat(80));
 		console.info(`  seed: ${uint256ToPaddedHexString(this.seed)}`);
 		console.info(
 			`  profile: actors=${this.profile.numActors} v1Rounds=${this.profile.v1Rounds} ` +
-			`v2Rounds=${this.profile.v2Rounds} v3Rounds=${this.profile.v3Rounds} chaos=${this.profile.chaos} ` +
+			`v2Rounds=${this.profile.v2Rounds} v3Rounds=${this.profile.v3Rounds} v4Rounds=${this.profile.v4Rounds} chaos=${this.profile.chaos} ` +
 			`earlyBidMode=${this.profile.earlyBidMode === true} ` +
 			`upgradeAfterRoundZero=${this.profile.upgradeAfterRoundZero === true} ` +
 			`v2RoundsBeforeV3Upgrade=${this.profile.v2RoundsBeforeV3Upgrade}`
@@ -787,12 +789,20 @@ class FuzzCampaign {
 
 		console.info("\n  >>> Performing V2 -> V3 upgrade <<<\n");
 		await performGameUpgradeToV3(this.context);
-		await this._activateRound();
+		if (this.profile.v3Rounds > 0) {
+			await this._activateRound();
+		}
 		await runInvariants(this.context);
 		console.info("  >>> Upgrade complete; continuing on V3 <<<\n");
 
 		// Phase 3: V3.
 		await this._runPhase("V3", this.profile.v3Rounds);
+
+		console.info("\n  >>> Upgrading to V4 and replacing the prizes wallet <<<\n");
+		await performGameUpgradeToV4(this.context);
+		await this._activateRound();
+		await runInvariants(this.context);
+		await this._runPhase("V4", this.profile.v4Rounds);
 
 		// Final invariants. Coverage floors are asserted by the driver on the aggregate across
 		// campaigns (breadth floors are probabilistic for a single bounded campaign).
@@ -806,7 +816,7 @@ class FuzzCampaign {
 		console.info("  CAMPAIGN COMPLETE\n");
 
 		expect(this.engine.actionSeq).to.be.greaterThan(0);
-		expect(this.model.version, "campaign must end on V3").to.equal(3);
+		expect(this.model.version, "campaign must end on V4").to.equal(4);
 		expect(this.model.roundNum, "at least one round must have completed").to.be.greaterThan(0n);
 	}
 

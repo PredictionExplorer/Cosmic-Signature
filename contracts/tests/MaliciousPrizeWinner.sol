@@ -2,15 +2,15 @@
 pragma solidity =0.8.34;
 
 import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
-import { IPrizesWallet, PrizesWallet } from "../production/PrizesWallet.sol";
-import { CosmicSignatureGameV3 } from "../production/CosmicSignatureGameV3.sol";
+import { IPrizesWallet, PrizesWalletV2 } from "../production/PrizesWalletV2.sol";
+import { CosmicSignatureGameV4 } from "../production/CosmicSignatureGameV4.sol";
 import { MaliciousActorBase } from "./MaliciousActorBase.sol";
 
 /// @dev Issue. It looks like we really need this contract only to reenter another contract on ETH receive.
 /// For other operations we could use a regular signer.
 /// So it would be OK to eliminate some of this code.
 contract MaliciousPrizeWinner is MaliciousActorBase {
-	constructor(PrizesWallet prizesWallet_, CosmicSignatureGameV3 game_) MaliciousActorBase(prizesWallet_, game_) {
+	constructor(PrizesWalletV2 prizesWallet_, CosmicSignatureGameV4 game_) MaliciousActorBase(prizesWallet_, game_) {
 		// Doing nothing.
 	}
 

@@ -5,7 +5,7 @@ const { describe, it } = require("mocha");
 const hre = require("hardhat");
 // const { chai } = require("@nomicfoundation/hardhat-chai-matchers");
 const { asUint256 } = require("../../src/BigIntMathHelpers.js");
-const { generateRandomUInt32, generateRandomUInt256, generateRandomUInt256FromSeed, waitForTransactionReceipt } = require("../../src/Helpers.js");
+const { generateRandomUInt8, generateRandomUInt32, generateRandomUInt256, generateRandomUInt256FromSeed, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { loadFixtureDeployContractsForTesting } = require("../../src/ContractTestingHelpers.js");
 
 describe("CosmicSignatureNft", function () {
@@ -61,7 +61,7 @@ describe("CosmicSignatureNft", function () {
 		await waitForTransactionReceipt(newCosmicSignatureNft_.transferOwnership(contracts_.ownerSigner.address));
 
 		const pickUnauthorizedCaller_ = () => {
-			return ((generateRandomUInt32() & 1) == 0) ? contracts_.ownerSigner : contracts_.signers[1];
+			return ((generateRandomUInt8() & 1) === 0) ? contracts_.ownerSigner : contracts_.signers[1];
 		};
 
 		{

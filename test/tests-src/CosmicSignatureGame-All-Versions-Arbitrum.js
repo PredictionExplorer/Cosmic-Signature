@@ -8,8 +8,10 @@ const { generateRandomUInt256, waitForTransactionReceipt } = require("../../src/
 const { LONG_TEST_MODE_CODE, loadFixtureDeployContractsForTesting, assertEvent } = require("../../src/ContractTestingHelpers.js");
 const { upgradeGameToV2 } = require("../src/GameV2UpgradeTestHelpers.js");
 const { upgradeGameToV3 } = require("../src/GameV3UpgradeTestHelpers.js");
+const { upgradeGameToV4, restorePrizesWalletAssertsAfterFirstRound } = require("../src/GameV4UpgradeTestHelpers.js");
+const { LATEST_PLAYABLE_GAME_VERSION_NUMBER, getNumGameRounds } = require("../src/GameRoundTestHelpers.js");
 
-describe("Arbitrum", function () {
+describe("CosmicSignatureGame-All-Versions-Arbitrum", function () {
 	it("Calls to Arbitrum precompile contracts errors", async function () {
 		// // This tests Comment-202507116.
 		// {
@@ -31,12 +33,17 @@ describe("Arbitrum", function () {
 		const fakeArbSys_ = await hre.ethers.getContractAt("FakeArbSys", "0x0000000000000000000000000000000000000064", contracts_.signers[1]);
 		const fakeArbGasInfo_ = await hre.ethers.getContractAt("FakeArbGasInfo", "0x000000000000000000000000000000000000006C", contracts_.signers[1]);
 
-		for (let contractVersionNumber_ = 1; contractVersionNumber_ <= 3; ++ contractVersionNumber_) {
+		for (let contractVersionNumber_ = 1; contractVersionNumber_ <= LATEST_PLAYABLE_GAME_VERSION_NUMBER; ++ contractVersionNumber_) {
 			if (contractVersionNumber_ === 2) {
 				await upgradeGameToV2(contracts_);
 			}
 			else if (contractVersionNumber_ === 3) {
 				await upgradeGameToV3(contracts_);
+			}
+			else if (contractVersionNumber_ === 4) {
+				await upgradeGameToV4(contracts_);
+			} else {
+				expect(contractVersionNumber_).equal(1);
 			}
 			const cosmicSignatureGameProxy_ = (contractVersionNumber_ === 1)
 				? contracts_.cosmicSignatureGameProxy
@@ -51,7 +58,8 @@ describe("Arbitrum", function () {
 			const arbitrumCallFailedTopicHashes_ = new Set([blockNumberFailure_, blockHashFailure_, gasBacklogFailure_, pricingUnitsFailure_]
 				.map(([eventName_]) => cosmicSignatureGameProxy_.interface.getEvent(eventName_).topicHash));
 
-			for ( let counter_ = (LONG_TEST_MODE_CODE >= 3) ? 50 : 4; counter_ > 0; -- counter_ ) {
+			const numRounds_ = getNumGameRounds(contractVersionNumber_, undefined, (LONG_TEST_MODE_CODE >= 3) ? 50 : 4);
+			for (let counter_ = 0; counter_ < numRounds_; ++ counter_) {
 				let fakeArbBaseModeCode_ = generateRandomUInt256();
 
 				// [Comment-202507116]
@@ -68,7 +76,7 @@ describe("Arbitrum", function () {
 				// [/Comment-202606179]
 				await waitForTransactionReceipt(cosmicSignatureGameProxy_.connect(contracts_.ownerSigner).setRoundActivationTime(123n));
 
-				await waitForTransactionReceipt(contracts_.signers[2].sendTransaction({to: contracts_.cosmicSignatureGameProxyAddress, value: 10n ** 18n,}));
+				await waitForTransactionReceipt(contracts_.signers[2].sendTransaction({to: contracts_.cosmicSignatureGameProxyAddress, value: await cosmicSignatureGameProxy_.getNextEthBidPriceAdvanced(1n),}));
 				const durationUntilMainPrize_ = await cosmicSignatureGameProxy_.getDurationUntilMainPrize();
 				await hre.ethers.provider.send("evm_increaseTime", [Number(durationUntilMainPrize_),]);
 				// await hre.ethers.provider.send("evm_mine");
@@ -121,6 +129,7 @@ describe("Arbitrum", function () {
 				// 	console.info("%s", "202507125");
 				// }
 				expect(arbitrumCallFailedLogs_.length).equal(eventIndex_);
+				await restorePrizesWalletAssertsAfterFirstRound(contracts_);
 			}
 		}
 	});
