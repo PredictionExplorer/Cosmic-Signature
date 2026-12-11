@@ -52,13 +52,10 @@ function findGameStorageGap(layout_) {
 	return gapItem_;
 }
 
-function getTypeMembers(layout_, typeId_) {
-	return layout_.types[typeId_].members;
-}
-
-/** For a type ID like `t_mapping(t_uint256,t_struct(BidInfo)123_storage)`, returns `t_struct(BidInfo)123_storage`. */
-function getMappingValueStructTypeId(mappingTypeId_) {
-	return mappingTypeId_.match(/t_struct\([^)]*\)\d+_storage/)[0];
+function getUint256MappingValueStructMembers(layout_, mappingTypeId_) {
+	const match_ = /^t_mapping\(t_uint256,(t_struct\([^)]*\)\d+_storage)\)$/.exec(mappingTypeId_);
+	expect(match_, `expected a uint256-to-struct mapping, got ${mappingTypeId_}`).not.equal(null);
+	return layout_.types[match_[1]].members;
 }
 
 describe("CosmicSignatureGameV3-DeployedV2StorageLayout", function () {
@@ -89,7 +86,7 @@ describe("CosmicSignatureGameV3-DeployedV2StorageLayout", function () {
 		expect(Object.keys(v3Layout_.namespaces ?? {}).sort()).deep.equal(Object.keys(deployedV2Layout_.namespaces ?? {}).sort());
 	});
 
-	it("reads the deployed V2 bidder addresses through the V3 round stats", async function () {
+	it("preserves the storage locations of deployed V2 bidder addresses in V3 round stats", async function () {
 		const deployedV2Layout_ = loadDeployedV2Layout();
 		const v3Layout_ = await getV3Layout();
 		const deployedItem_ = findStorageItemAtSlot(deployedV2Layout_, RENAMED_VARIABLE_SLOT);
@@ -97,8 +94,8 @@ describe("CosmicSignatureGameV3-DeployedV2StorageLayout", function () {
 
 		// Both are mappings from a round number to a struct. A struct value is stored starting at a hashed slot,
 		// so the members at the same struct-relative slot and offset overlap.
-		const deployedMembers_ = getTypeMembers(deployedV2Layout_, getMappingValueStructTypeId(deployedItem_.type));
-		const v3Members_ = getTypeMembers(v3Layout_, getMappingValueStructTypeId(v3Item_.type));
+		const deployedMembers_ = getUint256MappingValueStructMembers(deployedV2Layout_, deployedItem_.type);
+		const v3Members_ = getUint256MappingValueStructMembers(v3Layout_, v3Item_.type);
 		expect(deployedMembers_.map((member_) => member_.label)).deep.equal(["numItems", "items",]);
 		expect(v3Members_[0]).include({ label: "numBids", type: "t_uint256", offset: 0, slot: "0", });
 		expect(deployedMembers_[0]).include({ type: "t_uint256", offset: 0, slot: "0", });
@@ -108,7 +105,7 @@ describe("CosmicSignatureGameV3-DeployedV2StorageLayout", function () {
 		// The deployed `items[bidIndex]` address is stored at the beginning of a hashed slot,
 		// and so is the V3 `bidsInfo[bidIndex].bidderAddress`.
 		// `raffleCumulativeWeight` is in the next slot, which was never written, so it reads as zero for V2 bids.
-		const bidInfoMembers_ = getTypeMembers(v3Layout_, getMappingValueStructTypeId(v3Members_[1].type));
+		const bidInfoMembers_ = getUint256MappingValueStructMembers(v3Layout_, v3Members_[1].type);
 		expect(bidInfoMembers_[0]).include({ label: "bidderAddress", type: "t_address", offset: 0, slot: "0", });
 		expect(bidInfoMembers_[1]).include({ label: "raffleCumulativeWeight", type: "t_uint256", offset: 0, slot: "1", });
 
