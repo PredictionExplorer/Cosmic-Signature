@@ -1,169 +1,261 @@
 "use strict";
 
+const { randomInt } = require("node:crypto");
 const { expect } = require("chai");
 const { describe, it } = require("mocha");
 const hre = require("hardhat");
-const { COSMIC_SIGNATURE_GAME_V3_SNAPSHOT_INDEX, withCodebaseSnapshotArtifacts } = require("../../src/CodebaseSnapshotTestHelpers.js");
-const { TIMESTAMP_9000_01_01, SECONDS_PER_HOUR, SECONDS_PER_DAY } = require("../../src/CosmicSignatureConstants.js");
+const {
+	COSMIC_SIGNATURE_GAME_V2_SNAPSHOT_INDEX,
+	COSMIC_SIGNATURE_GAME_V3_SNAPSHOT_INDEX,
+	CURRENT_CODEBASE_SNAPSHOT_INDEX,
+	withCodebaseSnapshotArtifacts,
+} = require("../../src/CodebaseSnapshotTestHelpers.js");
+const {
+	MICROSECONDS_PER_SECOND,
+	DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER,
+	INITIAL_CST_BID_PRICE_DECLINE_MULTIPLIER,
+	ROUND_LATE_BID_PRICE_PREMIUM_AMOUNT_RESOLUTION_EXPONENT,
+	DEFAULT_BID_CST_REWARD_AMOUNT_RADICAND_MULTIPLIER,
+} = require("../../src/CosmicSignatureConstants.js");
 const { waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { loadFixtureDeployContractsForTesting } = require("../../src/ContractTestingHelpers.js");
-const { completeRoundZero, upgradeGameToV2 } = require("../src/GameV2UpgradeTestHelpers.js");
+const { completeRoundZero, upgradeGameToV2, activateCurrentRound, assertDefaultGameV2Initialization, expectUnknownSelector, getLatestBlockTimestamp } = require("../src/GameV2UpgradeTestHelpers.js");
 const { upgradeGameToV3, assertDefaultGameV3Initialization } = require("../src/GameV3UpgradeTestHelpers.js");
 const { upgradeGameToV4 } = require("../src/GameV4UpgradeTestHelpers.js");
+const { finishGameRound } = require("../src/GameRoundTestHelpers.js");
+const { getPriceAndBidWithEthAt, getPriceAndBidWithCstAt } = require("../src/BidCstRewardTestHelpers.js");
 
-async function snapshotCarriedState(game_) {
-	return {
-		owner: await game_.owner(),
-		roundNum: await game_.roundNum(),
-		delayDurationBeforeRoundActivation: await game_.delayDurationBeforeRoundActivation(),
-		roundActivationTime: await game_.roundActivationTime(),
-		ethDutchAuctionDurationDivisor: await game_.ethDutchAuctionDurationDivisor(),
-		ethDutchAuctionBeginningBidPrice: await game_.ethDutchAuctionBeginningBidPrice(),
-		ethDutchAuctionEndingBidPriceDivisor: await game_.ethDutchAuctionEndingBidPriceDivisor(),
-		nextEthBidPrice: await game_.nextEthBidPrice(),
-		ethBidPriceIncreaseDivisor: await game_.ethBidPriceIncreaseDivisor(),
-		ethBidRefundAmountInGasToSwallowMaxLimit: await game_.ethBidRefundAmountInGasToSwallowMaxLimit(),
-		cstDutchAuctionBeginningTimeStamp: await game_.cstDutchAuctionBeginningTimeStamp(),
+const gameAddressSettingNames = [
+	"token", "randomWalkNft", "nft", "prizesWallet", "stakingWalletRandomWalkNft",
+	"stakingWalletCosmicSignatureNft", "marketingWallet", "charityAddress",
+];
 
-		// The 2 repurposed V2 slots and the 1 appended V2 slot must survive the V3 upgrade too.
-		// V3 stops using `cstDutchAuctionDuration` and `cstDutchAuctionDurationChangeDivisor`,
-		// but does not re-initialize them, so their getters keep returning the stale V2 values.
-		// (`bidCstRewardAmountMultiplier` is NOT here: the V3 `reinitialize` re-initializes it,
-		// which `assertDefaultGameV3Initialization` verifies.)
-		cstDutchAuctionDuration: await game_.cstDutchAuctionDuration(),
-		cstDutchAuctionDurationChangeDivisor: await game_.cstDutchAuctionDurationChangeDivisor(),
-
-		cstDutchAuctionBeginningBidPrice: await game_.cstDutchAuctionBeginningBidPrice(),
-		nextRoundFirstCstDutchAuctionBeginningBidPrice: await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice(),
-		bidMessageLengthMaxLimit: await game_.bidMessageLengthMaxLimit(),
-		cstPrizeAmount: await game_.cstPrizeAmount(),
-		numRaffleEthPrizesForBidders: await game_.numRaffleEthPrizesForBidders(),
-		numRaffleCosmicSignatureNftsForBidders: await game_.numRaffleCosmicSignatureNftsForBidders(),
-		numRaffleCosmicSignatureNftsForRandomWalkNftStakers: await game_.numRaffleCosmicSignatureNftsForRandomWalkNftStakers(),
-		initialDurationUntilMainPrizeDivisor: await game_.initialDurationUntilMainPrizeDivisor(),
-		mainPrizeTime: await game_.mainPrizeTime(),
-		mainPrizeTimeIncrementInMicroSeconds: await game_.mainPrizeTimeIncrementInMicroSeconds(),
-		mainPrizeTimeIncrementIncreaseDivisor: await game_.mainPrizeTimeIncrementIncreaseDivisor(),
-		timeoutDurationToClaimMainPrize: await game_.timeoutDurationToClaimMainPrize(),
-		token: await game_.token(),
-		randomWalkNft: await game_.randomWalkNft(),
-		nft: await game_.nft(),
-		prizesWallet: await game_.prizesWallet(),
-		stakingWalletRandomWalkNft: await game_.stakingWalletRandomWalkNft(),
-		stakingWalletCosmicSignatureNft: await game_.stakingWalletCosmicSignatureNft(),
-		marketingWallet: await game_.marketingWallet(),
-		marketingWalletCstContributionAmount: await game_.marketingWalletCstContributionAmount(),
-		charityAddress: await game_.charityAddress(),
-		lastBidderAddress: await game_.lastBidderAddress(),
-		lastCstBidderAddress: await game_.lastCstBidderAddress(),
-		enduranceChampionAddress: await game_.enduranceChampionAddress(),
-		chronoWarriorAddress: await game_.chronoWarriorAddress(),
-	};
+async function readGameAddressSettings(game_) {
+	const addresses_ = {};
+	for (const name_ of gameAddressSettingNames) {
+		addresses_[name_] = await game_[name_]();
+	}
+	return addresses_;
 }
 
-async function assertCarriedStateUnchanged(game_, snapshot_) {
-	for (const [name_, value_] of Object.entries(snapshot_)) {
-		expect(await game_[name_](), `${name_} should survive the upgrade unchanged`).equal(value_);
+async function randomizeGameSettings(game_, signers_, version_) {
+	const randomBigInt_ = (min_, maxExclusive_) => BigInt(randomInt(min_, maxExclusive_));
+	const randomCstAmount_ = () => randomBigInt_(2, 4001) * 10n ** 18n;
+	const settings_ = {
+		// Leave about an hour for the remaining setters and the upgrade.
+		roundActivationTime: (await getLatestBlockTimestamp()) + randomBigInt_(1800, 5401),
+
+		delayDurationBeforeRoundActivation: randomBigInt_(600, 3601),
+		ethDutchAuctionDurationDivisor: randomBigInt_(10_000, 60_001),
+		ethDutchAuctionEndingBidPriceDivisor: randomBigInt_(3, 401),
+		ethBidPriceIncreaseDivisor: randomBigInt_(10, 201),
+		ethBidRefundAmountInGasToSwallowMaxLimit: randomBigInt_(1000, 10_001),
+		cstDutchAuctionBeginningBidPriceMinLimit: randomCstAmount_(),
+		bidMessageLengthMaxLimit: randomBigInt_(64, 513),
+		cstPrizeAmount: randomCstAmount_(),
+
+		// The five shares total less than 100% and each differs from its V3 initialization value.
+		chronoWarriorEthPrizeAmountPercentage: randomBigInt_(1, 15),
+		raffleTotalEthPrizeAmountForBiddersPercentage: randomBigInt_(6, 20),
+		cosmicSignatureNftStakingTotalEthRewardAmountPercentage: randomBigInt_(6, 20),
+		mainEthPrizeAmountPercentage: randomBigInt_(1, 20),
+		charityEthDonationAmountPercentage: randomBigInt_(6, 20),
+
+		numRaffleEthPrizesForBidders: randomBigInt_(1, 17),
+		numRaffleCosmicSignatureNftsForBidders: randomBigInt_(1, 17),
+		numRaffleCosmicSignatureNftsForRandomWalkNftStakers: randomBigInt_(1, 17),
+		initialDurationUntilMainPrizeDivisor: randomBigInt_(20_000, 80_001),
+		mainPrizeTimeIncrementInMicroSeconds: randomBigInt_(1800, 7201) * MICROSECONDS_PER_SECOND,
+		mainPrizeTimeIncrementIncreaseDivisor: randomBigInt_(10, 201),
+		timeoutDurationToClaimMainPrize: randomBigInt_(3600, 86_401),
+		marketingWalletCstContributionAmount: randomCstAmount_(),
+	};
+
+	if (version_ === 1) {
+		settings_.cstDutchAuctionDurationDivisor = randomBigInt_(50_000, 100_001);
+		settings_.bidCstRewardAmount = randomCstAmount_();
+	} else if (version_ === 2) {
+		settings_.cstDutchAuctionDuration = randomBigInt_(21_600, 64_801);
+		settings_.cstDutchAuctionDurationChangeDivisor = randomBigInt_(100, 501);
+		settings_.bidCstRewardAmountMultiplier = DEFAULT_BID_CST_REWARD_AMOUNT_RADICAND_MULTIPLIER * randomBigInt_(101, 201) / 100n;
+	} else {
+		settings_.bidCstRewardAmountMultiplier = DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER * randomBigInt_(101, 201) / 100n;
+		settings_.cstBidPriceDeclineMultiplier = INITIAL_CST_BID_PRICE_DECLINE_MULTIPLIER * randomBigInt_(101, 201) / 100n;
+		settings_.cstBidPriceDeclineMultiplierChangeDivisor = randomBigInt_(10, 201);
+		settings_.roundLateBidDurationDivisor = randomBigInt_(2_000_000, 4_000_001);
+		settings_.roundLateBidPricePremiumAmountBaseMultiplier = (settings_.roundLateBidDurationDivisor << ROUND_LATE_BID_PRICE_PREMIUM_AMOUNT_RESOLUTION_EXPONENT) * randomBigInt_(110, 131) / 100n;
+		settings_.roundLateBidPricePremiumAmountExponent = randomBigInt_(2, 8);
+		settings_.mainPrizeNumCosmicSignatureNfts = randomBigInt_(1, 17);
+	}
+
+	for (const name_ of gameAddressSettingNames) {
+		settings_[name_] = signers_[randomInt(signers_.length)].address;
+	}
+	await setGameSettings(game_, settings_);
+	return settings_;
+}
+
+async function setGameSettings(game_, settings_) {
+	const setterNames_ = { token: "setCosmicSignatureToken", nft: "setCosmicSignatureNft" };
+	for (const [name_, value_] of Object.entries(settings_)) {
+		const setter_ = setterNames_[name_] ?? `set${name_[0].toUpperCase()}${name_.slice(1)}`;
+		await waitForTransactionReceipt(game_[setter_](value_));
 	}
 }
 
+async function snapshotBeforeUpgrade(game_, settings_, extraGetters_ = []) {
+	const state_ = {};
+	for (const getter_ of [
+		...Object.keys(settings_), ...extraGetters_, "owner", "roundNum", "lastBidderAddress", "lastCstBidderAddress",
+		"ethDutchAuctionBeginningBidPrice", "nextEthBidPrice", "cstDutchAuctionBeginningTimeStamp",
+		"cstDutchAuctionBeginningBidPrice", "nextRoundFirstCstDutchAuctionBeginningBidPrice", "mainPrizeTime",
+		"enduranceChampionAddress", "chronoWarriorAddress",
+	]) {
+		state_[getter_] = await game_[getter_]();
+		if (Object.hasOwn(settings_, getter_)) {
+			expect(state_[getter_], getter_).equal(settings_[getter_]);
+		}
+	}
+	return state_;
+}
+
+async function assertStateAfterUpgrade(game_, before_, resetGetters_ = [], renamedGetters_ = {}) {
+	for (const [getter_, oldValue_] of Object.entries(before_)) {
+		const newGetter_ = renamedGetters_[getter_] ?? getter_;
+		const actual_ = await game_[newGetter_]();
+		if (resetGetters_.includes(getter_) || Object.hasOwn(renamedGetters_, getter_)) {
+			expect(actual_, `${newGetter_} should be reinitialized`).not.equal(oldValue_);
+		} else {
+			expect(actual_, `${getter_} should survive the upgrade`).equal(oldValue_);
+		}
+	}
+}
+
+async function validateUpgrade(proxy_, contractName_, snapshotIndex_) {
+	await withCodebaseSnapshotArtifacts(snapshotIndex_, async () => {
+		const factory_ = await hre.ethers.getContractFactory(contractName_);
+		await hre.upgrades.validateUpgrade(proxy_, factory_, { kind: "uups" });
+	});
+}
+
+async function assertRoundZeroHistory(game_, version_, bidderAddress_, bidderInfo_) {
+	if (version_ < 3) {
+		expect(await game_.roundStats(0n)).equal(1n);
+		expect(await game_.getBidderAddressAt(0n, 0n)).equal(bidderAddress_);
+	} else {
+		expect(await game_.roundStats(0n)).deep.equal([1n, ...Array(8).fill(0n)]);
+		expect(await game_.getBidInfoAt(0n, 0n)).deep.equal([bidderAddress_, 0n]);
+	}
+	expect(await game_.biddersInfo(0n, bidderAddress_)).deep.equal(bidderInfo_);
+}
+
+async function playAndRecordV3Round(contracts_, game_, roundZeroBidder_) {
+	const roundNum_ = await game_.roundNum();
+	const ethBidder_ = contracts_.signers[2];
+	await activateCurrentRound(game_, contracts_.ownerSigner);
+	const { ethBidPrice_ } = await getPriceAndBidWithEthAt(game_, ethBidder_, (await getLatestBlockTimestamp()) + 1n);
+
+	// The sole bidder in round zero earned enough CST to pay the next round's opening CST price.
+	const { cstBidPrice_ } = await getPriceAndBidWithCstAt(game_, roundZeroBidder_, (await getLatestBlockTimestamp()) + 1n);
+	await finishGameRound(contracts_, game_);
+
+	const history_ = await readV3RoundHistory(game_, roundNum_);
+	expect(ethBidPrice_).greaterThan(0n);
+	expect(cstBidPrice_).greaterThan(0n);
+	expect(history_.stats.numBids).equal(2n);
+	expect(history_.stats.numCstBids).equal(1n);
+	expect(history_.stats.totalSpentEthAmount).equal(ethBidPrice_);
+	expect(history_.stats.totalSpentCstAmount).equal(cstBidPrice_);
+	expect(history_.stats.maxEthBidPrice).equal(ethBidPrice_);
+	expect(history_.stats.maxCstBidPrice).equal(cstBidPrice_);
+	expect(history_.stats.enduranceChampionDuration).greaterThan(0n);
+	expect(history_.stats.chronoWarriorDuration).greaterThan(0n);
+	expect(history_.bids[0].bidderAddress).equal(ethBidder_.address);
+	expect(history_.bids[1].bidderAddress).equal(roundZeroBidder_.address);
+	expect(history_.bids[0].raffleCumulativeWeight).greaterThan(0n);
+	expect(history_.bids[1].raffleCumulativeWeight).greaterThan(history_.bids[0].raffleCumulativeWeight);
+	expect(history_.bidders[0].totalSpentEthAmount).equal(ethBidPrice_);
+	expect(history_.bidders[1].totalSpentCstAmount).equal(cstBidPrice_);
+	return { roundNum: roundNum_, history: history_ };
+}
+
+async function readV3RoundHistory(game_, roundNum_) {
+	const stats_ = await game_.roundStats(roundNum_);
+	const bids_ = await Promise.all([game_.getBidInfoAt(roundNum_, 0n), game_.getBidInfoAt(roundNum_, 1n)]);
+	const bidders_ = await Promise.all(bids_.map((bid_) => game_.biddersInfo(roundNum_, bid_.bidderAddress)));
+	return { stats: stats_, bids: bids_, bidders: bidders_ };
+}
+
 describe("CosmicSignatureGame-All-Versions-StorageLayout", function () {
-	it("preserves carried state, V3 configuration, and both retired storage slots through V4", async function () {
+	it("preserves settings and bid history across the V1 -> V2 -> V3 -> V4 upgrades", async function () {
 		const contracts_ = { ...await loadFixtureDeployContractsForTesting(2n) };
-		await completeRoundZero(contracts_);
+		const { bidder_: roundZeroBidder_ } = await completeRoundZero(contracts_);
+		const gameV1_ = contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner);
+		const originalAddresses_ = await readGameAddressSettings(gameV1_);
+
+		// V1 -> V2
+		const roundZeroBidderInfo_ = await gameV1_.biddersInfo(0n, roundZeroBidder_.address);
+		expect(roundZeroBidderInfo_.totalSpentEthAmount).greaterThan(0n);
+		expect(roundZeroBidderInfo_.totalSpentCstAmount).equal(0n);
+		expect(roundZeroBidderInfo_.lastBidTimeStamp).greaterThan(0n);
+		expect(await gameV1_.roundStats(0n)).equal(1n);
+		expect(await gameV1_.getBidderAddressAt(0n, 0n)).equal(roundZeroBidder_.address);
+		const v1Settings_ = await randomizeGameSettings(gameV1_, contracts_.signers, 1);
+		const beforeV2_ = await snapshotBeforeUpgrade(gameV1_, v1Settings_);
+		await validateUpgrade(gameV1_, "CosmicSignatureGameV2", COSMIC_SIGNATURE_GAME_V2_SNAPSHOT_INDEX);
 		await upgradeGameToV2(contracts_);
-		const gameV2_ = contracts_.cosmicSignatureGameV2Proxy.connect(contracts_.ownerSigner);
-
-		// Freeze the round so all the owner configuration calls below and the upgrade stay authorized.
-		await waitForTransactionReceipt(gameV2_.setRoundActivationTime(TIMESTAMP_9000_01_01));
-
-		// Move a few V1-era and V2-era parameters off their defaults, so "carried unchanged" is meaningful.
-		await waitForTransactionReceipt(gameV2_.setDelayDurationBeforeRoundActivation(2n * SECONDS_PER_DAY));
-		await waitForTransactionReceipt(gameV2_.setBidMessageLengthMaxLimit(123n));
-		await waitForTransactionReceipt(gameV2_.setCstPrizeAmount(777n * 10n ** 18n));
-		await waitForTransactionReceipt(gameV2_.setCstDutchAuctionDuration(11n * SECONDS_PER_HOUR));
-		await waitForTransactionReceipt(gameV2_.setCstDutchAuctionDurationChangeDivisor(234n));
-		await waitForTransactionReceipt(gameV2_.setBidCstRewardAmountMultiplier(123_456_789n));
-		await waitForTransactionReceipt(gameV2_.setMainEthPrizeAmountPercentage(31n));
-		await waitForTransactionReceipt(gameV2_.setCharityEthDonationAmountPercentage(9n));
-		await waitForTransactionReceipt(gameV2_.setRaffleTotalEthPrizeAmountForBiddersPercentage(7n));
-		await waitForTransactionReceipt(gameV2_.setCosmicSignatureNftStakingTotalEthRewardAmountPercentage(11n));
-		await waitForTransactionReceipt(gameV2_.setChronoWarriorEthPrizeAmountPercentage(13n));
-		expect(await gameV2_.mainEthPrizeAmountPercentage()).equal(31n);
-		expect(await gameV2_.charityEthDonationAmountPercentage()).equal(9n);
-		expect(await gameV2_.raffleTotalEthPrizeAmountForBiddersPercentage()).equal(7n);
-		expect(await gameV2_.cosmicSignatureNftStakingTotalEthRewardAmountPercentage()).equal(11n);
-		expect(await gameV2_.chronoWarriorEthPrizeAmountPercentage()).equal(13n);
-
-		const carriedState_ = await snapshotCarriedState(gameV2_);
-		const completedRoundNumBids_ = await gameV2_.roundStats(0n);
-		const firstBidderAddress_ = await gameV2_.getBidderAddressAt(0n, 0n);
-		expect(completedRoundNumBids_).equal(1n);
-		expect(firstBidderAddress_).equal(contracts_.signers[1].address);
-
-		// The V3 `reinitialize` overwrites these values and the five prize percentages configured above.
-		expect(await gameV2_.bidCstRewardAmountMultiplier()).equal(123_456_789n);
-		expect(await gameV2_.cstDutchAuctionBeginningBidPriceMinLimit()).not.equal(10n ** 18n);
-
-		// The 6 new V3 slots are taken from the gap region, so on V2 their getters must not even exist.
-		// V3 also extends the existing roundStats getter with eight statistics.
-		for (const newGetterName_ of [
-			"cstBidPriceDeclineMultiplier()",
-			"cstBidPriceDeclineMultiplierChangeDivisor()",
-			"roundLateBidDurationDivisor()",
-			"roundLateBidPricePremiumAmountBaseMultiplier()",
-			"roundLateBidPricePremiumAmountExponent()",
-			"mainPrizeNumCosmicSignatureNfts()",
-		]) {
-			await expect(
-				hre.ethers.provider.call({
-					to: contracts_.cosmicSignatureGameProxyAddress,
-					data: hre.ethers.id(newGetterName_).slice(0, 10),
-				})
-			).revertedWithoutReason();
+		const gameV2_ = contracts_.cosmicSignatureGameV2Proxy;
+		await assertStateAfterUpgrade(gameV2_, beforeV2_, ["timeoutDurationToClaimMainPrize"], {
+			cstDutchAuctionDurationDivisor: "cstDutchAuctionDuration",
+			bidCstRewardAmount: "bidCstRewardAmountMultiplier",
+		});
+		await assertDefaultGameV2Initialization(gameV2_);
+		await assertRoundZeroHistory(gameV2_, 2, roundZeroBidder_.address, roundZeroBidderInfo_);
+		for (const getter_ of ["cstDutchAuctionDurationDivisor", "bidCstRewardAmount", "cstRewardAmountForBidding"]) {
+			await expectUnknownSelector(gameV2_, hre.ethers.id(`${getter_}()`).slice(0, 10));
 		}
 
-		// OpenZeppelin storage layout validation of the V2 -> V3 upgrade, with no unsafe flags.
-		await withCodebaseSnapshotArtifacts(
-			COSMIC_SIGNATURE_GAME_V3_SNAPSHOT_INDEX,
-			async () => {
-				const cosmicSignatureGameV3Factory_ =
-					await hre.ethers.getContractFactory("CosmicSignatureGameV3", contracts_.ownerSigner);
-				await hre.upgrades.validateUpgrade(
-					contracts_.cosmicSignatureGameProxy,
-					cosmicSignatureGameV3Factory_,
-					// `validateUpgrade` accepts validation options only; the initializer call is exercised by `upgradeGameToV3` below.
-					{ kind: "uups" }
-				);
-			}
-		);
-
+		// V2 -> V3
+		const v2Settings_ = await randomizeGameSettings(gameV2_, contracts_.signers, 2);
+		const beforeV3_ = await snapshotBeforeUpgrade(gameV2_, v2Settings_);
+		for (const getter_ of [
+			"cstBidPriceDeclineMultiplier", "cstBidPriceDeclineMultiplierChangeDivisor", "roundLateBidDurationDivisor",
+			"roundLateBidPricePremiumAmountBaseMultiplier", "roundLateBidPricePremiumAmountExponent", "mainPrizeNumCosmicSignatureNfts",
+		]) {
+			await expectUnknownSelector(gameV2_, hre.ethers.id(`${getter_}()`).slice(0, 10));
+		}
+		await validateUpgrade(gameV2_, "CosmicSignatureGameV3", COSMIC_SIGNATURE_GAME_V3_SNAPSHOT_INDEX);
 		await upgradeGameToV3(contracts_);
 		const gameV3_ = contracts_.cosmicSignatureGameV3Proxy;
-
-		await assertCarriedStateUnchanged(gameV3_, carriedState_);
+		await assertStateAfterUpgrade(gameV3_, beforeV3_, [
+			"cstDutchAuctionBeginningBidPriceMinLimit", "bidCstRewardAmountMultiplier", "chronoWarriorEthPrizeAmountPercentage",
+			"raffleTotalEthPrizeAmountForBiddersPercentage", "cosmicSignatureNftStakingTotalEthRewardAmountPercentage",
+			"mainEthPrizeAmountPercentage", "charityEthDonationAmountPercentage",
+		]);
 		await assertDefaultGameV3Initialization(gameV3_);
-		expect(await gameV3_.roundStats(0n)).deep.equal([completedRoundNumBids_, ...Array(8).fill(0n)]);
-		expect(await gameV3_.getBidInfoAt(0n, 0n)).deep.equal([firstBidderAddress_, 0n]);
+		await assertRoundZeroHistory(gameV3_, 3, roundZeroBidder_.address, roundZeroBidderInfo_);
 
-		// These V2 pricing methods remain available after the upgrade.
-		{
-			// Comment-202610021 applies: ignore the indeterminate return value.
-			await gameV3_.getBidCstRewardAmount();
+		// Comment-202610021 applies: ignore the indeterminate return value.
+		await gameV3_.getBidCstRewardAmount();
 
-			expect(await gameV3_.getNextEthBidPrice()).greaterThan(0n);
-		}
-		// V4 must retain live V3 parameters, including customized values.
-		await waitForTransactionReceipt(gameV3_.connect(contracts_.ownerSigner).setBidCstRewardAmountMultiplier(654_321n));
-		await waitForTransactionReceipt(gameV3_.connect(contracts_.ownerSigner).setCstBidPriceDeclineMultiplier(123n));
-		const { cstDutchAuctionDuration, cstDutchAuctionDurationChangeDivisor, prizesWallet, ...sharedState_ } = carriedState_;
+		expect(await gameV3_.getNextEthBidPrice()).greaterThan(0n);
+
+		// V3 -> V4. Restore the real contracts for bidding and prize distribution.
+		await setGameSettings(gameV3_, originalAddresses_);
+		const v3Round_ = await playAndRecordV3Round(contracts_, gameV3_, roundZeroBidder_);
+		const v3Settings_ = await randomizeGameSettings(gameV3_, contracts_.signers, 3);
+		const { cstDutchAuctionDuration, cstDutchAuctionDurationChangeDivisor, prizesWallet, ...carriedV3State_ } =
+			await snapshotBeforeUpgrade(gameV3_, v3Settings_, ["cstDutchAuctionDuration", "cstDutchAuctionDurationChangeDivisor"]);
+		await validateUpgrade(gameV3_, "CosmicSignatureGameV4", CURRENT_CODEBASE_SNAPSHOT_INDEX);
 		await upgradeGameToV4(contracts_);
 		const gameV4_ = contracts_.cosmicSignatureGameV4Proxy;
-		await assertCarriedStateUnchanged(gameV4_, sharedState_);
-		expect(await gameV4_.bidCstRewardAmountMultiplier()).equal(654_321n);
-		expect(await gameV4_.cstBidPriceDeclineMultiplier()).equal(123n);
-		expect(await gameV4_.roundStats(0n)).deep.equal([completedRoundNumBids_, ...Array(8).fill(0n)]);
-		expect(await gameV4_.getBidInfoAt(0n, 0n)).deep.equal([firstBidderAddress_, 0n]);
+		await assertStateAfterUpgrade(gameV4_, carriedV3State_);
+		await assertRoundZeroHistory(gameV4_, 4, roundZeroBidder_.address, roundZeroBidderInfo_);
+		expect(await readV3RoundHistory(gameV4_, v3Round_.roundNum)).deep.equal(v3Round_.history);
+
+		// The game carries the wallet address through the upgrade. A later transaction registers the new wallet.
+		const upgradeReceipt_ = await gameV4_.deployTransaction.wait();
+		expect(await gameV4_.prizesWallet({ blockTag: upgradeReceipt_.blockNumber })).equal(prizesWallet);
 		expect(contracts_.prizesWalletAddress).not.equal(prizesWallet);
 		expect(await gameV4_.prizesWallet()).equal(contracts_.prizesWalletAddress);
 
