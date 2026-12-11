@@ -1,13 +1,62 @@
 "use strict";
 
+const { randomInt } = require("node:crypto");
 const { expect } = require("chai");
 const { describe, it } = require("mocha");
 const hre = require("hardhat");
-const { INITIAL_CST_DUTCH_AUCTION_DURATION, DEFAULT_CST_DUTCH_AUCTION_DURATION_CHANGE_DIVISOR, DEFAULT_BID_CST_REWARD_AMOUNT_RADICAND_MULTIPLIER, DEFAULT_TIMEOUT_DURATION_TO_CLAIM_MAIN_PRIZE_V2, SECONDS_PER_DAY } = require("../../src/CosmicSignatureConstants.js");
+const { MICROSECONDS_PER_SECOND, INITIAL_CST_DUTCH_AUCTION_DURATION, DEFAULT_BID_CST_REWARD_AMOUNT_RADICAND_MULTIPLIER, DEFAULT_TIMEOUT_DURATION_TO_CLAIM_MAIN_PRIZE_V2, SECONDS_PER_DAY } = require("../../src/CosmicSignatureConstants.js");
 const { waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { COSMIC_SIGNATURE_GAME_V2_SNAPSHOT_INDEX, withCodebaseSnapshotArtifacts } = require("../../src/CodebaseSnapshotTestHelpers.js");
 const { loadFixtureDeployContractsForTesting } = require("../../src/ContractTestingHelpers.js");
-const { completeRoundZero, upgradeGameToV2, expectUnknownSelector } = require("../src/GameV2UpgradeTestHelpers.js");
+const { completeRoundZero, upgradeGameToV2, assertDefaultGameV2Initialization, expectUnknownSelector, getLatestBlockTimestamp } = require("../src/GameV2UpgradeTestHelpers.js");
+
+async function randomizeV1Settings(game_, signers_) {
+	const randomSignerAddress_ = () => signers_[randomInt(signers_.length)].address;
+	const randomCstAmount_ = () => BigInt(randomInt(1, 4001)) * 10n ** 18n;
+
+	// Five ETH shares of 1-19% each leave at least 5% in the game.
+	const randomEthPercentage_ = () => randomInt(1, 20);
+
+	const settings_ = {
+		// Keep the round inactive through the remaining setters and the upgrade.
+		setRoundActivationTime: (await getLatestBlockTimestamp()) + BigInt(randomInt(1, 31)) * SECONDS_PER_DAY,
+
+		setDelayDurationBeforeRoundActivation: randomInt(600, 3601),
+		setEthDutchAuctionDurationDivisor: randomInt(10_000, 60_001),
+		setEthDutchAuctionEndingBidPriceDivisor: randomInt(3, 401),
+		setEthBidPriceIncreaseDivisor: randomInt(10, 201),
+		setEthBidRefundAmountInGasToSwallowMaxLimit: randomInt(1000, 10_001),
+		setCstDutchAuctionDurationDivisor: randomInt(50_000, 100_001),
+		setCstDutchAuctionBeginningBidPriceMinLimit: randomCstAmount_(),
+		setBidMessageLengthMaxLimit: randomInt(64, 513),
+		setBidCstRewardAmount: randomCstAmount_(),
+		setCstPrizeAmount: randomCstAmount_(),
+		setChronoWarriorEthPrizeAmountPercentage: randomEthPercentage_(),
+		setRaffleTotalEthPrizeAmountForBiddersPercentage: randomEthPercentage_(),
+		setNumRaffleEthPrizesForBidders: randomInt(1, 17),
+		setNumRaffleCosmicSignatureNftsForBidders: randomInt(1, 17),
+		setNumRaffleCosmicSignatureNftsForRandomWalkNftStakers: randomInt(1, 17),
+		setCosmicSignatureNftStakingTotalEthRewardAmountPercentage: randomEthPercentage_(),
+		setInitialDurationUntilMainPrizeDivisor: randomInt(20_000, 80_001),
+		setMainPrizeTimeIncrementInMicroSeconds: BigInt(randomInt(1800, 7201)) * MICROSECONDS_PER_SECOND,
+		setMainPrizeTimeIncrementIncreaseDivisor: randomInt(10, 201),
+		setTimeoutDurationToClaimMainPrize: randomInt(3600, 86_401),
+		setMainEthPrizeAmountPercentage: randomEthPercentage_(),
+		setCosmicSignatureToken: randomSignerAddress_(),
+		setRandomWalkNft: randomSignerAddress_(),
+		setCosmicSignatureNft: randomSignerAddress_(),
+		setPrizesWallet: randomSignerAddress_(),
+		setStakingWalletRandomWalkNft: randomSignerAddress_(),
+		setStakingWalletCosmicSignatureNft: randomSignerAddress_(),
+		setMarketingWallet: randomSignerAddress_(),
+		setMarketingWalletCstContributionAmount: randomCstAmount_(),
+		setCharityAddress: randomSignerAddress_(),
+		setCharityEthDonationAmountPercentage: randomEthPercentage_(),
+	};
+	for (const [setterName_, value_] of Object.entries(settings_)) {
+		await waitForTransactionReceipt(game_[setterName_](value_));
+	}
+}
 
 async function snapshotCarriedState(game_) {
 	return {
@@ -67,17 +116,14 @@ describe("CosmicSignatureGameV2-StorageLayout", function () {
 
 		const gameV1_ = contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner);
 
-		await waitForTransactionReceipt(gameV1_.setDelayDurationBeforeRoundActivation(2n * SECONDS_PER_DAY));
-		await waitForTransactionReceipt(gameV1_.setBidMessageLengthMaxLimit(123n));
-		await waitForTransactionReceipt(gameV1_.setCstPrizeAmount(777n * 10n ** 18n));
-		await waitForTransactionReceipt(gameV1_.setMarketingWalletCstContributionAmount(333n * 10n ** 18n));
-		await waitForTransactionReceipt(gameV1_.setCharityEthDonationAmountPercentage(6n));
+		await randomizeV1Settings(gameV1_, contracts_.signers);
 
 		const carriedState_ = await snapshotCarriedState(gameV1_);
-		const oldCstDutchAuctionDurationDivisor_ = await gameV1_.cstDutchAuctionDurationDivisor();
-		const oldBidCstRewardAmount_ = await gameV1_.bidCstRewardAmount();
-		expect(oldCstDutchAuctionDurationDivisor_).not.equal(INITIAL_CST_DUTCH_AUCTION_DURATION);
-		expect(oldBidCstRewardAmount_).not.equal(DEFAULT_BID_CST_REWARD_AMOUNT_RADICAND_MULTIPLIER);
+
+		// Each V1 slot that V2 will overwrite must start with a different value.
+		expect(await gameV1_.cstDutchAuctionDurationDivisor()).not.equal(INITIAL_CST_DUTCH_AUCTION_DURATION);
+		expect(await gameV1_.bidCstRewardAmount()).not.equal(DEFAULT_BID_CST_REWARD_AMOUNT_RADICAND_MULTIPLIER);
+		expect(await gameV1_.timeoutDurationToClaimMainPrize()).not.equal(DEFAULT_TIMEOUT_DURATION_TO_CLAIM_MAIN_PRIZE_V2);
 
 		await withCodebaseSnapshotArtifacts(
 			COSMIC_SIGNATURE_GAME_V2_SNAPSHOT_INDEX,
@@ -87,6 +133,7 @@ describe("CosmicSignatureGameV2-StorageLayout", function () {
 				await hre.upgrades.validateUpgrade(
 					contracts_.cosmicSignatureGameProxy,
 					cosmicSignatureGameV2Factory_,
+
 					// `validateUpgrade` accepts validation options only; the initializer call is exercised by `upgradeGameToV2` below.
 					{ kind: "uups" }
 				);
@@ -98,15 +145,11 @@ describe("CosmicSignatureGameV2-StorageLayout", function () {
 
 		await assertCarriedStateUnchanged(gameV2_, carriedState_);
 
-		expect(await gameV2_.cstDutchAuctionDuration()).equal(INITIAL_CST_DUTCH_AUCTION_DURATION);
-		expect(await gameV2_.cstDutchAuctionDurationChangeDivisor()).equal(DEFAULT_CST_DUTCH_AUCTION_DURATION_CHANGE_DIVISOR);
-		expect(await gameV2_.bidCstRewardAmountMultiplier()).equal(DEFAULT_BID_CST_REWARD_AMOUNT_RADICAND_MULTIPLIER);
-		expect(await gameV2_.timeoutDurationToClaimMainPrize()).equal(DEFAULT_TIMEOUT_DURATION_TO_CLAIM_MAIN_PRIZE_V2);
+		// Also checks cstDutchAuctionDurationChangeDivisor, which is new in V2.
+		await assertDefaultGameV2Initialization(gameV2_);
 
 		await expectUnknownSelector(gameV2_, hre.ethers.id("cstDutchAuctionDurationDivisor()").slice(0, 10));
 		await expectUnknownSelector(gameV2_, hre.ethers.id("bidCstRewardAmount()").slice(0, 10));
-
-		// This is a legacy variable that existed in the initially deployed V1. It does not exist in the current codebase.
 		await expectUnknownSelector(gameV2_, hre.ethers.id("cstRewardAmountForBidding()").slice(0, 10));
 	});
 });
