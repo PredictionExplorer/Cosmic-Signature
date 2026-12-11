@@ -32,13 +32,12 @@ task("deploy-cosmic-signature-contracts", "Deploys Cosmic Signature contracts to
 		// [Comment-202610237]
 		// Issue. This logs secrets.
 		// [/Comment-202610237]
-		console.info("%o", deployConfigObject);
+		console.info("%o%s", deployConfigObject, nodeOs.EOL);
 
-		console.info();
 		// deployConfigObject.deployerPrivateKey = deployerPrivateKey;
 	}
 	if (nodeFs.existsSync(deployConfigObject.reportFilePath)) {
-		throw new Error(`"${deployConfigObject.reportFilePath}" already exists.`);
+		throw new Error(`${deployConfigObject.reportFilePath} already exists.`);
 	}
 	const deployerSigner = new hre.ethers.Wallet(deployConfigObject.deployerPrivateKey, hre.ethers.provider);
 
@@ -117,7 +116,7 @@ task("deploy-cosmic-signature-contracts", "Deploys Cosmic Signature contracts to
 		console.error();
 		throw errorObject;
 	}
-	console.info("%s", `Report saved to "${deployConfigObject.reportFilePath}".${nodeOs.EOL}`);
+	console.info("%s", `Report saved to ${deployConfigObject.reportFilePath} .${nodeOs.EOL}`);
 
 	if (deployConfigObject.donateEthToCosmicSignatureGame) {
 		const ethDonationAmountInEthAsString = deployConfigObject.ethDonationToCosmicSignatureGameAmountInEth.toFixed(18);
@@ -199,7 +198,7 @@ task("register-cosmic-signature-contracts", "Verifies and registers deployed Cos
 	// });
 
 	// Performing the more likely to fail registration the last.
-	// Issue. But would it be better to perform it first?
+	// Issue. But would it be better to perform it first? Not necessarily?
 	console.info("%s", `${nodeOs.EOL}Registering ${deployConfigObject.cosmicSignatureGameContractName} proxy and implementation.`);
 	try {
 		await hre.run("verify:verify", {
@@ -233,7 +232,7 @@ task("upgrade-cosmic-signature-game", "Upgrades the CosmicSignatureGame contract
 	const upgradeConfigJsonString = await nodeFs.promises.readFile(upgradeConfigFilePath, "utf8");
 	const upgradeConfigObject = JSON.parse(upgradeConfigJsonString);
 	if (nodeFs.existsSync(upgradeConfigObject.reportFilePath)) {
-		throw new Error(`"${upgradeConfigObject.reportFilePath}" already exists.`);
+		throw new Error(`${upgradeConfigObject.reportFilePath} already exists.`);
 	}
 	const deployConfigJsonString = await nodeFs.promises.readFile(upgradeConfigObject.deploymentConfigurationFilePath, "utf8");
 	const deployConfigObject = JSON.parse(deployConfigJsonString);
@@ -285,7 +284,7 @@ task("upgrade-cosmic-signature-game", "Upgrades the CosmicSignatureGame contract
 	const reportObject = {
 		newCosmicSignatureGameImplementationAddress: await safeErc1967GetChangedImplementationAddress(deployCosmicSignatureContractsReportObject.cosmicSignatureGameProxyAddress, existingCosmicSignatureGameImplementationAddress),
 	};
-	console.info();
+	console.warn();
 	const reportJsonString = JSON.stringify(reportObject, null, 3);
 	try {
 		await nodeFs.promises.mkdir(nodePath.dirname(upgradeConfigObject.reportFilePath), {recursive: true,});
@@ -296,7 +295,7 @@ task("upgrade-cosmic-signature-game", "Upgrades the CosmicSignatureGame contract
 		console.error();
 		throw errorObject;
 	}
-	console.info("%s", `Done. Report saved to "${upgradeConfigObject.reportFilePath}".${nodeOs.EOL}`);
+	console.info("%s", `Done. Report saved to ${upgradeConfigObject.reportFilePath} .${nodeOs.EOL}`);
 
 	// // [Comment-202607153]
 	// // Pairing the new game contract with a fresh `PrizesWalletV2`.
