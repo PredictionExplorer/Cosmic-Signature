@@ -11,4 +11,5 @@
 	if [ $? -ne 0 ]; then
 		read '-r' '-n' '1' '-s' '-p' 'Error. The deploy-cosmic-signature-contracts task failed. Press any key to finish.'
 	fi
+	echo 1>&2
 )
