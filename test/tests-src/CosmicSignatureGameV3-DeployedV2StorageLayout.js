@@ -1,7 +1,7 @@
 "use strict";
 
-const nodeFs = require("node:fs");
 const nodePath = require("node:path");
+const nodeFs = require("node:fs");
 const { expect } = require("chai");
 const { describe, it } = require("mocha");
 const hre = require("hardhat");
