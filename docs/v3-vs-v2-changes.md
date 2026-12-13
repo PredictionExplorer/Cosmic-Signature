@@ -2,6 +2,8 @@
 
 #### Introduction
 
+This change register preserves the pre-upgrade baseline. The [technical white paper](white-paper/cosmic-signature-white-paper-v1.3.1.md) records the subsequent V3 deployment. The user-facing names for `lastBidderAddress` and `lastCstBidderAddress` are **Last Signer** and **Last CST Signer**. A successful bid is a **Gesture**.
+
 This document records the protocol, ABI, storage, and operational changes from the deployed Arbitrum One V2 Game to the proposed V3 implementation. The source baseline is pinned below; deployment observations and historical test reports are distinguished from behavior established by the code.
 
 - "Live V2" is the verified `CosmicSignatureGameV2` implementation. Its 48 project source files match `main` commit `3f52eaaf2258ec30f61fad07bb07cb2e3b4ca8a6` and `v2` commit `a73aed1d5146efd600711aa4faaf4b1ae9681d49`. The proxy was deployed on April 24, 2026 and upgraded to V2 on June 21, 2026. References to `main` below mean this pinned baseline, not a future branch head.
@@ -267,7 +269,7 @@ All items in this section are `V3` unless labeled otherwise. The section describ
   - `bidCstRewardAmountMultiplier` remains the core reward parameter. Its slot, getter, setter, and event are unchanged, but its unit is now linear.
 - **Recipient.** 100% of the reward is minted to the previous bidder, `lastBidderAddress` before this bid, on both ETH and CST bids. There is no split. Live V2 minted it to the caller.
   - A bidder who outbids themselves receives the reward themselves.
-  - The final bidder of a round is never rewarded for their last holding period.
+  - The Last Signer receives no Participation CST for the final interval when the cycle finalizes.
   - A bid in the same second as the previous one yields 0.
 - **First bid.** An ETH first bid mints nothing, emits `bidCstRewardAmount = 0`, and ignores `bidCstRewardAmountMinLimit_`.
 - **`bidCstRewardAmountMinLimit_`** still reverts with `BidCstRewardAmountMinLimitNotReached` if the reward is below the limit. The reward now goes to someone else, so a bidder should pass 0 unless they placed the previous bid themselves, from the same or another account (Comment-202605279).
@@ -292,7 +294,7 @@ Each pick selects the first bid whose `raffleCumulativeWeight` exceeds `random %
   | Recipient | Live V2 ID | V3 ID |
   | --- | --- | --- |
   | Main prize beneficiary | `F` | `F + L + 2 + B + S` .. `+ M - 1` (highest) |
-  | Last CST bidder (if any) | `F + 1` | `F` |
+  | Last CST Signer (if any) | `F + 1` | `F` |
   | Endurance Champion | `F + 1 + L` | `F + L` |
   | Chrono-Warrior | `F + 2 + L` | `F + L + 1` |
   | Bidder raffle winners | from `F + 3 + L` | from `F + L + 2` |
@@ -315,7 +317,7 @@ Each pick selects the first bid whose `raffleCumulativeWeight` exceeds `random %
   12. `MainPrizeTimeIncrementInMicroSecondsChanged`, then `RoundActivationTimeChanged`.
 
   In live V2, `MainPrizeClaimed` came after `LastCstBidderPrizePaid`. Steps 1-6 and 12 are unchanged apart from the event renames.
-- **CST mint order.** `token.mintMany` mints from the last spec to the first. The CST `Transfer` order is now: marketing wallet, beneficiary, stakers, bidders, Chrono-Warrior, Endurance Champion, last CST bidder. Live V2 used: marketing wallet, stakers, bidders, Chrono-Warrior, Endurance Champion, last CST bidder, beneficiary. The amounts are unchanged.
+- **CST mint order.** `token.mintMany` mints from the last spec to the first. The CST `Transfer` order is now: marketing wallet, beneficiary, stakers, bidders, Chrono-Warrior, Endurance Champion, Last CST Signer. Live V2 used: marketing wallet, stakers, bidders, Chrono-Warrior, Endurance Champion, Last CST Signer, beneficiary. The amounts are unchanged.
 - **Round statistics** are finalized before distribution (see below). The earlier rehearsal report recorded 4,472,335 gas for its first V3 claim with 15 bids; that historical measurement is not a gas bound for another build or state.
 
 ##### Round Statistics
@@ -510,7 +512,7 @@ Checklist for Nick. The version boundary is the `Upgraded` event on the proxy, o
 
 ##### UI and Economics
 
-- [ ] Do not show the bid CST reward until the first bid of the current round, while `lastBidderAddress() == 0` (Comment-202501022). Label it as the reward the current last bidder receives when outbid. Compute the rate from the getters instead of hard-coding 1 CST per minute.
+- [ ] Do not show the bid CST reward until the first bid of the current round, while `lastBidderAddress() == 0` (Comment-202501022). Label it as the Participation CST the Last Signer receives if another Gesture executes. Compute the rate from the getters instead of hard-coding 1 CST per minute.
 - [ ] `bidCstRewardAmountMinLimit_`: offer 2 easy choices, zero and nonzero. Preselect nonzero only when the connected address equals `lastBidderAddress()`, and default to 0 otherwise (Comment-202605279). The value is ignored on the first bid.
 - [ ] Disable CST bidding while `lastBidderAddress() == 0`.
 - [ ] Late-bid window:

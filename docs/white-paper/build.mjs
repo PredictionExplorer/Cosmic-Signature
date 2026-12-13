@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const directory = dirname(fileURLToPath(import.meta.url));
-const stem = 'cosmic-signature-white-paper-v1.3';
+const stem = 'cosmic-signature-white-paper-v1.3.1';
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 function main() {
@@ -20,7 +20,7 @@ function main() {
         manifest.buildScriptSha256 !== digest(readFileSync(fileURLToPath(import.meta.url)))) {
       throw new Error('The English paper, build script, PDF, and artifact manifest are out of sync. Rebuild the PDF.');
     }
-    console.log('English white paper 1.3 source and PDF digests match.');
+    console.log('English white paper 1.3.1 source and PDF digests match.');
     return;
   }
   const temporary = mkdtempSync(join(tmpdir(), 'cosmic-white-paper-'));
@@ -34,7 +34,7 @@ function main() {
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small Cosmic Signature}
-\fancyhead[R]{\small White paper 1.3}
+\fancyhead[R]{\small White paper 1.3.1}
 \fancyfoot[C]{\thepage}
 \setlength{\headheight}{14pt}
 \setlength{\emergencystretch}{3em}
@@ -73,7 +73,7 @@ function main() {
       '--output', pdfPath], {stdio:'inherit'});
     const version = command => execFileSync(command, ['--version'], {encoding:'utf8'}).split('\n')[0];
     writeFileSync(manifestPath, JSON.stringify({
-      paperVersion: '1.3', language: 'en', canonicalSource: `${stem}.md`,
+      paperVersion: '1.3.1', language: 'en', canonicalSource: `${stem}.md`,
       pdf: `${stem}.pdf`, sourceSha256: digest(source), pdfSha256: digest(readFileSync(pdfPath)),
       buildScriptSha256: digest(readFileSync(fileURLToPath(import.meta.url))),
       pandoc: version('pandoc'), tectonic: version('tectonic'),

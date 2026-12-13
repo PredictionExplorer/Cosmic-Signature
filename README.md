@@ -1,17 +1,25 @@
 # Cosmic Signature
 
-**Cosmic Signature** is an on-chain, last-bidder-wins game on **Arbitrum**.
-Players bid with **ETH** or **Cosmic Signature Token (CST)**. The first bid starts the bidding round countdown; later bids extend its stored deadline. When the deadline passes, the last bidder can claim the **main prize**. After an additional timeout, another caller can claim it instead. Successful finalization also distributes **secondary prizes**: ETH, CST, and **Cosmic Signature NFTs**.
+**Cosmic Signature** is a procedural on-chain art protocol on **Arbitrum One**.
+Each **Gesture** leaves a mark on the cycle's Signature. The participant who made
+the most recent Gesture is the **Last Signer**. The **Last CST Signer** made the
+most recent Gesture with Cosmic Signature Token (CST). A Gesture with ETH can
+change the Last Signer while leaving the Last CST Signer unchanged.
 
-The ecosystem also includes NFT staking, donations, charity and marketing allocations, and CST-based DAO governance.
+The first Gesture starts the clock. Each later Gesture extends the stored deadline,
+even after the clock reaches zero. Only the Last Signer can finalize during the
+exclusive window. After that, anyone can finalize. Whoever successfully finalizes
+receives the **Signature Allocation**. Finalization also distributes other ETH,
+CST and Cosmic Signature NFT allocations.
 
-This document provides an overview and links to detailed docs. To avoid stale copies, game rules, prize amounts, and parameter values are described only in the linked docs and in the contract source code.
+The technical references keep Solidity method and field names so readers can
+trace the roles to `lastBidderAddress` and `lastCstBidderAddress`.
 
 ---
 
 ## Documentation
 
-- Canonical English white paper 1.3: [source and PDF](docs/white-paper/README.md). It explains the proposed V3 design, the chain-backed V1/V2 history, and changes from the previous paper. The old papers and translations remain in the frontend repository.
+- [White paper 1.3.1, English technical edition and PDF](docs/white-paper/README.md). Includes the V3 deployment, the role definitions and the earlier deployment history.
 - Documentation review and code coverage inventory: [docs/documentation-review-v3.md](docs/documentation-review-v3.md).
 - Endurance Champion and Chrono-Warrior: [docs/endurance-chrono-README.md](docs/endurance-chrono-README.md).
 - Prizes: [docs/cosmic-signature-game-prizes.md](docs/cosmic-signature-game-prizes.md).

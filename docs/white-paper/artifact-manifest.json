@@ -1,11 +1,11 @@
 {
-  "paperVersion": "1.3",
+  "paperVersion": "1.3.1",
   "language": "en",
-  "canonicalSource": "cosmic-signature-white-paper-v1.3.md",
-  "pdf": "cosmic-signature-white-paper-v1.3.pdf",
-  "sourceSha256": "95edb6ca4af2753d05211c0622245e8fcf20217c937c0d2fe02f91e813c32da1",
-  "pdfSha256": "dbd107d4ab7b3a7e40152c80416d2a4ff9818ff23253c5472911b39b7aeb0e9f",
-  "buildScriptSha256": "8468554ad2f4399ee7d600cc36e313458feab2a55134bcb84c57cff7fad873b1",
+  "canonicalSource": "cosmic-signature-white-paper-v1.3.1.md",
+  "pdf": "cosmic-signature-white-paper-v1.3.1.pdf",
+  "sourceSha256": "0cefaafbd83c163e6ef3c2adedb60b0d0e20164e2ad7a30e7c722903417e9e70",
+  "pdfSha256": "4a2ec6cee9c8d6f0ad004bb64eeb58fda0988f95e0c50fdea6c454d1718c4c5c",
+  "buildScriptSha256": "54b3f09a04feaedf0d856dc8e8fd2908f48da669425d1055c615f7020206338e",
   "pandoc": "pandoc 3.9.0.2",
   "tectonic": "Tectonic 0.16.9"
 }

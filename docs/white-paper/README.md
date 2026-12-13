@@ -1,17 +1,21 @@
-# Canonical English white paper
+# Cosmic Signature white paper
 
-[Read white paper 1.3](cosmic-signature-white-paper-v1.3.md) or
-[download its PDF](cosmic-signature-white-paper-v1.3.pdf).
+[Read technical edition 1.3.1](cosmic-signature-white-paper-v1.3.1.md) or
+[download the technical PDF](cosmic-signature-white-paper-v1.3.1.pdf).
 
-The English Markdown is the canonical source. It explains proposed contract V3,
-records the current proxy's V1 and V2 deployment history, compares V2 with V3,
-and lists the substantive corrections to the previous English paper 1.0.
-Its contract revision and deployment status are explicit: V2 is still active in
-the fixed-block snapshot. A paper version is not a contract deployment.
+The Markdown here is the source for the technical edition. The
+[web edition](https://cosmicsignature.com/white-paper) has its own layout,
+section numbers and post-upgrade snapshot. Both editions use **Gesture** for
+the action, **Last Signer** for the participant who made the most recent Gesture,
+and **Last CST Signer** for the participant who most recently used CST.
+The successful finalizer receives the Signature Allocation.
 
-The previous papers and translations remain unchanged in the frontend
-repository. This directory does not synchronize or publish website content.
-Future translations should identify the canonical English edition they follow.
+The [V3 upgrade](https://arbiscan.io/tx/0x6adb029eadca055f12ded5d48c606edd8f84dad3433e0eab08d841d7962569ad)
+took place on October 21, 2026. The technical edition preserves the earlier
+October 17 V2 snapshot and records the transition in Section 10.3.
+The previous [1.3 source](cosmic-signature-white-paper-v1.3.md) and
+[1.3 PDF](cosmic-signature-white-paper-v1.3.pdf) remain available as published.
+The frontend repository retains the web edition's older PDFs and translations.
 
 ## Source evidence
 

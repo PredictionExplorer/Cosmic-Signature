@@ -2,7 +2,7 @@
 
 #### Overview
 
-This document lists all prizes awarded by our game.
+A **Gesture** is called a bid in the contract interfaces. The **Last Signer** made the most recent Gesture, and the **Last CST Signer** made the most recent CST Gesture. The **Signature Allocation** goes to the caller who successfully finalizes the cycle. The table retains contract identifiers for cross-reference.
 
 #### Prize Types
 
@@ -64,12 +64,12 @@ todo-ai-5 What replacement the above is talking about? It's takling about multip
 
 | Prize Winner | Prize Type | Prize Count | Prize Amount | Notes |
 |----------------|-------------|--------------|----------------|--------|
-| Main Prize Winner | Main ETH Prize | 1 | `gameEthBalance * mainEthPrizeAmountPercentage / 100` | Normally the last bidder; after the claim timeout, anyone can claim. |
+| Main Prize Winner | Main ETH Prize | 1 | `gameEthBalance * mainEthPrizeAmountPercentage / 100` | Only the Last Signer can finalize during the exclusive window. Afterwards anyone can finalize. |
 |  | CST | 1 | `cstPrizeAmount` |  |
 |  | Cosmic Signature NFT | 1 | V2-: 1<br>V3+: `mainPrizeNumCosmicSignatureNfts` |  |
 |  |  |  |  |  |
-| Last CST Bidder | CST | 0 or 1 | `cstPrizeAmount` | If nobody placed a CST bid, nobody would get this prize. |
-|  | Cosmic Signature NFT | 0 or 1 | 1 | If nobody placed a CST bid, nobody would get this prize. |
+| Last CST Signer | CST | 0 or 1 | `cstPrizeAmount` | Skipped if the cycle has no CST Gesture. |
+|  | Cosmic Signature NFT | 0 or 1 | 1 | Skipped if the cycle has no CST Gesture. |
 |  |  |  |  |  |
 | Endurance Champion | CST | 1 | `cstPrizeAmount` |  |
 |  | Cosmic Signature NFT | 1 | 1 |  |
@@ -78,7 +78,7 @@ todo-ai-5 What replacement the above is talking about? It's takling about multip
 |  | CST | 1 | `cstPrizeAmount` |  |
 |  | Cosmic Signature NFT | 1 | 1 |  |
 |  |  |  |  |  |
-| Bidders | CST | 0 or 1 per bid | V1: `bidCstRewardAmount`<br>V2: `sqrt(secondsSinceLastBid * bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds)`<br>V3+: `secondsSinceLastBid * bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds` | In V2-, the bidder placing the bid gets the reward. In V3+, the previous bidder in the current round gets the reward: the first bid mints none; no bid CST reward is earned for the last bid. |
+| Bidders | CST | 0 or 1 per bid | V1: `bidCstRewardAmount`<br>V2: `sqrt(secondsSinceLastBid * bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds)`<br>V3+: `secondsSinceLastBid * bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds` | In V2-, the bidder placing the bid gets the reward. In V3+, each subsequent Gesture credits the preceding Last Signer. Neither the opening Gesture nor finalization creates Participation CST. |
 |  |  |  |  |  |
 | Bidders Picked Via ETH Prize Raffle | ETH | `numRaffleEthPrizesForBidders` | `gameEthBalance * raffleTotalEthPrizeAmountForBiddersPercentage / 100 / numRaffleEthPrizesForBidders` | Bids are picked randomly: with equal weights in V2-, and with the bidder raffle weights described above in V3+. |
 |  |  |  |  |  |
@@ -97,7 +97,7 @@ todo-ai-5 What replacement the above is talking about? It's takling about multip
 #### Group 2 Prizes -- an Alternative View
 
 - ETH Transferred Directly To The Winner
-	- Main Prize Winner (normally the Last Bidder)
+	- Main Prize Winner (normally the Last Signer)
 	- `CharityWallet`
 
 - ETH Transferred To `PrizesWallet`
@@ -112,8 +112,8 @@ todo-ai-5 What replacement the above is talking about? It's takling about multip
 	- `MarketingWallet`
 
 - CS NFT
-	- Main Prize Winner (normally the Last Bidder) (in V3+, multiple NFTs)
-	- Last CST Bidder (not guaranteed to exist)
+	- Main Prize Winner (normally the Last Signer) (in V3+, multiple NFTs)
+	- Last CST Signer (not guaranteed to exist)
 	- Endurance Champion
 	- Chrono-Warrior
 	- Bidders Picked Via CST And CS NFT Prize Raffle

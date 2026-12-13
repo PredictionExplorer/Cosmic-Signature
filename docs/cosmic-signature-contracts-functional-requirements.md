@@ -4,9 +4,14 @@
 
 This document goes a little bit beyond purely functional requirements. It's intended to provide important details to the auditor.
 
-It describes the production source in this branch, distinguishing V1, V2, and V3 behavior. Upgrading the Game proxy does not upgrade the separately deployed token, NFT, DAO, or wallet contracts. The [white paper](white-paper/cosmic-signature-white-paper-v1.3.md) records the reviewed release and deployment baseline.
+It describes the production source in this branch, distinguishing V1, V2, and V3 behavior. Upgrading the Game proxy does not upgrade the separately deployed token, NFT, DAO, or wallet contracts. The [white paper](white-paper/cosmic-signature-white-paper-v1.3.1.md) records the reviewed release and deployment baseline.
 
 ### Glossary
+
+- **Gesture**. A successful on-chain participation action, called a bid in the Solidity interfaces.
+- **Last Signer**. The participant who made the most recent Gesture of the current cycle (`lastBidderAddress`).
+- **Last CST Signer**. The most recent participant to make a CST Gesture (`lastCstBidderAddress`). The role is empty until the first CST Gesture of the cycle.
+- **Signature Allocation recipient**. The successful caller of `claimMainPrize()`. The caller can differ from the Last Signer after the exclusive window.
 
 - User. An Ethereum account interacting with the contracts, either directly or through a smart contract. Contract callers are supported where they satisfy the relevant authorization and payment requirements.
 
@@ -58,7 +63,7 @@ It describes the production source in this branch, distinguishing V1, V2, and V3
 
 - `roundActivationTime`. The current bidding round activation time. Starting at this point in time, people will be allowed to place bids.
 
-- `mainPrizeTime`. The time when the last bidder will be granted the premission to claim the main prize.
+- `mainPrizeTime`. The stored deadline at which the Last Signer becomes eligible to finalize.
 
 - `charityAddress`. In `CharityWallet`, this is the ultimate beneficiary. In `CosmicSignatureGameStorage` and its V2+ counterpart, it is the recipient of the Game's charity ETH allocation, which has been configured to be our own `CharityWallet`. See Comment-202411078 for details.
 
@@ -76,7 +81,7 @@ Users are allowed to place bids during the active stage.
 
 When a bid is placed, `mainPrizeTime` gets updated (the logic is described in a separate section).
 
-When `block.timestamp` reaches `mainPrizeTime`, the last bidder is granted the right to claim main prize. But if they do not do so by the time `block.timestamp` reaches `mainPrizeTime` plus a configurble timeout, main prize becomes available to claim by anybody.
+When `block.timestamp` reaches `mainPrizeTime`, the Last Signer can finalize. Once `block.timestamp >= mainPrizeTime + timeoutDurationToClaimMainPrize`, anyone can finalize. Until finalization succeeds, a new Gesture can change the Last Signer and extend the deadline.
 
 When main prize gets claimed, the caller is declared the round's main prize winner and receives main ETH prize, other winners are selected and awarded with their prizes, the current round ends and the next one begins in the inactive mode by changing `roundActivationTime` to `block.timestamp` plus a configurable duration.
 
@@ -314,7 +319,7 @@ The following lists summarize required conditions and successful effects; they a
 
 #### A user claims the current bidding round main prize.
 
-- If the caller is the same as the last bidder:
+- If the caller is the Last Signer:
 
 	- Note that at this point we know that someone has already placed a bid in the current round. So it's unnecessary to check that.
 
@@ -324,7 +329,7 @@ The following lists summarize required conditions and successful effects; they a
 
 	- If no bid placed in the current round yet: revert.
 
-	- Note that at this point we know that someone who is not the last bidder is trying to claim main prize. They do actually have a chance to succeed.
+	- A caller other than the Last Signer can finalize only after the exclusive window.
 
 	- If timeout to claim main prize has not expired yet, that's if `block.timestamp < mainPrizeTime + timeout`: revert.
 

@@ -2,11 +2,11 @@
 
 #### Overview
 
-In each bidding round, the Game awards two titles based on how long bids remain unbeaten.
+Each Gesture makes its sender the **Last Signer**. The technical algorithm below calls a Gesture a bid, matching the contract interfaces. Each Gesture starts a separate interval, even when the Last Signer makes another Gesture.
 
-- **Endurance Champion** -- the bid that remained the last bid for the longest continuous time.
+- **Endurance Champion** -- the participant who held the Last Signer position longest on a single Gesture.
 
-- **Chrono-Warrior** -- the Endurance Champion bid that held the Endurance Champion record for the longest time.
+- **Chrono-Warrior** -- the participant who held the Endurance Champion record for the longest continuous interval.
 
 Each title belongs to an individual bid, and the prize goes to the address that placed it. If the same address places multiple bids, each bid is evaluated separately. Durations of different bids are never added up.
 
@@ -52,7 +52,7 @@ When a bid is placed, before it becomes the last bid, the contract evaluates the
 
 3. In V3+, the final durations are saved to `roundStats(roundNum).enduranceChampionDuration` and `roundStats(roundNum).chronoWarriorDuration`. If step 2 changed the Chrono-Warrior, the same bid has earned both titles, and the `1 << 2` bit (`SAME_BID_EARNED_ENDURANCE_CHAMPION_AND_CHRONO_WARRIOR_TITLES`) is set in `roundStats(roundNum).flags`. Only step 2 can award both titles to the same bid, because every earlier Chrono-Warrior was an Endurance Champion bid that was subsequently replaced.
 
-Because the final bid's last bid duration and the final Endurance Champion's Chrono-Warrior duration both end at the claim time, the time of the claim transaction can affect who gets the titles. These durations are not capped at `mainPrizeTime`. Bidding also remains possible after that deadline until a main prize claim succeeds; a later bid changes the last bidder and extends the deadline under the applicable version's rules.
+Finalization ends both the Last Signer interval and the current Endurance Champion’s reign. The transaction time can therefore affect both titles. These durations are not capped at `mainPrizeTime`. Gestures remain possible until successful finalization. A later Gesture makes its sender the Last Signer and extends the deadline under the applicable version's rules.
 
 The `EnduranceChampionPrizePaid` and `ChronoWarriorPrizePaid` events report the winners.
 
