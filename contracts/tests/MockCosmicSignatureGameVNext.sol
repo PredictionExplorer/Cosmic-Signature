@@ -17,7 +17,8 @@ import { IReinitializable } from "../production/interfaces/IReinitializable.sol"
 // #endregion
 // #region
 
-/// @notice A test game implementation for upgrading an initialized latest version game proxy.
+/// @notice A minimal implementation for testing an upgrade from the latest Game version.
+/// It has no gameplay methods.
 /// @custom:oz-upgrades-unsafe-allow missing-initializer
 contract MockCosmicSignatureGameVNext is
 	ReentrancyGuardTransientUpgradeable,

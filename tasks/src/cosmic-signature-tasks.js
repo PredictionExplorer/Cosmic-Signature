@@ -30,7 +30,7 @@ task("deploy-cosmic-signature-contracts", "Deploys Cosmic Signature contracts to
 		// deployConfigObject.deployerPrivateKey = "******";
 
 		// [Comment-202610237]
-		// Issue. This logs secrets.
+		// Issue. This prints secrets.
 		// [/Comment-202610237]
 		console.info("%o%s", deployConfigObject, nodeOs.EOL);
 
@@ -236,12 +236,10 @@ task("upgrade-cosmic-signature-game", "Upgrades the CosmicSignatureGame contract
 	}
 	const deployConfigJsonString = await nodeFs.promises.readFile(upgradeConfigObject.deploymentConfigurationFilePath, "utf8");
 	const deployConfigObject = JSON.parse(deployConfigJsonString);
-	if (deployConfigObject.deployerPrivateKey.length <= 0) {
-		deployConfigObject.deployerPrivateKey = vars.get(`deployerPrivateKey_${hre.network.name}`);
-	}
 	const deployCosmicSignatureContractsReportJsonString = await nodeFs.promises.readFile(deployConfigObject.reportFilePath, "utf8");
 	const deployCosmicSignatureContractsReportObject = JSON.parse(deployCosmicSignatureContractsReportJsonString);
-	const deployerSigner = new hre.ethers.Wallet(deployConfigObject.deployerPrivateKey, hre.ethers.provider);
+	const deployerPrivateKey = deployConfigObject.deployerPrivateKey || vars.get(`deployerPrivateKey_${hre.network.name}`);
+	const deployerSigner = new hre.ethers.Wallet(deployerPrivateKey, hre.ethers.provider);
 
 	await hre.run("compile");
 	console.info();
@@ -274,17 +272,15 @@ task("upgrade-cosmic-signature-game", "Upgrades the CosmicSignatureGame contract
 	const existingCosmicSignatureGameImplementationAddress = await hre.upgrades.erc1967.getImplementationAddress(deployCosmicSignatureContractsReportObject.cosmicSignatureGameProxyAddress);
 
 	console.info("%s", `Upgrading to ${upgradeConfigObject.newCosmicSignatureGameContractName}.`);
-	// const newCosmicSignatureGameProxy =
+	const newCosmicSignatureGameProxy =
 		await hre.upgrades.upgradeProxy(deployCosmicSignatureContractsReportObject.cosmicSignatureGameProxyAddress, newCosmicSignatureGameFactory, upgradeProxyOptions);
-	// await newCosmicSignatureGameProxy.waitForDeployment();
 
-	// Issue. As per Comment-202510208, the transaction is still being mined.
-	console.info("%s", "Submitted an upgrade transaction.");
-
+	// Comment-202510208 applies.
 	const reportObject = {
-		newCosmicSignatureGameImplementationAddress: await safeErc1967GetChangedImplementationAddress(deployCosmicSignatureContractsReportObject.cosmicSignatureGameProxyAddress, existingCosmicSignatureGameImplementationAddress),
+		newCosmicSignatureGameImplementationAddress:
+			await safeErc1967GetChangedImplementationAddress(newCosmicSignatureGameProxy, existingCosmicSignatureGameImplementationAddress),
 	};
-	console.warn();
+
 	const reportJsonString = JSON.stringify(reportObject, null, 3);
 	try {
 		await nodeFs.promises.mkdir(nodePath.dirname(upgradeConfigObject.reportFilePath), {recursive: true,});
@@ -313,8 +309,6 @@ task("upgrade-cosmic-signature-game", "Upgrades the CosmicSignatureGame contract
 	// 	console.info(/*"%s",*/ "New PrizesWalletV2 address:", newPrizesWalletAddress);
 	// 
 	// 	console.info("%s", "Pointing the game proxy contract at the new PrizesWalletV2.");
-	// 	const newCosmicSignatureGameProxy =
-	// 		newCosmicSignatureGameFactory.attach(deployCosmicSignatureContractsReportObject.cosmicSignatureGameProxyAddress);
 	// 	await waitForTransactionReceipt(newCosmicSignatureGameProxy.setPrizesWallet(newPrizesWalletAddress));
 	// 
 	// 	console.info("%s", "Done.");

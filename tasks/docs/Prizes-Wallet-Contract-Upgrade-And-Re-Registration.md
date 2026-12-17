@@ -2,38 +2,36 @@
 
 #### Introduction
 
-There is commented code that deploys and registers a new `PrizesWallet`. The relevant code is coupled with the tasks that upgrade and register the Game contract. The contract owner has an option to uncomment and execute the code.
+The [Game upgrade and registration tasks](../src/cosmic-signature-tasks.js) include optional code to deploy and register `PrizesWalletV2`. Both blocks are commented out by default.
 
-`PrizesWallet` is not upgraded through the Game's UUPS proxy. This procedure deploys a separate contract and changes `CosmicSignatureGameStorageV2Base.prizesWallet` in the Game proxy contract.
+Replacing the wallet deploys a separate contract and changes `prizesWallet` on the Game proxy. Existing prizes and donations stay in the old `PrizesWallet`, subject to its usual withdrawal rules.
 
-The old `PrizesWallet` will remain live afterwards. Its state will not be migrated to its newly deployed version. Prize winners will still be able to withdraw their prizes from the old contract.
-
-That said, **ideally, all prizes should be withdrawn before the upgrade**, because playing bots may obtain the wallet address from the Game contract and overlook the old wallet.
+**If possible, wait for bidding bots to withdraw their assets before replacing the wallet.** Bots that read the wallet address from the Game contract may overlook the old wallet.
 
 #### How to Upgrade `PrizesWallet`
 
-- Uncomment the blocks of code near Comment-202607153 and Comment-202607156.
+- Before the [Game upgrade](Cosmic-Signature-Game-Contract-Upgrade-And-Re-Registration.md), uncomment the deployment block near Comment-202607153.
 
-- Upgrade the Game contract.
+- Run the Game upgrade and note the new `PrizesWalletV2` address printed afterwards. The task saves the Game upgrade report **before** it deploys the wallet.
 
-- Note the new `PrizesWallet` address logged to the console.
+- Check both addresses. The Game proxy's `prizesWallet` should point to the new wallet, and the wallet's `game` should point to the proxy.
 
-- In the current Git branch that you are using for this upgrade, in the V1 contract deployment report JSON file, update `prizesWalletAddress` with the new value. Note the Game upgrade and re-registration tasks do not actually read that report field.
+- Even though the Game upgrade and re-registration tasks do not actually read `prizesWalletAddress`, update it in this branch's copy of the original deployment report.
 
-- Near Comment-202607156, provide the correct hardcoded addresses.
+- On public networks, uncomment the registration block near Comment-202607156, fill in the proxy and new wallet addresses, then register the upgraded Game and wallet on ArbiScan.
 
-- Register the upgraded Game contract.
-
-- On ArbiScan, make sure that the Game proxy `prizesWallet` state variable now points at the new `PrizesWallet` and in the new `PrizesWallet` the `game` state variable points at the Game proxy contract.
+- Before rehearsing the upgrade to `MockCosmicSignatureGameVNext`, comment out the wallet blocks again.
 
 #### Web Site Changes
 
-- Update `PrizesWallet` address.
+- Update the wallet address.
 
-- It could make sense for the web site to keep showing and/or using both the old and the new `PrizesWallet`s until people withdraw their assets from the old one.
+- Keep both wallets accessible until winners withdraw their assets from the old one.
+
+- Donors must approve the new wallet for future token and NFT donations.
 
 - Preserve the association between historical rounds and their wallet address in indexers and retrieval interfaces.
 
-#### Notes
+#### Testing With Asserts Enabled
 
-- You have an option to test things on assert-enabled (and, optionally, also SMTChecker-enabled) contracts. When replacing `PrizesWallet` after one or more rounds in an assert-enabled build, have the wallet owner call `setBypassSomeAsserts(true)` on the new wallet immediately before the first main prize claim using it, then `setBypassSomeAsserts(false)` afterwards. This bypasses assertions about the old wallet's round history. See Comment-202610038.
+If at least one round has ended, have the new wallet's owner call `setBypassSomeAsserts(true)` on it immediately before its first main prize claim, then `setBypassSomeAsserts(false)` afterwards. This bypasses checks that assume the wallet has the full round history (Comment-202610038).

@@ -134,8 +134,11 @@ async function deployContractsForTestingAdvanced(
 	cosmicSignatureGameContractName
 ) {
 	hackPrepareHardhatCoverageOnceIfNeeded();
+
+	// [Comment-202612259/]
 	await storeContractDeployedByteCodeAtAddress("FakeArbSys", "0x0000000000000000000000000000000000000064");
 	await storeContractDeployedByteCodeAtAddress("FakeArbGasInfo", "0x000000000000000000000000000000000000006C");
+
 	const deployerSigner = new MyNonceManager(new hre.ethers.Wallet("0xa482f69f1d7e46439c6be45fd58d1281f8fd60bd10b34e91898864e22abf4ee0", hre.ethers.provider));
 	const ownerSigner = new MyNonceManager(new hre.ethers.Wallet("0x76ca1febfcbf4447a32f397ba08d768582bb8fce17cc434f8b667c2a4c81ea50", hre.ethers.provider));
 	const charitySigner = new MyNonceManager(new hre.ethers.Wallet("0x87cc6d37b7d24b0597513b189ab17da83f85a50f4c01490ba356a8603e646410", hre.ethers.provider));

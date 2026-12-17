@@ -2,99 +2,52 @@
 
 #### Introduction
 
-This is a guide on how to upgrade and re-register the Cosmic Signature Game contract.
+Read the [deployment overview](Cosmic-Signature-Contracts-Deployment-Overview.md) first. Each upgrade changes the implementation behind the existing Game proxy. Use the proxy address for all Game calls.
 
-Review `Cosmic-Signature-Contracts-Deployment-And-Registration.md`. Assuming you have completed the steps outlined there.
+#### Prepare the Deployment Branch
 
-The same blockchains are supported.
+For testing, start with a [fresh deployment](Cosmic-Signature-Contracts-Deployment-Overview.md#rehearse-the-upgrade) or [fork Arbitrum One](Cosmic-Signature-Contracts-Deployment-Overview.md#rehearse-on-a-fork-of-arbitrum-one). For production, carry the deployment records forward as follows.
 
-#### Make Copies of Old Files
+1. Switch to the previous deployment Git branch and copy `../output/` and `../runners/.openzeppelin/` to a folder outside the Git repo.
+2. Switch to the branch containing the new implementation and [create a deployment branch](Cosmic-Signature-Contracts-Deployment-And-Registration.md#create-a-deployment-git-branch) from it.
+3. Restore the copies at the same paths on the new branch.
 
-- Switch to the previous deployment Git branch and copy `../output/` and `../runners/.openzeppelin/` to a folder outside the Git repo.
+The upgrade task reads the proxy address from the original deployment report and the current implementation address from the proxy (Comment-202606198). OpenZeppelin uses the manifest to validate the new implementation.
 
-- Switch back to the `main` branch (or whatever branch you will use for the upgrade).
+#### Prepare the Owner Account
 
-#### Create a Deployment Git Branch
-
-- See respective section in `Cosmic-Signature-Contracts-Deployment-And-Registration.md`.
-
-#### Add Old Files
-
-- Move the copies back to `../output/` and `../runners/.openzeppelin/` in the new branch.\
-  The upgrade task reads the proxy address from the deployment report, and OpenZeppelin validates the new implementation against the manifest.
-
-#### Create API Keys
-
-- See respective section in `Cosmic-Signature-Contracts-Deployment-And-Registration.md`.
-
-#### Create Blockchain Accounts
-
-- Assuming you still have the accounts discussed in `Cosmic-Signature-Contracts-Deployment-And-Registration.md`. It's OK if you changed the game contract owner after the deployment.
+- Confirm the network and proxy address in the deployment records. Check that the proxy points to the expected implementation. The proxy's **current owner** must sign the upgrade.
 
 #### Edit Configuration Files
 
-- `../config/deploy-cosmic-signature-contracts-config-<network-name>.json`\
-  Make sure `deployerPrivateKey` matches the current contract owner. But leave it empty for the testnet or mainnet.
-
 - `../config/upgrade-cosmic-signature-game-config-<network-name>-<cosmic-signature-game-contract-name>.json`\
-  It's unlikely that you need to edit it.\
-  The production config files and scripts contain the words `arbitrumOne` and `CosmicSignatureGameV2` (or V3+ when upgrading to respective versions) in their names.
+  Keep `newInitializerMethodName` set to `reinitialize` so the proxy upgrade and initialization happen in one transaction. The initializer relies on the upgrade's owner check (Comment-202606128).
 
-#### Create Hardhat Configuration Variables
+- Open the deployment configuration named by `deploymentConfigurationFilePath`. On `hardhat_on_localhost`, use the owner's local key for `deployerPrivateKey`. On public networks and their forks, leave it empty and [set the Hardhat configuration variables](Cosmic-Signature-Contracts-Deployment-And-Registration.md#create-hardhat-configuration-variables).
 
-- See respective section in `Cosmic-Signature-Contracts-Deployment-And-Registration.md`. Make sure `deployerPrivateKey_<network-name>` matches the current contract owner (unless you provided it in the config file).
+  Note that the fork uses the `arbitrumOne` deployment configuration and report, but the variable name must contain `arbitrumOneFork`.
 
-#### When Testing
+#### Allow Time for the Upgrade
 
-- `CosmicSignatureGameV2` requires that `CosmicSignatureGame` was deployed first and at least 1 bidding round has already completed (Comment-202607079). So, when testing things, before upgrading, you must place a bid and claim the main prize.
+The round must be inactive and `roundActivationTime - block.timestamp` sufficiently large when the upgrade executes.
 
-#### V2-to-V3 Release Checks
-
-- todo-1 Revisit this section.
-
-- Yuriy's comment. Taras'es AI agent has added this section. I normally try to keep things simple and not too verbose, but I mostly preserved this one. Parts of it duplicate other instructions elewhere in this doc.
-
-- Pin the V3 source commit and the deployed V2 proxy, implementation, chain ID, and observation block. Local V2 source has been refactored since deployment; comparing only two current source files is insufficient.
-
-- Keep `newInitializerMethodName` set to `reinitialize`. The task passes it as `upgradeProxy`'s `call`, so the upgrade and initialization occur atomically. `reinitialize` is external without `onlyOwner`; omitting that atomic call leaves its one-time invocation available to another caller (Comment-202606128).
-
-- The committed V3 configurations set both `unsafeAllowRenames` and `unsafeSkipStorageCheck` to `false`. Retain storage validation. The historical V1-to-V2 exception described below is not an instruction to bypass validation for V3.
-
-- Review the values changed by `CosmicSignatureGameV3.reinitialize` (Comment-202610175); other existing configuration is carried forward.
-
-- Run `npm run hardhat-test-quick` from the repository root. In particular, review the `CosmicSignatureGameV3-DeployedV2StorageLayout`, `CosmicSignatureGame-All-Versions-StorageLayout`, and `CosmicSignatureGame-All-Versions-Upgrade` suites. The first uses a committed deployed-V2 layout, not a live fork; the second upgrades local fixtures. No mainnet-fork rehearsal is configured by these scripts.
-
-- Before submitting the real upgrade, separately rehearse the intended transaction against a pinned Arbitrum fork with the actual proxy state and owner. The ordinary localhost runner starts an empty local chain and does not perform this rehearsal automatically.
+- Before the first bid of the current round, you can postpone round activation with `setRoundActivationTime`.
+- Once bidding has started, use `setDelayDurationBeforeRoundActivation` to extend the break after the main prize claim. Wait for the round to end.
 
 #### Run Scripts
 
-- Execute `../runners/run-upgrade-cosmic-signature-game-<network-name>-<cosmic-signature-game-contract-name>.bash`. It will upgrade the game contract.
+- From `tasks/runners/`, execute `./run-upgrade-cosmic-signature-game-<network-name>-<cosmic-signature-game-contract-name>.bash`. On Arbitrum Sepolia, check the [bytecode size limit](Cosmic-Signature-Contracts-Deployment-Overview.md#arbitrum-sepolia-bytecode-size-limit) if the implementation is too large.
 
-- Observe the newly created `../output/upgrade-cosmic-signature-game-report-<network-name>-<cosmic-signature-game-contract-name>.json` file. It contains the newly deployed implementation contract address. The upgrade task checks that its to-be-created report file does not exist yet. It does not access the previous version of the file near Comment-202606198. The file will be read by the registration task.
+- Keep the new `../output/upgrade-cosmic-signature-game-report-<network-name>-<cosmic-signature-game-contract-name>.json` for registration. On the V4+ branch, the task reads the implementation address from the proxy's `Upgraded` event (Comment-202510208). If the report already exists, the task stops before upgrading.
 
-- Only if you are dealing with a mainnet or a testnet, execute `../runners/run-register-upgraded-cosmic-signature-game-<network-name>-<cosmic-signature-game-contract-name>.bash`. It will verify and register the source code of the deployed game implementation contract on ArbiScan.
+- On public networks, run `./run-register-upgraded-cosmic-signature-game-<network-name>-<cosmic-signature-game-contract-name>.bash`. Check on ArbiScan that the proxy points to the new, verified implementation.
 
-- Only if you are dealing with a mainnet or a testnet, on ArbiScan, examine the proxy and implementation contract addresses. Make sure the evidence of the re-registration is there. Review what variables the new contract's `reinitialize` method modified and confirm on ArbiScan that the variables have the expected values.
+- Check the `Initialized` event and any settings changed by `reinitialize` (Comment-202610175). For [V4](../../docs/v4-vs-v3-changes.md), expect `Initialized(4)`. The V4 initializer preserves the V3 settings.
 
-#### Caveats
-
-- See respective section in `Cosmic-Signature-Contracts-Deployment-And-Registration.md`.
-
-- The contract upgrade configuration supports the `unsafeAllowRenames` and `unsafeSkipStorageCheck` params. But avoid setting any of them to `true`.
-
-#### Notes
-
-- See respective section in `Cosmic-Signature-Contracts-Deployment-And-Registration.md`.
-
-- The upgrade is restricted to only the owner and requires the current bidding round to be inactive (`block.timestamp < roundActivationTime`). To increase the inactivity duration, while the current bidding round is active, increase `delayDurationBeforeRoundActivation`, and while no bid has been placed in the current bidding round yet, increase `roundActivationTime` by calling respective setters. Confirm on ArbiScan that in the proxy contarct the variable value has changed.
-
-- (todo-1 Revisit.) Problem is that no V1 deployment Git branch has been created, right? But we do have a codebase snapshot one, as described in `../../docs/codebase-snapshots.md`.
-
-- (todo-1 Revisit.) You might want to test the initial deployment of all contracts and then upgrading the game contract to `CosmicSignatureGameV2`, `CosmicSignatureGameV3`, ..., and then to `CosmicSignatureGameOpenBid`. This is just for a test. It would be incorrect to upgrade to `CosmicSignatureGameOpenBid` after an arbitrary version in the production, even if it was a real useful contract. See Comment-202606084 (todo-1 it has now been removed) and Comment-202606126 for details.\
-  OpenZeppelin would actually disallow the upgrade from V2+ to `CosmicSignatureGameOpenBid`. Storage check would fail. Therefore, in `upgrade-cosmic-signature-game-config-<network-name>-CosmicSignatureGameOpenBid.json` you must set `unsafeSkipStorageCheck` to `true`.
+  todo-1 Rewrite the above if I refactor V4 `reinitialize`.
 
 #### Afterwards
 
 - If necessary, restore `delayDurationBeforeRoundActivation` and/or change `roundActivationTime`.
 
-- See respective section in `Cosmic-Signature-Contracts-Deployment-And-Registration.md`.
+- [Save the deployment records and clean up any persisted secrets](Cosmic-Signature-Contracts-Deployment-And-Registration.md#afterwards).

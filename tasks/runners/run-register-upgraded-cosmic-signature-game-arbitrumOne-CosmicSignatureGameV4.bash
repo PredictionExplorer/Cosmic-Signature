@@ -1,8 +1,9 @@
 #!/usr/bin/bash
 
-'/usr/bin/clear'
+function main()
+{
+	'/usr/bin/clear'
 
-(
 	export HARDHAT_MODE_CODE='2'
 	# export ENABLE_HARDHAT_PREPROCESSOR='true'
 	# export ENABLE_ASSERTS='true'
@@ -12,4 +13,6 @@
 		read '-r' '-n' '1' '-s' '-p' 'Error. The register-upgraded-cosmic-signature-game task failed. Press any key to finish.'
 	fi
 	echo 1>&2
-)
+}
+
+main

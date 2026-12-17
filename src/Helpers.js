@@ -403,34 +403,36 @@ async function waitForTransactionReceipt(transactionResponsePromise_) {
 
 /**
 [Comment-202510208]
-Issue. ChatGPT says that `HardhatRuntimeEnvironment.upgrades.upgradeProxy` doesn't wait
-for the upgrade transaction to be mined.
-So we need this ugly function to reliably get the new implementation contract address.
-A more correct solution would be to find and parse the `IERC1967.Upgraded` event.
-But we would still have to wait for the transaction and its block to be mined.
-It would also be helpful to throw an error if we observe that another block has been mined and/or a timeout expired,
-but the implementation contract address has not changed. But if the upgrade transaction is still pending at that point,
-it would still likely be mined later.
-So keeping it simple for now.
+Issue. This function is a substitute for `HardhatRuntimeEnvironment.upgrades.erc1967.getImplementationAddress`
+immediately after an upgrade.
+`HardhatRuntimeEnvironment.upgrades.upgradeProxy` submits a transaction
+to update the implementation address but does not wait for its completion.
+`proxy_.waitForDeployment` would be inadequate in this case. It would likely return immediately.
+So this function waits for the upgrade transaction and reads the new implementation address
+from the proxy's `Upgraded` event to avoid a possibly stale RPC read.
+Pass the checksummed proxy address to `upgradeProxy` because the comparison near Comment-202612255 is case-sensitive.
 [/Comment-202510208]
-@param {string} proxyAddress_
+@param {import("ethers").BaseContract & {deployTransaction: import("ethers").TransactionResponse}} proxy_
+The contract returned by `upgradeProxy`.
 @param {string} oldImplementationAddress_
-@dev Issue. Should this method have the word `wait` in its name?
 */
-async function safeErc1967GetChangedImplementationAddress(proxyAddress_, oldImplementationAddress_) {
-	// Comment-202409255 applies.
-	const hre = HardhatContext.getHardhatContext().environment;
+async function safeErc1967GetChangedImplementationAddress(proxy_, oldImplementationAddress_) {
+	console.warn("%s", "Warning. Waiting for the contract implementation address update transaction to be executed.");
+	const deployTransactionReceipt_ = await proxy_.deployTransaction.wait();
+	const upgradedTopicHash_ = proxy_.interface.getEvent("Upgraded").topicHash;
+	const proxyAddress_ = await proxy_.getAddress();
 
-	for (;;) {
-		{
-			const newImplementationAddress_ = await hre.upgrades.erc1967.getImplementationAddress(proxyAddress_);
-			if (newImplementationAddress_ != oldImplementationAddress_) {
-				return newImplementationAddress_;
-			}
-		}
-		console.warn("%s", "Warning. Waiting for the contract upgrade transaction to be executed.");
-		await sleepForMilliSeconds(2000);
+	// [Comment-202612255/]
+	const log_ = deployTransactionReceipt_.logs.find((log_) => (log_.topics[0] === upgradedTopicHash_ && log_.address === proxyAddress_));
+
+	if (log_ === undefined) {
+		throw new Error(`No Upgraded event from proxy ${proxyAddress_} in transaction ${deployTransactionReceipt_.hash}.`);
 	}
+	const newImplementationAddress_ = proxy_.interface.decodeEventLog("Upgraded", log_.data, log_.topics).implementation;
+	if (newImplementationAddress_ === oldImplementationAddress_) {
+		throw new Error(`The implementation of proxy ${proxyAddress_} did not change.`);
+	}
+	return newImplementationAddress_;
 }
 
 // #endregion

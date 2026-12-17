@@ -1,8 +1,9 @@
 #!/usr/bin/bash
 
-'/usr/bin/clear'
+function main()
+{
+	'/usr/bin/clear'
 
-(
 	OutcomeCode=0
 	export HARDHAT_MODE_CODE='2'
 	# export ENABLE_HARDHAT_PREPROCESSOR='true'
@@ -38,4 +39,6 @@
 		fi
 		echo 1>&2
 	fi
-)
+}
+
+main

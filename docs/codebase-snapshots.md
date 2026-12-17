@@ -14,6 +14,8 @@ The first eight digits of each branch name are the date of its base commit (`YYY
 | V2 | [20260625-CosmicSignatureGameV2-snapshot](../codebase-snapshots/20260625-CosmicSignatureGameV2-snapshot/) | `3f52eaaf2258` | `b6730805` | `0x50eB3d05d2C463949DE9238D419385594f7AdB97` |
 | V3 | [20261125-CosmicSignatureGameV3-snapshot](../codebase-snapshots/20261125-CosmicSignatureGameV3-snapshot/) | `d9f8b82c` | `d9f8b82c` | `0xc1b97E1b0baC86248653B18706dbC5c8898c5c06` |
 
+The tentative name for the next snapshot is `<date>-CosmicSignatureGameV4-PrizesWalletV2-snapshot`. Use the same name ending in `-deployment` for the corresponding deployment branch.
+
 Tests deploy the V1 game implementation and original prizes wallet from the V1 snapshot, including during Solidity coverage. OpenZeppelin deploys the game proxy. For each other production contract deployed alongside V1, the fixture independently chooses between its V1 artifact and the current Git checkout. Coverage always uses the current build for those contracts.
 
 Tests deploy `RandomWalkNFT` and test-only contracts from the current Git checkout. The original Random Walk NFT contract was deployed years before V1 with older versions of Solidity and OpenZeppelin. The local contract has the same ABI.

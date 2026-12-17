@@ -145,6 +145,12 @@ require("./tasks/src/cosmic-signature-tasks.js");
 // #endregion
 // #region
 
+const arbitrumOneRpcUrl = "https://arb1.arbitrum.io/rpc";
+const forkArbitrumOne = helpersModule.parseBooleanEnvironmentVariable("FORK_ARBITRUM_ONE", false);
+
+// #endregion
+// #region
+
 /** @type {boolean | undefined} */
 let networkIsMainNet = undefined;
 
@@ -163,7 +169,8 @@ function populateNetworkIsMainNetOnce(hre) {
 		case "hardhat":
 		case "hardhat_on_localhost":
 		case "sepolia":
-		case "arbitrumSepolia": {
+		case "arbitrumSepolia":
+		case "arbitrumOneFork": {
 			networkIsMainNet = false;
 			break;
 		}
@@ -390,13 +397,31 @@ const hardhatUserConfig = {
 		hardhat: {
 			chainId: 31337,
 
+			// [Comment-202612246]
+			// Hardhat Node runs on this network.
+			// `scripts/hardhat-node-arbitrumOneFork.bash` runs it.
+			// Clients connect via `arbitrumOneFork`.
+			// Remember about Comment-202612236.
+			// [/Comment-202612246]
+			forking:
+				forkArbitrumOne ?
+				{
+					url: arbitrumOneRpcUrl,
+
+					// [Comment-202612236]
+					// Remember to provide an appropriate value here.
+					// [/Comment-202612236]
+					blockNumber: 516839618,
+				} :
+				undefined,
+
 			// Comment-202501193 relates and/or applies.
 			// We also use this near Comment-202510196.
-			initialDate: (helpersModule.HARDHAT_MODE_CODE == 1) ? "2025-01-01" : undefined,
+			initialDate: (helpersModule.HARDHAT_MODE_CODE === 1 && ( ! forkArbitrumOne )) ? "2025-01-01" : undefined,
 
 			// By default, this is `false`.
 			// Comment-202501193 relates and/or applies.
-			allowBlocksWithSameTimestamp: (helpersModule.HARDHAT_MODE_CODE != 2) ? false : true,
+			allowBlocksWithSameTimestamp: (helpersModule.HARDHAT_MODE_CODE !== 2) ? false : true,
 
 			allowUnlimitedContractSize: true,
 
@@ -461,14 +486,16 @@ const hardhatUserConfig = {
 			// [/Comment-202501193]
 			mining: {
 				// By default, this is `true`.
-				auto: (helpersModule.HARDHAT_MODE_CODE == 1) ? true : false,
+				auto: (helpersModule.HARDHAT_MODE_CODE === 1) ? true : false,
 
 				// By default, this is 0.
-				interval: (helpersModule.HARDHAT_MODE_CODE == 1) ? 0 : 100,
+				// In interval mode, approximate Arbitrum One's 250 ms block time on the fork.
+				// Comment-202510221 relates.
+				interval: (helpersModule.HARDHAT_MODE_CODE === 1) ? 0 : (forkArbitrumOne ? 250 : 100),
 
 				mempool: {
 					// By default, this is "priority".
-					order: (helpersModule.HARDHAT_MODE_CODE == 1) ? "fifo" : "priority",
+					order: (helpersModule.HARDHAT_MODE_CODE === 1) ? "fifo" : "priority",
 				},
 			},
 
@@ -476,7 +503,7 @@ const hardhatUserConfig = {
 		},
 		hardhat_on_localhost: {
 			chainId: 31337,
-			url: "http://localhost:8545/",
+			url: "http://127.0.0.1:8545/",
 
 			// Comment-202509209 applies.
 			gasMultiplier: 1.4,
@@ -501,9 +528,19 @@ const hardhatUserConfig = {
 
 			// accounts: ((process.env.ARBITRUM_SEPOLIA_PRIVATE_KEY ?? "").length > 0) ? [process.env.ARBITRUM_SEPOLIA_PRIVATE_KEY] : [],
 		},
+
+		// Comment-202612246 relates and/or applies.
+		arbitrumOneFork: {
+			chainId: 31337,
+			url: "http://127.0.0.1:8546/",
+
+			// Comment-202509209 applies.
+			gasMultiplier: 1.4,
+		},
+
 		arbitrumOne: {
 			chainId: 42161,
-			url: "https://arb1.arbitrum.io/rpc",
+			url: arbitrumOneRpcUrl,
 
 			// Comment-202509209 applies.
 			gasMultiplier: 1.4,
