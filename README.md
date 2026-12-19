@@ -60,9 +60,8 @@ Cosmic Signature production contracts are in [contracts/production/](contracts/p
 ### Setup
 
 ```bash
-git clone <this-repo>
-cd Cosmic-Signature
-npm ci
+git clone https://github.com/PredictionExplorer/Cosmic-Signature.git &&
+  cd Cosmic-Signature && npm ci
 ```
 
 ### Compile
@@ -86,8 +85,7 @@ npm run hardhat-test-quick
 On systems without `/usr/bin/bash`, run the same quick sequence explicitly:
 
 ```bash
-cd test/runners
-LONG_TEST_MODE_CODE=1 bash test.bash -b
+cd test/runners && LONG_TEST_MODE_CODE=1 bash test.bash -b
 ```
 
 Longer modes are available as `hardhat-test-medium` and `hardhat-test-full`.

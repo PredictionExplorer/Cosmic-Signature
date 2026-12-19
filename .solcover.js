@@ -1,17 +1,17 @@
 // [Comment-202505289]
 //
-// To test for Solidity Coverage, it's recommended to execute "test/runners/coverage.bash".
+// To measure Solidity coverage, run `cd test/runners && ./coverage.bash` from the project root.
 // It does most of the following.
 //
 // Execute the following command:
 // 
-// 'npx' 'hardhat' 'coverage'
+// npx hardhat coverage
 // 
 // To test only specific 1 or more test files:
 //
-// 'npx' 'hardhat' 'coverage' '--testfiles' 'test/tests-src/MyTest1.js'
+// npx hardhat coverage --testfiles test/tests-src/MyTest1.js
 //
-// 'npx' 'hardhat' 'coverage' '--testfiles' 'test/tests-src/{MyTest1.js,MyTest2.js}'
+// npx hardhat coverage --testfiles 'test/tests-src/{MyTest1.js,MyTest2.js}'
 //
 // To test only specific tests, specify a reg-exp pattern that matches their titles near Comment-202505171.
 // 
@@ -19,9 +19,9 @@
 // coverage/
 // coverage.json
 // 
-// "coverage.json" isn't intended to be read by humans.
+// `coverage.json` isn't intended to be read by humans.
 //
-// To find parts of the code that are not covered, cd to "coverage/" and search the following in all files in the folder tree:
+// To find parts of the code that are not covered, cd to `coverage/` and search the following in all files in the folder tree:
 //
 // title=
 //

@@ -11,16 +11,16 @@ https://github.com/crytic/slither/wiki/Usage
 - Make sure Python is already installed.
 
   ```bash
-  python3  --version
+  python3 --version
   ```
 
 - If necessary, install PIP.\
   Begin with checking that it's not yet installed.
 
   ```bash
-  pip3  --version
+  pip3 --version
   sudo apt install python3-pip
-  pip3  --version
+  pip3 --version
   ```
 
 - Install Slither.\

@@ -3,7 +3,10 @@
 -xartifacts/*
 -xcache/*
 -xcodebase-snapshots/*
+
+# Comment-202505307 applies.
 -xeslint/eslint-1-report.bak.txt
 -xeslint/eslint-1-report.txt
+
 -xnode_modules/*
 -xpackage-lock.json

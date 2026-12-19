@@ -59,16 +59,16 @@
 # Hardhat Ignition default folder for deployments against a local node.
 # /ignition/deployments/chain-31337/
 
-# Comment-202409124 applies.
-/solhint/check-1-output.txt
-!/solhint/check-1-output.txt/
+# # Comment-202409124 applies.
+# /solhint/check-1-output.txt
+# !/solhint/check-1-output.txt/
 
-# Comment-202409112 applies.
-/slither/slither-1-output.md
-!/slither/slither-1-output.md/
+# # Comment-202409112 applies.
+# /slither/slither-1-output.md
+# !/slither/slither-1-output.md/
 
-# Comment-202409014 applies.
-/smtchecker/compile-1-output/
+# # Comment-202409014 applies.
+# /smtchecker/compile-1-output/
 
 # Comment-202505307 applies.
 /eslint/eslint-1-report.txt
@@ -77,7 +77,7 @@
 !/eslint/eslint-1-report.bak.txt/
 
 # /tasks/output/
-/live-blockchain-testing/output/
+# /live-blockchain-testing/output/
 /certora/.venv/
 /certora/emv*
 

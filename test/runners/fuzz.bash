@@ -11,74 +11,69 @@
 #   FUZZ_MULTI=8 ./fuzz.bash  # additional N soak runs with random seeds
 #   LONG_TEST_MODE_CODE=1 ./fuzz.bash   # quick CI profile (single bounded campaign)
 
-'/usr/bin/clear'
+declare -g -i outcomeCodeBitMask=0
 
-(
-	OutcomeCode=0
+function main()
+{
+	clear
 
-	RunFuzz() {
-		# $1 = ENABLE_HARDHAT_PREPROCESSOR, $2 = ENABLE_ASSERTS, $3 = ENABLE_SMTCHECKER, $4 = label
-		if [ ${OutcomeCode} -lt 2 ]; then
-			echo ''
-			echo '=================================================================='
-			echo "  FUZZ RUN: ${4}"
-			echo '=================================================================='
-			export ENABLE_HARDHAT_PREPROCESSOR="${1}"
-			export ENABLE_ASSERTS="${2}"
-			export ENABLE_SMTCHECKER="${3}"
-			'npx' 'hardhat' 'test' 'test/tests-src/FuzzTest.js'
-			if [ $? -ne 0 ]; then
-				read '-r' '-n' '1' '-s' '-p' "Error. Fuzz run \"${4}\" failed. Press any key to finish."
-				OutcomeCode=2
-			fi
-		fi
-	}
+	if [[ ! "${FUZZ_MULTI:-0}" =~ ^[0-9]+$ ]] ; then
+		read -r -n 1 -s -p 'Error. FUZZ_MULTI shall be a nonnegative integer. Press any key to finish.'
+		echo 1>&2
+		return 4
+	fi
+	local -i -r numSoakRuns_=$(( 10#${FUZZ_MULTI:-0} ))
 
-	if [ ${OutcomeCode} -lt 2 ]; then
-		cd '--' '../..'
-		if [ $? -ne 0 ]; then
-			read '-r' '-n' '1' '-s' '-p' 'Error. Could not cd to the project root. Press any key to finish.'
-			OutcomeCode=2
-		fi
+	if ! cd -- ../.. ; then
+		read -r -n 1 -s -p 'Error. Could not cd to the project root. Press any key to finish.'
+		echo 1>&2
+		return 4
 	fi
 
-	if [ ${OutcomeCode} -lt 2 ]; then
-		# export HACK_SUPPORT_BIGINT_TOJSON='true'
-		export HARDHAT_MODE_CODE='1'
-	fi
+	# local -r -x HACK_SUPPORT_BIGINT_TOJSON=true
+	local -i -r -x HARDHAT_MODE_CODE=1
 
 	# Production-like build (no preprocessor, no asserts) - closest to mainnet bytecode.
-	RunFuzz 'false' 'false' '0' 'production-like'
+	tryRunFuzzTest false false 0 production-like
 
-	# Assert-enabled build - compiles in the Solidity `assert`-only internal consistency checks
-	# and the `reinitialize` round-0 / prev-version guards.
-	RunFuzz 'true' 'true' '0' 'asserts-enabled'
-
-	RunFuzz 'true' 'true' '1' 'asserts-and-preprocessing-for-SMTChecker-enabled'
+	# Assert-enabled builds.
+	tryRunFuzzTest true true 0 asserts-enabled
+	tryRunFuzzTest true true 1 asserts-and-preprocessing-for-SMTChecker-enabled
 
 	# Optional multi-seed soak (production-like) for deeper coverage.
-	if [ ${OutcomeCode} -lt 2 ] && [ -n "${FUZZ_MULTI}" ]; then
-		export ENABLE_HARDHAT_PREPROCESSOR='false'
-		export ENABLE_ASSERTS='false'
-		export ENABLE_SMTCHECKER='0'
+	if (( numSoakRuns_ > 0 && (outcomeCodeBitMask & 4) == 0 )) ; then
 		unset FUZZ_SEED
-		Index=0
-		while [ ${Index} -lt ${FUZZ_MULTI} ] && [ ${OutcomeCode} -lt 2 ]; do
-			Index=$((Index + 1))
-			echo ''
-			echo '=================================================================='
-			echo "  FUZZ SOAK RUN ${Index}/${FUZZ_MULTI} (random seed)"
-			echo '=================================================================='
-			'npx' 'hardhat' 'test' 'test/tests-src/FuzzTest.js'
-			if [ $? -ne 0 ]; then
-				read '-r' '-n' '1' '-s' '-p' "Error. Fuzz soak run ${Index} failed (see the printed FUZZ_SEED to reproduce). Press any key to finish."
-				OutcomeCode=2
-			fi
+		local -i index_
+		for (( index_ = 1; index_ <= numSoakRuns_; ++ index_ )) ; do
+			tryRunFuzzTest false false 0 "soak run ${index_}/${numSoakRuns_} (random seed)"
 		done
 	fi
 
-	if [ ${OutcomeCode} -lt 2 ]; then
-		echo ''
-		echo 'All fuzz runs passed.'
+	if (( (outcomeCodeBitMask & 4) == 0 )) ; then
+		echo $'\nAll fuzz runs passed.'
 	fi
-)
+	return "${outcomeCodeBitMask}"
+}
+
+function tryRunFuzzTest()
+{
+	if (( outcomeCodeBitMask & 4 )) ; then
+		return
+	fi
+
+	local -r -x ENABLE_HARDHAT_PREPROCESSOR="${1}"
+	local -r -x ENABLE_ASSERTS="${2}"
+	local -i -r -x ENABLE_SMTCHECKER="${3}"
+	local -r label_="${4}"
+
+	echo $'\n=================================================================='
+	echo "  FUZZ RUN: ${label_}"
+	echo ==================================================================
+	if ! npx hardhat test test/tests-src/FuzzTest.js ; then
+		read -r -n 1 -s -p "Error. Fuzz run ${label_} failed. See the printed FUZZ_SEED to reproduce. Press any key to finish."
+		echo 1>&2
+		outcomeCodeBitMask=$(( outcomeCodeBitMask | 4 ))
+	fi
+}
+
+main

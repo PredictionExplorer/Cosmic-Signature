@@ -4,19 +4,19 @@
 
 function main()
 {
-	'/usr/bin/clear'
+	clear
 
 	# Remember to specify the fork block near Comment-202612236.
-	export FORK_ARBITRUM_ONE='true'
+	local -r -x FORK_ARBITRUM_ONE=true
 
-	export HARDHAT_MODE_CODE='2'
+	local -i -r -x HARDHAT_MODE_CODE=2
 
 	# Comment-202702021 applies.
-	'npx' 'hardhat' 'node' '--hostname' '127.0.0.1' '--port' '8546'
+	if ! npx hardhat node --hostname 127.0.0.1 --port 8546 ; then
 
-	if [ $? -ne 0 ]; then
-		read '-r' '-n' '1' '-s' '-p' 'Error. "hardhat node" failed. Press any key to finish.'
+		read -r -n 1 -s -p 'Error. Hardhat Node failed. Press any key to finish.'
 		echo 1>&2
+		return 4
 	fi
 }
 

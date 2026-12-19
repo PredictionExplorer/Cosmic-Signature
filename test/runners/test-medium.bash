@@ -1,3 +1,19 @@
 #!/usr/bin/bash
 
-LONG_TEST_MODE_CODE=2 exec ./test.bash "${@}"
+function main()
+{
+	local -i -r -x LONG_TEST_MODE_CODE=2
+
+	shopt -s execfail
+	if ! exec ./test.bash "${@}" ; then
+		if [[ "${1}" == -b ]] ; then
+			echo 'Error. Could not start test.bash .' 1>&2
+		else
+			read -r -n 1 -s -p 'Error. Could not start test.bash . Press any key to finish.'
+			echo 1>&2
+		fi
+		return 4
+	fi
+}
+
+main "${@}"

@@ -20,8 +20,7 @@ The local and Arbitrum Sepolia deployment and upgrade scripts enable Solidity as
 Run each script from its own folder. For a fresh local chain, open a separate terminal at the project root and leave the node running throughout the rehearsal.
 
 ```bash
-cd scripts
-./hardhat-node.bash
+cd scripts && ./hardhat-node.bash
 ```
 
 Run the deployment, upgrade and registration scripts from `tasks/runners/`. Registration verifies the source code on ArbiScan and applies only to public networks.

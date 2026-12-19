@@ -22,10 +22,9 @@ But instead of executing loose commands in the terminal, prefer executing script
 
    ```bash
    git clone https://github.com/PredictionExplorer/Cosmic-Signature.git
-   cd Cosmic-Signature
    ```
 
-3. Install Node.js dependencies using the committed lockfile.
+3. From the project root, install Node.js dependencies using the committed lockfile.
 
    ```bash
    npm ci
@@ -42,8 +41,7 @@ Other environment variables are listed further.
 1. **Compile all builds**.
 
    ```bash
-   cd contracts-compiling/runners
-   ./compile.bash
+   cd contracts-compiling/runners && ./compile.bash
    ```
 
    `compile.bash` incrementally compiles the build configurations used by the Hardhat test runner script (Comment-202503282).
@@ -59,7 +57,7 @@ Other environment variables are listed further.
    Set the desired environment variables below and run `npx hardhat compile` from the project root. Add `--force` to force recompilation.
 
    Following are optional environment variables that affect the compilation:\
-   `ENABLE_HARDHAT_PREPROCESSOR = true` enables a preprocessor for conditional compilation. \
+   `ENABLE_HARDHAT_PREPROCESSOR=true` enables a preprocessor for conditional compilation. \
    `ENABLE_ASSERTS` (according to Comment-202408155, ignored and assumed to be `false` when `ENABLE_HARDHAT_PREPROCESSOR` is not `true`).\
    `ENABLE_SMTCHECKER` (according to Comment-202410099, ignored and assumed to be zero when `ENABLE_HARDHAT_PREPROCESSOR` is not `true`).\
    They are documented in comments in `src/Helpers.js`.\
