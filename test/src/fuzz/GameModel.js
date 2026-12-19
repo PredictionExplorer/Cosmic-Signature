@@ -22,7 +22,7 @@ const {
 // #region `GameModel`
 
 /**
-Exact JS shadow model of the `CosmicSignatureGame` (V1, V2, and V3) deterministic state machine.
+Exact JS shadow model of the `CosmicSignatureGame` (V1 through V4) deterministic state machine.
 
 The fuzz engine controls every block timestamp, so all prices, rewards, durations, champion
 transitions, and `mainPrizeTime` values are exactly predictable. This class mirrors:
@@ -289,10 +289,7 @@ class GameModel {
 		return int256ToUint256(this.chronoWarriorDuration);
 	}
 
-	/**
-	Whether the active code uses V1 mechanics (fixed bid CST reward, divisor-based CST Dutch auction,
-	`mainPrizeTime` clamped to `block.timestamp`).
-	*/
+	/** Whether the active code uses V1's fixed bid CST reward and divisor-based CST Dutch auction. */
 	isV1Like() {
 		return this.version === 1;
 	}
@@ -383,8 +380,8 @@ class GameModel {
 
 	/**
 	Exact prices for `count_` consecutive ETH bids in one block at timestamp `ts_`.
-	Mirrors how each bid escalates the base price (`nextEthBidPrice = base + base / div + 1`) and, in V3,
-	how each bid's `_extendMainPrizeTime` moves the premium window before the next bid prices in.
+	Each bid increases the base price (`nextEthBidPrice = base + base / div + 1`) and extends the deadline
+	before the next bid's premium is calculated.
 	Does not mutate the model.
 	@returns {bigint[]}
 	*/
@@ -392,13 +389,12 @@ class GameModel {
 		const prices_ = [];
 		let base_ = this.getNextEthBidPriceBase(ts_);
 		let mainPrizeTime_ = this.mainPrizeTime;
-		const increment_ = this.getMainPrizeTimeIncrement();
 		for (let index_ = 0; index_ < count_; ++ index_) {
 			const price_ = this.addLateBidPremiumIfNeeded(base_, ts_, mainPrizeTime_);
 			prices_.push(price_);
 			base_ = tryIncreaseValueExponentially(base_, this.ethBidPriceIncreaseDivisor) + 1n;
 			// All burst bids are non-first bids, so `_extendMainPrizeTime` runs for each of them.
-			mainPrizeTime_ = this.isV1Like() ? (maxBigInt(mainPrizeTime_, ts_) + increment_) : (mainPrizeTime_ + increment_);
+			mainPrizeTime_ = this._getExtendedMainPrizeTime(mainPrizeTime_, ts_);
 		}
 		return prices_;
 	}
@@ -593,14 +589,13 @@ class GameModel {
 	// #endregion
 	// #region Bid application
 
-	/** Mirrors `_extendMainPrizeTime` (V1 clamps to `block.timestamp`; V2 does not). */
-	_extendMainPrizeTime(ts_) {
-		const increment_ = this.getMainPrizeTimeIncrement();
-		if (this.isV1Like()) {
-			this.mainPrizeTime = maxBigInt(this.mainPrizeTime, ts_) + increment_;
-		} else {
-			this.mainPrizeTime += increment_;
-		}
+	/**
+	Mirrors `_extendMainPrizeTime` without changing the model.
+	Comment-202606175 applies.
+	*/
+	_getExtendedMainPrizeTime(mainPrizeTime_, ts_) {
+		const base_ = (this.version === 2 || this.version === 3) ? mainPrizeTime_ : maxBigInt(mainPrizeTime_, ts_);
+		return base_ + this.getMainPrizeTimeIncrement();
 	}
 
 	/** Mirrors `_bidCommon` (after bid-type-specific logic). */
@@ -611,7 +606,7 @@ class GameModel {
 			this.mainPrizeTime = ts_ + this.getInitialDurationUntilMainPrize();
 		} else {
 			this._updateChampionsIfNeeded(ts_);
-			this._extendMainPrizeTime(ts_);
+			this.mainPrizeTime = this._getExtendedMainPrizeTime(this.mainPrizeTime, ts_);
 		}
 		this.lastBidderAddress = bidderAddress_.toLowerCase();
 		const round_ = this._currentRound();

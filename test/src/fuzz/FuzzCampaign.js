@@ -659,7 +659,7 @@ class FuzzCampaign {
 			return;
 		}
 		// Build 2-3 sequential ETH bids at the same timestamp, applying the model in submission order.
-		// Each bid increases the next base price and extends `mainPrizeTime`, moving the V3 premium window.
+		// Each bid increases the next base price and extends `mainPrizeTime`, shifting the late bid premium window.
 		// The model accounts for these changes so each bid sends its exact price without a refund.
 		const ts_ = this.engine.clampTs(this.engine.planTs(this.engine.boundaryCandidates()));
 		const count_ = this.engine.randomIntRange(2, 3);

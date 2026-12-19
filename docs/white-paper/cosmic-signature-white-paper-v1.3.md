@@ -165,6 +165,7 @@ to the stored deadline.
 
 <!-- Comment-202606059 applies to the increment update; Comment-202606175 applies to deadline extension.
 todo-1 Comment-202606175 has been shortened. Revisit this text and why the comment is mentioned here.
+todo-1 Dec 19 update: the comment and the logic near it have now been rewritten.
 -->
 
 The increment began at one hour. On finalization it becomes

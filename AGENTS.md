@@ -66,7 +66,7 @@
 - Perform AI or human todos only if requested to do so in the prompt. Delete every todo that you have completed.
 - If you are not to perform a todo, use it as context. For example, if the prompt says to develop tests and a todo says to confirm a certain relevant behavior, consider proposing a test for that case.
 - Comments and docs should be brief, but clear to someone with limited familiarity with the project. When referring to project-specific concepts, use their full or clearly descriptive names. Avoid slash-style shorthand and do not omit words needed for clarity.
-- Use and preserve introductory words and phrases such as "Note that", "Actually", "However", and "It's important to" when they help draw attention to important points, exceptions, or potential issues. Brevity should not come at the expense of emphasis.
+- Use and preserve introductory words and phrases such as "Note that", "Actually", "Therefore", "However", and "It's important to" when they help draw attention to important points, exceptions, or potential issues. Brevity should not come at the expense of emphasis.
 - Explain non-obvious intricacies in comments. For example, explain dependencies of logic in different parts of the codebase.
 - That said, when performing a refactoring or editing, it can be helpful for me if you explain non-obvious intricacies related to the refactoring in detail in verbose temporary to-be-deleted comments. Format them as follows:
 

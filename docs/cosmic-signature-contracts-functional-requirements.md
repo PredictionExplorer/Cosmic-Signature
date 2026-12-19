@@ -58,7 +58,7 @@ It describes the production source in this branch and the historical behavior of
 
 - `roundActivationTime`. The current bidding round activation time. Starting at this point in time, people will be allowed to place bids.
 
-- `mainPrizeTime`. The time when the last bidder will be granted the premission to claim the main prize.
+- `mainPrizeTime`. The time when the last bidder will be permitted to claim the main prize.
 
 - `charityAddress`. In `CharityWallet`, this is the ultimate beneficiary. In `CosmicSignatureGameStorage` and its V2+ counterpart, it is the recipient of the Game's charity ETH allocation, which has been configured to be our own `CharityWallet`. See Comment-202411078 for details.
 
@@ -76,7 +76,7 @@ Users are allowed to place bids during the active stage.
 
 When a bid is placed, `mainPrizeTime` gets updated (the logic is described in a separate section).
 
-When `block.timestamp` reaches `mainPrizeTime`, the last bidder is granted the right to claim main prize. But if they do not do so by the time `block.timestamp` reaches `mainPrizeTime` plus a configurble timeout, main prize becomes available to claim by anybody.
+The last bidder is permitted to claim the main prize at `mainPrizeTime`. Anybody can claim it at `mainPrizeTime + timeoutDurationToClaimMainPrize`.
 
 When main prize gets claimed, the caller is declared the round's main prize winner and receives main ETH prize, other winners are selected and awarded with their prizes, the current round ends and the next one begins in the inactive mode by changing `roundActivationTime` to `block.timestamp` plus a configurable duration.
 
@@ -113,7 +113,7 @@ Again, a Dutch auction is used for: (1) the first ETH bid price in a nonzero rou
 
 ### `mainPrizeTime` Update Logic
 
-The first bid sets `mainPrizeTime` to the block timestamp plus a configurable duration. Each subsequent bid extends that deadline by a shorter configurable duration.
+The first bid sets `mainPrizeTime` to the block timestamp plus a configurable duration. Each subsequent bid adds a configurable increment to the later of `mainPrizeTime` and `block.timestamp`. See Comment-202606175 for pros and cons of this logic.
 
 ### Bidding Rules
 
@@ -173,7 +173,7 @@ Some prize winners are picked randomly. We have done our best to generate high q
 
 ### Exponential Duration Increase
 
-At the end of each round, the following configurable durations automatically increase exponentially by a configurable fraction: ETH Dutch auction duration; initial duration until main prize (used to calculate `mainPrizeTime` on the first bid in a round); `mainPrizeTime` increment (by how much `mainPrizeTime` gets extended on each subsequent bid in a round); in V3+, the duration before `mainPrizeTime` during which a premium is added to the bid price. In V1, CST Dutch auction duration is increased as well; in V2, it's reduced on each ETH bid and increased on each CST bid by a separate configurable fraction.
+At the end of each round, the ETH Dutch auction duration, the initial duration until the main prize, the `mainPrizeTime` increment and the late bid premium window grow by a configurable fraction.
 
 ### Cosmic Signature and Random Walk NFT Staking
 

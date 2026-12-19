@@ -302,9 +302,9 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 
 	/// @notice
 	/// [Comment-202412152]
-	/// The time when the last bidder will be granted the premission to claim the main prize.
-	/// On the first bid in a round, we set this based on `mainPrizeTimeIncrementInMicroSeconds / initialDurationUntilMainPrizeDivisor`.
-	/// On each subsequent bid, we increase this based on `mainPrizeTimeIncrementInMicroSeconds`.
+	/// The time when the last bidder will be permitted to claim the main prize.
+	/// The first bid sets this to `block.timestamp` plus `getInitialDurationUntilMainPrize()`.
+	/// Each subsequent bid adds `getMainPrizeTimeIncrement()` to the later of this time and `block.timestamp`.
 	/// [/Comment-202412152]
 	/// Comment-202501022 applies.
 	/// @dev Comment-202606175 relates.
@@ -325,10 +325,11 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// Comment-202411064 applies.
 	uint256 public mainPrizeTimeIncrementIncreaseDivisor;
 
-	/// @notice If the main prize winner doesn't claim the prize within this timeout, anybody will be welcomed to claim it.
+	/// @notice Anybody can claim the main prize once this timeout has elapsed since `mainPrizeTime`.
 	/// Comment-202411064 applies.
 	/// Comment-202412312 applies.
 	/// See also: `PrizesWalletV2.timeoutDurationToWithdrawPrizes`.
+	/// @dev Comment-202606175 relates.
 	uint256 public timeoutDurationToClaimMainPrize;
 
 	/// @notice The percentage of ETH in the Game contract account to be paid to the main prize beneficiary.

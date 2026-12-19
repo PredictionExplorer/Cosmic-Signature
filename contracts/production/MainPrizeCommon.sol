@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 pragma solidity =0.8.34;
 
+import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
 import { CosmicSignatureConstants } from "./libraries/CosmicSignatureConstants.sol";
 import { CosmicSignatureGameStorage } from "./CosmicSignatureGameStorage.sol";
 import { ISystemEvents } from "./interfaces/ISystemEvents.sol";
@@ -55,11 +56,16 @@ abstract contract MainPrizeCommon is
 		// #enable_smtchecker */
 		{
 			// [Comment-202606175]
-			// If after this update `mainPrizeTime` does not end up in the future,
-			// the new last bidder (`msg.sender`) can bid and claim the main prize within one transaction.
+			// If the deadline has passed, start the increment at the current block timestamp.
+			// This prevents a bidder from bidding and claiming the main prize in one transaction.
+			// Issue. Each bid also postpones the time when anybody can claim the prize.
+			// As a result, an unchallenged bidder can prolong the round at zero or negative net CST cost
+			// if the reward for each previous bid covers the next bid's price
+			// before the `timeoutDurationToClaimMainPrize` timeout expires.
 			// [/Comment-202606175]
+			uint256 mainPrizeCorrectedTime_ = Math.max(mainPrizeTime, block.timestamp);
 			uint256 mainPrizeTimeIncrement_ = getMainPrizeTimeIncrement();
-			mainPrizeTime += mainPrizeTimeIncrement_;
+			mainPrizeTime = mainPrizeCorrectedTime_ + mainPrizeTimeIncrement_;
 		}
 	}
 }

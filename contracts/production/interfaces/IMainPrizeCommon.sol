@@ -2,6 +2,7 @@
 pragma solidity =0.8.34;
 
 interface IMainPrizeCommon {
+	/// @notice Comment-202412152 relates.
 	function getInitialDurationUntilMainPrize() external view returns (uint256);
 
 	/// @return The number of seconds until the last bidder will be permitted to claim the main prize,
@@ -9,5 +10,6 @@ interface IMainPrizeCommon {
 	/// Comment-202501022 applies.
 	function getDurationUntilMainPrize() external view returns (int256);
 
+	/// @notice Comment-202412152 relates.
 	function getMainPrizeTimeIncrement() external view returns (uint256);
 }

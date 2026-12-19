@@ -4,6 +4,7 @@ const { expect } = require("chai");
 const { describe, it } = require("mocha");
 const hre = require("hardhat");
 // const { chai } = require("@nomicfoundation/hardhat-chai-matchers");
+const { SECONDS_PER_HOUR } = require("../../src/CosmicSignatureConstants.js");
 const { generateRandomUInt256, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { testAcrossGameVersions, activateRoundBidAndClaimMainPrize } = require("../src/GameRoundTestHelpers.js");
 
@@ -542,7 +543,10 @@ describe("CosmicSignatureGame-All-Versions-SystemManagement", function () {
 
 			await waitForTransactionReceipt(contracts_.signers[3].sendTransaction({to: contracts_.cosmicSignatureGameProxyAddress, value: await cosmicSignatureGameProxyForOwner_.getNextEthBidPriceAdvanced(1n),}));
 			randomNumber1_ ^= 1n;
-			await waitForTransactionReceipt(cosmicSignatureGameProxyForOwner_.setDelayDurationBeforeRoundActivation(randomNumber1_));
+
+			// Leave time for consecutive upgrades and wallet replacement even when V2 and V3 play no rounds.
+			await waitForTransactionReceipt(cosmicSignatureGameProxyForOwner_.setDelayDurationBeforeRoundActivation(SECONDS_PER_HOUR + randomNumber1_));
+
 			await expect(cosmicSignatureGameProxyForOwner_.setRoundActivationTime(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "BidHasBeenPlacedInCurrentRound");
 
 			const mainPrizeTime_ = await cosmicSignatureGameProxyForSigner_.mainPrizeTime();

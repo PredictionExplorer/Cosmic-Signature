@@ -12,7 +12,7 @@ const {
 	DEFAULT_CHARITY_ETH_DONATION_AMOUNT_PERCENTAGE_V3,
 } = require("../../src/CosmicSignatureConstants.js");
 const { generateRandomUInt16, generateRandomUInt256, waitForTransactionReceipt } = require("../../src/Helpers.js");
-const { activateCurrentRound, mineAtOrAfter, getLatestBlockTimestamp } = require("../src/GameV2UpgradeTestHelpers.js");
+const { activateCurrentRound, findParsedEvent, getLatestBlockTimestamp } = require("../src/GameV2UpgradeTestHelpers.js");
 const { testAcrossGameVersions, bidWithEthAt } = require("../src/GameRoundTestHelpers.js");
 const { DEFAULT_PAID_ETH_PRIZE_AMOUNT_PERCENTAGE_V3 } = require("../src/GameV3UpgradeTestHelpers.js");
 const { configureRewardAndDeployHostileBidder, hostileBidWithEthAt, deployHostileBidder } = require("../src/AdversarialTestHelpers.js");
@@ -105,19 +105,64 @@ describe("CosmicSignatureGame-All-Versions-MainPrize", function () {
 		});
 	});
 
-	it("allows a late bidder to bid and immediately claim when mainPrizeTime remains in the past", async function () {
-		await testAcrossGameVersions(async (contracts_, game_, roundNum_) => {
+	// Comment-202606175 relates.
+	it("extends a future deadline and gives a late bidder a full increment in V1 and V4", async function () {
+		await testAcrossGameVersions(async (contracts_, game_, roundNum_, version_) => {
 			await activateCurrentRound(game_, contracts_.ownerSigner);
 			const firstBidder_ = contracts_.signers[2];
 			await bidWithEthAt(game_, firstBidder_, await getLatestBlockTimestamp() + 1n);
-			await mineAtOrAfter(await game_.mainPrizeTime() + await game_.getMainPrizeTimeIncrement() + 100n);
+			const initialDeadline_ = await game_.mainPrizeTime();
+			const increment_ = await game_.getMainPrizeTimeIncrement();
+			await bidWithEthAt(game_, firstBidder_, initialDeadline_ - 1n);
+			const extendedDeadline_ = initialDeadline_ + increment_;
+			expect(await game_.mainPrizeTime()).equal(extendedDeadline_);
+
 			const lateBidder_ = contracts_.signers[3];
-			await bidWithEthAt(game_, lateBidder_, await getLatestBlockTimestamp() + 1n);
-			expect(await game_.mainPrizeTime()).lte(await getLatestBlockTimestamp());
+			const lateBidTime_ = extendedDeadline_ + increment_ + 100n;
+			const receipt_ = await bidWithEthAt(game_, lateBidder_, lateBidTime_);
+			const fullIncrement_ = version_ === 1 || version_ >= 4;
+			const deadline_ = (fullIncrement_ ? lateBidTime_ : extendedDeadline_) + increment_;
+			expect(await game_.mainPrizeTime()).equal(deadline_);
+			expect(findParsedEvent(receipt_, game_, "BidPlaced").args.mainPrizeTime).equal(deadline_);
 			await expect(game_.connect(firstBidder_).claimMainPrize()).revertedWithCustomError(game_, "MainPrizeClaimDenied");
+			if (fullIncrement_) {
+				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(deadline_ - 1n)]);
+				await expect(game_.connect(lateBidder_).claimMainPrize()).revertedWithCustomError(game_, "MainPrizeEarlyClaim");
+				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(deadline_)]);
+			}
 			await waitForTransactionReceipt(game_.connect(lateBidder_).claimMainPrize());
 			expect(await game_.roundNum()).equal(roundNum_ + 1n);
-		}, 2);
+		});
+	});
+
+	// Comment-202606175 relates.
+	it("postpones public claims when the same bidder repeatedly bids at zero CST", async function () {
+		await testAcrossGameVersions(async (contracts_, game_, roundNum_, version_) => {
+			await activateCurrentRound(game_, contracts_.ownerSigner);
+			const bidder_ = contracts_.signers[2];
+			const other_ = contracts_.signers[3];
+			await bidWithEthAt(game_, bidder_, await getLatestBlockTimestamp() + 1n);
+			const increment_ = await game_.getMainPrizeTimeIncrement();
+			const timeout_ = await game_.timeoutDurationToClaimMainPrize();
+			let deadline_ = await game_.mainPrizeTime();
+			for (let bidIndex_ = 0; bidIndex_ < 2; ++ bidIndex_) {
+				// The bid gets mined just as anybody could have claimed the prize.
+				const bidTime_ = deadline_ + timeout_;
+				const balanceBefore_ = await contracts_.cosmicSignatureToken.balanceOf(bidder_.address);
+				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_)]);
+				await waitForTransactionReceipt(game_.connect(bidder_).bidWithCst(0n, "", 0n));
+				expect(await contracts_.cosmicSignatureToken.balanceOf(bidder_.address)).greaterThan(balanceBefore_);
+				deadline_ = ((version_ === 3) ? deadline_ : bidTime_) + increment_;
+				expect(await game_.mainPrizeTime()).equal(deadline_);
+			}
+
+			const publicClaimTime_ = deadline_ + timeout_;
+			await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(publicClaimTime_ - 1n)]);
+			await expect(game_.connect(other_).claimMainPrize()).revertedWithCustomError(game_, "MainPrizeClaimDenied");
+			await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(publicClaimTime_)]);
+			await waitForTransactionReceipt(game_.connect(other_).claimMainPrize());
+			expect(await game_.roundNum()).equal(roundNum_ + 1n);
+		}, 3);
 	});
 
 	it("The StakingWalletCosmicSignatureNft.deposit method reversal", async function () {

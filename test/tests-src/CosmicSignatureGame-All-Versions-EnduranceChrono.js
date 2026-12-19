@@ -210,19 +210,21 @@ const SCENARIOS = [
 		});
 	},
 
-	// In V2+, `mainPrizeTime` can remain in the past after a bid, so the bidder can claim the main prize in the same block.
+	// Bob's bid lasts zero seconds if he can claim in the same block.
 	// Comment-202606175 relates.
-	async function playBidAndClaimInOneBlock(contracts_, game_, roundNum_, version_) {
+	async function playLateBidAndClaim(contracts_, game_, roundNum_, version_) {
 		const [alice_, bob_,] = contracts_.signers.slice(1, 3);
 		await configureShortRound(contracts_, game_);
 		const timeStamp_ = (await getLatestBlockTimestamp()) + 1000n;
 
 		await bidWithEthAt(game_, alice_, timeStamp_);
-		if (version_ < 2) {
-			// In V1, a bid always moves `mainPrizeTime` to the future.
+		if (version_ === 1 || version_ >= 4) {
+			// Bob's bid lasts 100 seconds. Alice remains Endurance Champion until the claim.
 			await bidWithEthAt(game_, bob_, timeStamp_ + 1000n);
-			await claimMainPrizeAndCheckChampions(game_, bob_, roundNum_, version_, await game_.mainPrizeTime(), {
-				enduranceChampion: alice_, chronoWarrior: alice_,
+			await claimMainPrizeAndCheckChampions(game_, bob_, roundNum_, version_, timeStamp_ + 1100n, {
+				enduranceChampion: alice_, enduranceChampionDuration: 1000n,
+				chronoWarrior: alice_, chronoWarriorDuration: 1100n,
+				isSameBid: true,
 			});
 			return;
 		}
