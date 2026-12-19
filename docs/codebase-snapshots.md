@@ -24,7 +24,7 @@ Each subsequent snapshot name identifies the new contracts at that milestone. Te
 
 Multi-round tests vary the state carried into each upgrade. Before upgrading, they play 1-4 rounds on V1 and independently choose 0-4 rounds on each later version. The final version normally plays four rounds. The mock VNext supports only the upgrade and plays none. See Comment-202612204.
 
-Tests select artifacts by **codebase snapshot index**. In `src/CodebaseSnapshotTestHelpers.js`, indices `0`, `1`, and `2` select the V1, V2, and V3 snapshot artifacts. The next index (currently `3`) selects the build from the current Git checkout. Append new snapshots in deployment order so each release keeps its index. A release that deploys only a wallet also gets its own index.
+Tests select artifacts by **codebase snapshot index**. In `src/CodebaseSnapshotTestingHelpers.js`, indices `0`, `1`, and `2` select the V1, V2, and V3 snapshot artifacts. The next index (currently `3`) selects the build from the current Git checkout. Append new snapshots in deployment order so each release keeps its index. A release that deploys only a wallet also gets its own index.
 
 `withCodebaseSnapshotArtifacts` selects the matching Hardhat build configuration for the duration of an action. Each Mocha worker creates an artifact manager and a private copy of `validations.json` on first use and caches them by snapshot index. The normal OpenZeppelin deployment and upgrade calls use those validations and the proxy's recorded implementation layout. Solidity coverage can instrument the current build only.
 
@@ -68,7 +68,7 @@ If you have just created a new snapshot branch out of the development one, meani
 
 1. Run `npm run hardhat-clean` on the development branch. Switch to the snapshot branch and run `npm ci` followed by `npm run hardhat-test-quick` from the project root.
 2. Once all four builds pass, switch back to development. Git leaves the ignored root outputs in place. Copy the artifacts and validation files into `codebase-snapshots/<snapshot-branch>/` before cleaning.
-3. Switch to the snapshot branch and run `npm run hardhat-clean`. Return to development, run `npm ci`, append the branch name to `snapshotBranchNames` in `src/CodebaseSnapshotTestHelpers.js`, and commit it with the copied outputs.
+3. Switch to the snapshot branch and run `npm run hardhat-clean`. Return to development, run `npm ci`, append the branch name to `snapshotBranchNames` in `src/CodebaseSnapshotTestingHelpers.js`, and commit it with the copied outputs.
 
 ## Snapshot Artifact Prototype
 

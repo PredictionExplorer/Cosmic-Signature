@@ -6,7 +6,7 @@ const { expect } = require("chai");
 const { describe, it } = require("mocha");
 const hre = require("hardhat");
 const { readValidations } = require("@openzeppelin/hardhat-upgrades/dist/utils/validations");
-const { COSMIC_SIGNATURE_GAME_V3_SNAPSHOT_INDEX, withCodebaseSnapshotArtifacts } = require("../../src/CodebaseSnapshotTestHelpers.js");
+const { COSMIC_SIGNATURE_GAME_V3_SNAPSHOT_INDEX, withCodebaseSnapshotArtifacts } = require("../../src/CodebaseSnapshotTestingHelpers.js");
 const {
 	getUnlinkedBytecode,
 	getVersion,

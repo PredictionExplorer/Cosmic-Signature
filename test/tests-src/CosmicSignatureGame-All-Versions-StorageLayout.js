@@ -9,7 +9,7 @@ const {
 	COSMIC_SIGNATURE_GAME_V3_SNAPSHOT_INDEX,
 	CURRENT_CODEBASE_SNAPSHOT_INDEX,
 	withCodebaseSnapshotArtifacts,
-} = require("../../src/CodebaseSnapshotTestHelpers.js");
+} = require("../../src/CodebaseSnapshotTestingHelpers.js");
 const {
 	MICROSECONDS_PER_SECOND,
 	DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER,
