@@ -33,7 +33,7 @@ The deployment, upgrade and registration scripts are in `tasks/runners/`. Regist
 
 Start locally, then repeat on Arbitrum Sepolia. You can skip creating dedicated deployment branches for testing. Check the [upgrade timing](Cosmic-Signature-Game-Contract-Upgrade-And-Re-Registration.md#allow-time-for-the-upgrade) before you start.
 
-1. Switch to `20261125-CosmicSignatureGameV3-snapshot`. It includes the contracts and scripts for V1 through V3. **Note that on this older branch, you must still run each script from its own folder**, for example `bash ./run-upgrade-...` in `tasks/runners/`.
+1. Switch to `20261125-CosmicSignatureGameV3-snapshot`. It includes the contracts and scripts for V1 through V3. On both branches you can launch the scripts from any folder.
 
 2. Deploy the initial contracts, including V1 and the original `PrizesWallet`. You can play a few rounds with each Game version.
 
@@ -45,7 +45,9 @@ Start locally, then repeat on Arbitrum Sepolia. You can skip creating dedicated 
 
 4. Upgrade to V2 and then to V3. You can do both without playing another round.
 
-5. Move `tasks/output/` and, on Arbitrum Sepolia, `tasks/runners/.openzeppelin/` outside the Git repo. Undo any rehearsal edits, check that the Git working tree is clean and switch to the V4 branch. Restore `tasks/output/`. On Arbitrum Sepolia, **restore the old manifest folder as `.openzeppelin/`**. Hardhat Network keeps its manifest in the system's temporary folder.
+5. Move `tasks/output/` and, on Arbitrum Sepolia, `.openzeppelin/` outside the project folder, undo any rehearsal edits to tracked files, switch to the V4 branch, and move `tasks/output/` and, on Arbitrum Sepolia, `.openzeppelin/` back to the project folder.\
+\
+  When deploying to a public network, OpenZeppelin creates its manifest in the `.openzeppelin/` folder. When deploying to Hardhat Network the manifest is created in the system's temporary folder. When upgrading, OpenZeppelin uses the manifest to validate the upgrade.
 
 6. Upgrade to V4.
 
@@ -69,7 +71,7 @@ Use the V4 branch to rehearse the upgrade with the deployed V3 implementation an
 
 1. Copy these files from `v3-deployment` to the V4 branch. The task reads the proxy address from the report and OpenZeppelin uses the manifest to validate the upgrade.
    - Keep `tasks/output/deploy-cosmic-signature-contracts-report-arbitrumOne.json` at the same path.
-   - Copy `tasks/runners/.openzeppelin/arbitrum-one.json` to **`.openzeppelin/arbitrum-one.json`**.
+   - Copy `tasks/runners/.openzeppelin/arbitrum-one.json` (its legacy V3- location) to **`.openzeppelin/arbitrum-one.json`**.
 2. In [hardhat.config.js](../../hardhat.config.js):
    - Make sure `hardhatUserConfig.networks.hardhat.forking.url` points at an Arbitrum One archive endpoint.
    - Near Comment-202612236, set `blockNumber`. For a direct upgrade, choose a block with V3 installed and enough time before round activation. Block `516839618` is one example.

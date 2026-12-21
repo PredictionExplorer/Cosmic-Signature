@@ -3,7 +3,7 @@
 
 	// Assuming the folder containing `hardhat.config.js` is open in VS Code. The debugger uses it as the working folder.
 	// todo-1 On migration to the monorepo, check where npm installed Hardhat.
-	// todo-1 If this configuration moves to the monorepo root, set "cwd" to "${workspaceFolder}/Cosmic-Signature".
+	// todo-1 If this configuration moves to the repository root, set "cwd" to the Cosmic-Signature project folder.
 	"configurations": [
 		// Issue. This does not set the `HARDHAT_MODE_CODE` environment variable.
 		{

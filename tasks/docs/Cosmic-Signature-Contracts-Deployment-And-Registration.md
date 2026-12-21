@@ -4,7 +4,7 @@
 
 Read the [deployment overview](Cosmic-Signature-Contracts-Deployment-Overview.md) first. Follow this guide on a branch that includes the V1 Game contract.
 
-Paths and command examples are relative to the project root folder. Note that on the V3 snapshot branch, you must still switch to `tasks/runners/`. Use `bash ./run-...` there to avoid the older scripts' hardcoded Bash path.
+Paths and command examples are relative to the project root folder.
 
 #### Create a Deployment Git Branch
 
@@ -50,7 +50,7 @@ To persist a value instead, run the corresponding command and enter the value at
 
 - Keep the new `tasks/output/deploy-cosmic-signature-contracts-report-<network-name>.json`. It contains the contract addresses needed for registration and upgrades. If the report already exists, the task stops before deploying anything.
 
-- On public networks, also keep `.openzeppelin/` (`tasks/runners/.openzeppelin/` on the V3 snapshot branch). OpenZeppelin uses its manifest to validate future upgrades. Note that Hardhat Network keeps its manifest in the system's temporary folder.
+- On public networks, also keep `.openzeppelin/`.
 
 - On public networks, run `tasks/runners/run-register-cosmic-signature-contracts-<network-name>.bash`. Check the verified sources on ArbiScan, especially the Game proxy and implementation.
 
@@ -60,7 +60,7 @@ To persist a value instead, run the corresponding command and enter the value at
 
 #### Afterwards
 
-- For production, check the changes for secrets, then commit and push the deployment branch, including the `tasks/output/` reports and the OpenZeppelin manifest. Switch back to `main` and bring over any generally useful edits.
+- For production, check the changes for secrets, then commit and push the deployment branch, including the `tasks/output/` reports and `.openzeppelin/`. Switch back to `main` and bring over any generally useful edits.
 
 - If you persisted secrets, consider removing them with the following commands.
 

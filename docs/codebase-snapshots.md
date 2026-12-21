@@ -58,6 +58,8 @@ V2 renames `cstDutchAuctionDurationDivisor` to `cstDutchAuctionDuration` and `bi
 
 ## Snapshot Branch Maintenance
 
+The V3 snapshot and V4 runners use the same project-relative paths for [upgrade rehearsals](../tasks/docs/Cosmic-Signature-Contracts-Deployment-Overview.md#rehearse-the-upgrade). The saved V3 build still comes from `d9f8b82c`. The backport changed only comments in Solidity, so a fresh build can differ in compiler metadata.
+
 The V1 and V2 snapshot branches and the V4 development branch added `npm run hardhat-clean` for all four build configurations. All three snapshot branches also provide `npm run hardhat-test-quick` and `npm run hardhat-test-full`. Quick mode sets `SKIP_LONG_TESTS=true` in V1 and `LONG_TEST_MODE_CODE=1` in V2 and V3. The npm commands run in batch mode (`-b`), stopping on the first failure and returning a nonzero exit code without a prompt.
 
 All three snapshot branches mark their npm package private and exclude the project's `cache/` and `artifacts/` folders from VS Code searches. On the development branch, the README and V3 comparison clarify that the same team had already deployed `RandomWalkNFT`. The functional requirements also received heading capitalization edits.

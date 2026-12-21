@@ -24,7 +24,7 @@ My relevant ChatGPT chat is located at https://chatgpt.com/share/e/68d2db25-db18
 
 - Observe the console output. You are going to need it, so keep this terminal open and execute other scripts in a different terminal.
 
-- Under `live-blockchain-testing`, observe the newly created `output` and `runners/.openzeppelin` folders.
+- Look for the deployment report in `live-blockchain-testing/output/` and the network manifest in `.openzeppelin/`.
 
 - Restore the live blockchain tests configuration.
 
