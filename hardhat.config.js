@@ -8,7 +8,13 @@
 const nodeFs = require("node:fs");
 
 // Comment-202409255 relates.
-const helpersModule = require("./src/Helpers.js");
+const {
+	HARDHAT_MODE_CODE,
+	ENABLE_HARDHAT_PREPROCESSOR,
+	ENABLE_ASSERTS,
+	ENABLE_SMTCHECKER,
+	parseBooleanEnvironmentVariable,
+} = require("./src/Helpers.js");
 
 // #endregion
 // #region
@@ -21,8 +27,8 @@ const helpersModule = require("./src/Helpers.js");
 // A similar folder name exists in multiple places.
 // [/Comment-202503302]
 const solidityCompilationCacheSubFolderName =
-	helpersModule.ENABLE_HARDHAT_PREPROCESSOR ?
-	`debug-${helpersModule.ENABLE_ASSERTS}-${helpersModule.ENABLE_SMTCHECKER > 0}` :
+	ENABLE_HARDHAT_PREPROCESSOR ?
+	`debug-${ENABLE_ASSERTS}-${ENABLE_SMTCHECKER > 0}` :
 	"production";
 
 // #endregion
@@ -83,16 +89,16 @@ if ( ! nodeFs.statSync(solidityCompilerPath, {throwIfNoEntry: false,})?.isFile()
 // #endregion
 // #region
 
-if (helpersModule.ENABLE_HARDHAT_PREPROCESSOR) {
+if (ENABLE_HARDHAT_PREPROCESSOR) {
 	console.warn("%s", "Warning. Hardhat Preprocessor is enabled. Assuming it's intentional.");
-	if (helpersModule.ENABLE_SMTCHECKER <= 0 && ( ! helpersModule.ENABLE_ASSERTS )) {
+	if (ENABLE_SMTCHECKER <= 0 && ( ! ENABLE_ASSERTS )) {
 		// [Comment-202409025/]
 		console.warn("%s", "Warning. Neither the preprocessing for SMTChecker nor asserts are enabled. Assuming it's intentional.");
 	}
-	if (helpersModule.ENABLE_SMTCHECKER > 0 && ( ! helpersModule.ENABLE_ASSERTS )) {
+	if (ENABLE_SMTCHECKER > 0 && ( ! ENABLE_ASSERTS )) {
 		console.warn("%s", "Warning. The preprocessing for SMTChecker is enabled, but asserts are disabled. Is it intentional?");
 	}
-	if (helpersModule.ENABLE_SMTCHECKER >= 2) {
+	if (ENABLE_SMTCHECKER >= 2) {
 		console.info("%s", "SMTChecker execution is enabled.");
 	}
 } else {
@@ -113,7 +119,7 @@ console.warn("%s", `Warning. Make sure \`${solidityCompilerPath}\` version is \`
 require("@nomicfoundation/hardhat-toolbox");
 
 const { subtask } = require("hardhat/config");
-if (helpersModule.ENABLE_HARDHAT_PREPROCESSOR) {
+if (ENABLE_HARDHAT_PREPROCESSOR) {
 	require("hardhat-preprocessor");
 }
 
@@ -146,7 +152,7 @@ require("./tasks/src/cosmic-signature-tasks.js");
 // #region
 
 const arbitrumOneRpcUrl = "https://arb1.arbitrum.io/rpc";
-const forkArbitrumOne = helpersModule.parseBooleanEnvironmentVariable("FORK_ARBITRUM_ONE", false);
+const forkArbitrumOne = parseBooleanEnvironmentVariable("FORK_ARBITRUM_ONE", false);
 
 // #endregion
 // #region
@@ -210,13 +216,13 @@ subtask(
 // #endregion
 // #region
 
-const solidityLinePreProcessingRegExp = helpersModule.ENABLE_HARDHAT_PREPROCESSOR ? createSolidityLinePreProcessingRegExp() : undefined;
+const solidityLinePreProcessingRegExp = ENABLE_HARDHAT_PREPROCESSOR ? createSolidityLinePreProcessingRegExp() : undefined;
 
 function createSolidityLinePreProcessingRegExp() {
 	const regExpPatternPart1 =
-		(helpersModule.ENABLE_ASSERTS ? "enable_asserts" : "disable_asserts") +
+		(ENABLE_ASSERTS ? "enable_asserts" : "disable_asserts") +
 		"|" +
-		((helpersModule.ENABLE_SMTCHECKER > 0) ? "enable_smtchecker" : "disable_smtchecker");
+		((ENABLE_SMTCHECKER > 0) ? "enable_smtchecker" : "disable_smtchecker");
 	const regExpPatternPart2 = `\\/\\/[ \\t]*\\#(?:${regExpPatternPart1})(?: |\\b)`;
 	const regExpPattern = `^([ \\t]*)${regExpPatternPart2}(?:[ \\t]*${regExpPatternPart2})*`;
 	const regExp = new RegExp(regExpPattern, "s");
@@ -347,8 +353,8 @@ const hardhatUserConfig = {
 						// //    1. We need to recompile only changed preprocessor output.
 						// //    2. We use a different `solidityCompilationCacheSubFolderName` for each combination of these variables.
 						// //       Comment-202503272 relates.
-						// enableAsserts: helpersModule.ENABLE_ASSERTS,
-						// enableSmtChecker: helpersModule.ENABLE_SMTCHECKER > 0,
+						// enableAsserts: ENABLE_ASSERTS,
+						// enableSmtChecker: ENABLE_SMTCHECKER > 0,
 					},
 
 					// // This undocumented parameter appears to make it possible to specify what files to preprocess.
@@ -418,11 +424,11 @@ const hardhatUserConfig = {
 
 			// Comment-202501193 relates and/or applies.
 			// We also use this near Comment-202510196.
-			initialDate: (helpersModule.HARDHAT_MODE_CODE === 1 && ( ! forkArbitrumOne )) ? "2025-01-01" : undefined,
+			initialDate: (HARDHAT_MODE_CODE === 1 && ( ! forkArbitrumOne )) ? "2025-01-01" : undefined,
 
 			// By default, this is `false`.
 			// Comment-202501193 relates and/or applies.
-			allowBlocksWithSameTimestamp: (helpersModule.HARDHAT_MODE_CODE !== 2) ? false : true,
+			allowBlocksWithSameTimestamp: (HARDHAT_MODE_CODE !== 2) ? false : true,
 
 			allowUnlimitedContractSize: true,
 
@@ -437,7 +443,7 @@ const hardhatUserConfig = {
 			// [Comment-202508267]
 			// Similar magic numbers exist in multiple places.
 			// [/Comment-202508267]
-			gas: (helpersModule.HARDHAT_MODE_CODE == 1) ? 30_000_000 : "auto",
+			gas: (HARDHAT_MODE_CODE == 1) ? 30_000_000 : "auto",
 
 			// // [Comment-202509209]
 			// // We also use this near Comment-202509185.
@@ -487,16 +493,16 @@ const hardhatUserConfig = {
 			// [/Comment-202501193]
 			mining: {
 				// By default, this is `true`.
-				auto: (helpersModule.HARDHAT_MODE_CODE === 1) ? true : false,
+				auto: (HARDHAT_MODE_CODE === 1) ? true : false,
 
 				// By default, this is 0.
 				// In interval mode, approximate Arbitrum One's 250 ms block time on the fork.
 				// Comment-202510221 relates.
-				interval: (helpersModule.HARDHAT_MODE_CODE === 1) ? 0 : (forkArbitrumOne ? 250 : 100),
+				interval: (HARDHAT_MODE_CODE === 1) ? 0 : (forkArbitrumOne ? 250 : 100),
 
 				mempool: {
 					// By default, this is "priority".
-					order: (helpersModule.HARDHAT_MODE_CODE === 1) ? "fifo" : "priority",
+					order: (HARDHAT_MODE_CODE === 1) ? "fifo" : "priority",
 				},
 			},
 
@@ -587,7 +593,7 @@ const hardhatUserConfig = {
 // #endregion
 // #region
 
-if (helpersModule.ENABLE_SMTCHECKER >= 2) {
+if (ENABLE_SMTCHECKER >= 2) {
 	// See https://docs.soliditylang.org/en/latest/using-the-compiler.html#compiler-input-and-output-json-description
 	// On that page, find: modelChecker
 	hardhatUserConfig.solidity.settings.modelChecker = {
