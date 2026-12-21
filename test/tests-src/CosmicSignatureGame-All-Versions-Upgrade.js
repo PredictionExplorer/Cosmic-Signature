@@ -182,36 +182,6 @@ describe("CosmicSignatureGame-All-Versions-Upgrade", function () {
 		await testGameRounds(contracts_, contracts_.cosmicSignatureGameV4Proxy, activateRoundBidAndClaimMainPrize, getNumGameRounds(4, mockVNextVersionNumber_));
 
 		// #endregion
-		// #region // todo-1 Review and remove this.
-
-		// const cosmicSignatureGameOpenBidFactory_ =
-		// 	await hre.ethers.getContractFactory("CosmicSignatureGameOpenBid", contracts_.ownerSigner);
-		//
-		// // [Comment-202606126]
-		// // todo-1 This comment will likely need to be removed.
-		// // `CosmicSignatureGameOpenBid` will not work correct after an upgrade from V2+.
-		// // And `upgradeProxy` would not allow the upgrade, which is why we need `unsafeSkipStorageCheck`.
-		// // It's OK as this is just a test.
-		// // Comment-202606084 relates (todo-1 it has now been removed).
-		// // [/Comment-202606126]
-		// const cosmicSignatureGameOpenBidProxy_ =
-		// 	await hre.upgrades.upgradeProxy(
-		// 		contracts_.cosmicSignatureGameProxy,
-		// 		cosmicSignatureGameOpenBidFactory_,
-		// 		{
-		// 			kind: "uups",
-		// 			unsafeSkipStorageCheck: true,
-		// 			call: "reinitialize",
-		// 		}
-		// 	);
-		//
-		// // await cosmicSignatureGameOpenBidProxy_.waitForDeployment();
-		// expect(await cosmicSignatureGameOpenBidProxy_.getAddress()).equal(contracts_.cosmicSignatureGameProxyAddress);
-		// const cosmicSignatureGameOpenBidImplementationAddress_ = await hre.upgrades.erc1967.getImplementationAddress(contracts_.cosmicSignatureGameProxyAddress);
-		// expect(cosmicSignatureGameOpenBidImplementationAddress_).not.equal(contracts_.cosmicSignatureGameV4ImplementationAddress);
-		// expect(await cosmicSignatureGameOpenBidProxy_.timesEthBidPrice()).equal(3n);
-
-		// #endregion
 		// #region V4 to VNext
 
 		const roundNum_ = await contracts_.cosmicSignatureGameV4Proxy.roundNum();
