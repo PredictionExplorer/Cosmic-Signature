@@ -1,6 +1,7 @@
 {
 	"editor.insertSpaces": false,
 
+	// These paths start at the folder opened in VS Code, currently the project root folder.
 	// If any of these exist in `.gitignore`, VS Code would exclude them from global search by default,
 	// but I have disabled that setting.
 	"search.exclude": {

@@ -1,5 +1,7 @@
 {
 	"version": "0.2.0",
+
+	// Assuming the folder containing `hardhat.config.js` is open in VS Code. The debugger uses it as the working folder.
 	"configurations": [
 		// Issue. This does not set the `HARDHAT_MODE_CODE` environment variable.
 		{
@@ -12,7 +14,7 @@
 			"runtimeExecutable": "node",
 			"runtimeArgs": [
 				"--inspect-brk",
-				"${workspaceFolder}/node_modules/.bin/hardhat",
+				"./node_modules/.bin/hardhat",
 				"test",
 
 				// // Restricting to a single file.

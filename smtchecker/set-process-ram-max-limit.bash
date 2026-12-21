@@ -1,27 +1,25 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
-# Execute this script for the solc process.
-# Pass its process ID as an argument.
-# But before you execute this script, make sure the value of the `RamMaxLimit` variable is OK.
+# Pass the solc process ID as an argument.
+# Before running this script, check the value of `ramMaxLimit_`.
 
-(
-   OutcomeCodeBitMask=0
-   RamMaxLimit="$((64 * 1024 * 1024 * 1024))"
+function main()
+{
+	local -i -r ramMaxLimit_=$(( 64 * 1024 * 1024 * 1024 ))
 
-   if ! (( ${OutcomeCodeBitMask} & 2 )); then
-      if [[ $# -eq 1 && -n "${1}" ]]; then
-         :
-      else
-         echo 'Error. Invalid command line.'
-         OutcomeCodeBitMask=$(( OutcomeCodeBitMask | 2 ))
-      fi
-   fi
+	if (( "${#}" != 1 )) || [[ ! "${1}" =~ ^[0-9]+$ ]] ; then
+		read -r -n 1 -s -p "Usage: ${0} <solc-process-id>"$'\nPress any key to finish.'
+		echo 1>&2
+		return 4
+	fi
 
-   if ! (( ${OutcomeCodeBitMask} & 2 )); then
-      'prlimit' '--pid' "${1}" "--as=${RamMaxLimit}"
-      if [[ $? -ne 0 ]]; then
-         echo "Error. prlimit returned $?."
-         OutcomeCodeBitMask=$(( OutcomeCodeBitMask | 2 ))
-      fi
-   fi
-)
+	prlimit --pid "${1}" --as="${ramMaxLimit_}"
+	local -i -r prlimitExitCode_="${?}"
+	if (( prlimitExitCode_ != 0 )) ; then
+		read -r -n 1 -s -p "Error. prlimit exited with ${prlimitExitCode_}. Press any key to finish."
+		echo 1>&2
+		return 4
+	fi
+}
+
+main "${@}"

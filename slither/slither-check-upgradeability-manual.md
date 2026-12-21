@@ -4,10 +4,11 @@ https://github.com/crytic/slither/wiki/Upgradeability-Checks
 
 ### How to Use
 
-- Make sure Slither works.\
-  See its manual in another document.
+Paths below are relative to the project root folder containing `hardhat.config.js`.
 
-- From `slither/`, execute the appropriate `slither-check-upgradeability-*.bash` script. Note that the V3 wrapper compares `CosmicSignatureGameV2` with `CosmicSignatureGameV3`, both compiled from the current source. It does not read the deployed proxy or its historical compiler layout.
+- Make sure Slither works. See [the Slither manual](slither-manual.md).
+
+- Run the appropriate `slither/slither-check-upgradeability-*.bash` script. Note that the V3 wrapper compares `CosmicSignatureGameV2` with `CosmicSignatureGameV3`, both compiled from the current source. It does not read the deployed proxy or its historical compiler layout.
 
 - Review the script output in the terminal.
 

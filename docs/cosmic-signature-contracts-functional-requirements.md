@@ -6,6 +6,8 @@ This document goes a little bit beyond purely functional requirements. It's inte
 
 It describes the production source in this branch, distinguishing V1, V2, and V3 behavior. Upgrading the Game proxy does not upgrade the separately deployed token, NFT, DAO, or wallet contracts. The [white paper](white-paper/cosmic-signature-white-paper-v1.3.md) records the reviewed release and deployment baseline.
 
+File paths are relative to the project root folder containing `hardhat.config.js`.
+
 ### Glossary
 
 - User. An Ethereum account interacting with the contracts, either directly or through a smart contract. Contract callers are supported where they satisfy the relevant authorization and payment requirements.
@@ -52,7 +54,7 @@ It describes the production source in this branch, distinguishing V1, V2, and V3
 
 - `CharityWallet`. This contract holds an ETH balance to be donated to charity. `CosmicSignatureGame` deposits a configurable percentage of its ETH to this wallet on main prize claim. As noted in Comment-202409273, this contract lets anybody to transfer accumulated donations to the designated charity. Only the contract owner is permitted to configure charity address. Eventually, the contract ownership will be transferred to the DAO.
 
-- `CosmicSignatureDao`. This contract implements the governance mechanism for the Cosmic Signature ecosystem. `${workspaceFolder}/test/tests-src/CosmicSignatureDao.js` shows what our DAO can be used for.
+- `CosmicSignatureDao`. This contract implements the governance mechanism for the Cosmic Signature ecosystem. `test/tests-src/CosmicSignatureDao.js` shows what our DAO can be used for.
 
 ### Storage Variables
 
@@ -109,7 +111,7 @@ Again, a Dutch auction is used for: (1) the first ETH bid price in a nonzero rou
 
 - When placing a CST bid, the current CST bid price gets burned from the bidder's CST balance.
 
-- When someone places a bid of any type, a configurable bid CST reward gets minted if nonzero. In V1, the amount is fixed. In V2, the amount is proportional to the square root of the duration elapsed since the previous bid in the current bidding round, or since round activation for the first bid. In V3+, the amount is linearly proportional to the duration since the previous bid; the first bid mints no reward. In V2-, the reward is minted to the bidder placing the bid, while in V3+, to the bidder who placed the previous bid in the current bidding round. See `${workspaceFolder}/docs/cosmic-signature-game-prizes.md` for details.
+- When someone places a bid of any type, a configurable bid CST reward gets minted if nonzero. In V1, the amount is fixed. In V2, the amount is proportional to the square root of the duration elapsed since the previous bid in the current bidding round, or since round activation for the first bid. In V3+, the amount is linearly proportional to the duration since the previous bid; the first bid mints no reward. In V2-, the reward is minted to the bidder placing the bid, while in V3+, to the bidder who placed the previous bid in the current bidding round. See `docs/cosmic-signature-game-prizes.md` for details.
 
 ### `mainPrizeTime` Update Logic
 
@@ -134,7 +136,7 @@ When another bid is placed, V1 calculaates `mainPrizeTime` as `max(mainPrizeTime
 
 ### Endurance Champion and Chrono-Warrior
 
-These winners/champions are defined in `${workspaceFolder}/docs/endurance-chrono-README.md`.
+These winners/champions are defined in `docs/endurance-chrono-README.md`.
 
 There are designated storage variables to store the current Endurance Champion and Chrono-Warrior. They are updated on each bid, except the first bid in a round, and then last time on main prize claim. The variables actually contain outdated values. Provided the first bid has been placed in the current bidding round, the actual real-time values specifying who the champions are and their durations change over time, even if the contract state does not change. Relevant logic is implemented in the `BidStatistics` contract.
 
@@ -148,7 +150,7 @@ There are designated storage variables to store the current Endurance Champion a
 
 Most prizes are awarded at the end of each round. Some recipients are selected randomly and others deterministically. The Game is configured to distribute only a half of its ETH balance, with the remainder retained for later rounds.
 
-All prizes are listed in `${workspaceFolder}/docs/cosmic-signature-game-prizes.md`.
+All prizes are listed in `docs/cosmic-signature-game-prizes.md`.
 
 ### Prize Transfer Reversals
 
@@ -178,7 +180,7 @@ At the end of each round, the following configurable durations automatically inc
 
 ### Cosmic Signature and Random Walk NFT Staking
 
-NFTs from both our NFT contracts can be staked. Stakers receive designated prizes/rewards, as specified in `${workspaceFolder}/docs/cosmic-signature-game-prizes.md`.
+NFTs from both our NFT contracts can be staked. Stakers receive designated prizes/rewards, as specified in `docs/cosmic-signature-game-prizes.md`.
 
 An NFT may be staked only once. Once unstaked, the same NFT may not be staked again.
 
@@ -330,7 +332,7 @@ The following lists summarize required conditions and successful effects; they a
 
 - Update Endurance Champion and Chrono-Warrior.
 
-- Distribute prizes. All prizes distributed on main prize claim, or, in other words, at the end of a round, are listed in `${workspaceFolder}/docs/cosmic-signature-game-prizes.md`.
+- Distribute prizes. All prizes distributed on main prize claim, or, in other words, at the end of a round, are listed in `docs/cosmic-signature-game-prizes.md`.
 
 - Update contract state to begin the next round, which includes:
 

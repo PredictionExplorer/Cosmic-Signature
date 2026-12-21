@@ -8,6 +8,7 @@
 ## Workspace
 
 - This is a Hardhat 2.x + Ethers 6.x + Mocha project. Some paths are customized in `hardhat.config.js`.
+- The project root folder contains `hardhat.config.js` and this project's `package.json`. Resolve paths in these instructions from there, even when the Git repository or VS Code workspace contains other projects.
 - Folders such as `cache/`, `artifacts/`, `coverage/` contain generated outputs. They are usually not primary sources, but inspect them when relevant. Treat generated files as derived output rather than files to edit manually.
 
 ## Git Repo
@@ -66,6 +67,7 @@
 - Perform AI or human todos only if requested to do so in the prompt. Delete every todo that you have completed.
 - If you are not to perform a todo, use it as context. For example, if the prompt says to develop tests and a todo says to confirm a certain relevant behavior, consider proposing a test for that case.
 - Comments and docs should be brief, but clear to someone with limited familiarity with the project. When referring to project-specific concepts, use their full or clearly descriptive names. Avoid slash-style shorthand and do not omit words needed for clarity.
+- Use and preserve introductory words and phrases such as "Note that", "Actually", "Therefore", "However", and "It's important to" when they help draw attention to important points, exceptions, or potential issues. Brevity should not come at the expense of emphasis.
 - Explain non-obvious intricacies in comments. For example, explain dependencies of logic in different parts of the codebase.
 - That said, when performing a refactoring or editing, it can be helpful for me if you explain non-obvious intricacies related to the refactoring in detail in verbose temporary to-be-deleted comments. Format them as follows:
 
@@ -96,10 +98,10 @@
 
 ## Running Hardhat Tests
 
-- Unless the prompt says not to run Hardhat tests, after completing an approved batch of changes to executable or conditionally compiled Solidity code or to Hardhat test logic, run `npm run hardhat-test-quick` from the workspace root.
+- Unless the prompt says not to run Hardhat tests, after completing an approved batch of changes to executable or conditionally compiled Solidity code or to Hardhat test logic, run `npm run hardhat-test-quick` from the project root folder.
 - Run `npm run hardhat-test-medium` or `npm run hardhat-test-full` instead only when the prompt explicitly requests to do so.
 
 ## Uncategorized
 
 - Prefer using only ASCII chars. For example, instead of `—`, use `--`. But if the surrounding text intentionally uses non-ASCII chars, keep using them consistently.
-- To reduce model usage, prefer not to poll running commands, such as tests, for progress when you can wait for them to complete. If a command runs substantially longer than expected, for example more than twice its usual duration, check whether it is still making progress.
+- Prefer approaches that reduce model usage without compromising the quality of the work. For example, prefer not to poll running commands, such as tests, for progress when you can wait for them to complete. If a command runs for over twice its expected duration, check whether it is still making progress.

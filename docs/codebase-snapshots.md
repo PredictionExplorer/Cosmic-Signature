@@ -10,7 +10,9 @@ The first eight digits of each branch name are the date of its base commit (`YYY
 | --- | --- | --- | --- |
 | V1 | `20260505-v1-snapshot` | `3f166f4fab71` | `0x7739148013777c485AD9f3d971e1005Eca686661` |
 | V2 | `20260625-CosmicSignatureGameV2-snapshot` | `3f52eaaf2258` | `0x50eB3d05d2C463949DE9238D419385594f7AdB97` |
-| V3 | Planned from `20261109_v4` | To be selected | `0xc1b97E1b0baC86248653B18706dbC5c8898c5c06` |
+| V3 | `20261125-CosmicSignatureGameV3-snapshot` | `d9f8b82c` | `0xc1b97E1b0baC86248653B18706dbC5c8898c5c06` |
+
+The V4 branch keeps the V3 build from `d9f8b82c`. Later runner and documentation updates on this branch do not require rebuilding those artifacts.
 
 A typical test deploys the game and its production contracts from the V1 snapshot artifacts. The OpenZeppelin Upgrades plugin creates the game proxy. Any third-party contract deployed alongside the game would also belong in that snapshot. All application contracts deployed with V1 came from `contracts/production/`.
 
@@ -24,13 +26,13 @@ Tests select artifacts by **codebase snapshot index**. In `src/CodebaseSnapshotT
 
 ## Selecting the Snapshot Branch Commits
 
-We downloaded the verified game implementation sources from ArbiScan into `temp/verified-source/{v1,v2,v3}/`. The `@arbitrum` and `@openzeppelin` sources were identical across all three downloads and have remained unchanged in the project since before V1 deployment.
+We downloaded the verified game implementation sources from ArbiScan. The `@arbitrum` and `@openzeppelin` sources were identical across all three downloads and have remained unchanged in the project since before V1 deployment.
 
-For V1 and V2, we compared every downloaded file under `contracts/production/`, including subfolders, with the Git blob at the same path in each commit. All 48 files for each version had to match byte for byte. Several commits matched. For each snapshot branch we chose the newest match on the first-parent history of `main`, listed above.
+For V1 and V2, we compared every downloaded file under `contracts/production/`, including subfolders, with the Git blob at the same path in each commit. All 48 files for each version had to match byte for byte. Several commits matched. For each of these two snapshot branches we chose the newest match on the first-parent history of `main`, listed above.
 
 Use the base commits above to reproduce the deployed V1 and V2 bytecode. We matched the sources. An on-chain bytecode comparison still requires the deployment compiler and settings. The snapshot branch tips also include renames for use in tests.
 
-After selecting the base commits, we moved `RandomWalkNFT` and its interface to `contracts/external/` on both snapshot branches and the V4 development branch. We compiled each branch before and after the move with production Solc settings. The ABIs matched, and only compiler metadata differed in the creation and runtime bytecode.
+After selecting the base commits, we moved `RandomWalkNFT` and its interface to `contracts/external/` on the V1 and V2 snapshot branches and the V4 development branch. We compiled each branch before and after the move with production Solc settings. The ABIs matched, and only compiler metadata differed in the creation and runtime bytecode.
 
 Commits `4bf35d59` (V1) and `0e36ace6` (V2) aligned source and test names with the V4 development branch. Examples include `BiddingBase` becoming `BiddingCommon` and the V2 square-root reward constant becoming `DEFAULT_BID_CST_REWARD_AMOUNT_RADICAND_MULTIPLIER`. The CST bid argument is now named `cstPriceMaxLimit_` in the snapshot ABIs. Its type and position are unchanged.
 
@@ -42,7 +44,7 @@ Commit `3e926da0` reduced the V1 snapshot's trailing `__gap_persistent` from the
 
 ## Storage Rename Annotations
 
-V3's `roundStats` carries `@custom:oz-renamed-from bidderAddresses` so the deployed V2 layout can upgrade to it. OpenZeppelin Upgrades Core 1.44.2 also compares rename annotations when two layouts already use the same field name. Both snapshot branches therefore carry the same annotation on the V1 storage declaration, as does the V2 storage declaration on the V2 snapshot branch.
+V3's `roundStats` carries `@custom:oz-renamed-from bidderAddresses` so the deployed V2 layout can upgrade to it. OpenZeppelin Upgrades Core 1.44.2 also compares rename annotations when two layouts already use the same field name. The V1 and V2 snapshot branches therefore carry the same annotation on the V1 storage declaration, as does the V2 storage declaration on the V2 snapshot branch.
 
 The current V1 storage declaration carries the same `@custom:oz-retyped-from` annotation as the V2-based storage declaration. The OpenBid prototype inherits the former when upgrading from the V1 snapshot's address mapping.
 
@@ -50,9 +52,11 @@ V2 renames `cstDutchAuctionDurationDivisor` to `cstDutchAuctionDuration` and `bi
 
 ## Snapshot Branch Maintenance
 
-Commits `91d3d01a` (V1), `cd61244c` (V2), and `d9a0f10e` (development) exposed `npm run hardhat-clean` for all four build configurations. Both snapshot branches also provide `npm run hardhat-test-quick` and `npm run hardhat-test-full`. Quick mode sets `SKIP_LONG_TESTS=true` in V1 and `LONG_TEST_MODE_CODE=1` in V2. The npm commands run in batch mode (`-b`), stopping on the first failure and returning a nonzero exit code without a prompt.
+On this V3 snapshot branch and the V4 branch, Bash scripts can run from any folder. Keep deployment reports in `tasks/output/` and public network manifests in `.openzeppelin/` at the project root. The older `v3-deployment` branch still uses `tasks/runners/.openzeppelin/`.
 
-Both snapshot branches mark their npm package private and exclude the root `cache/` and `artifacts/` folders from VS Code searches. The V1 storage comment explains why the V1 snapshot uses a smaller gap than the deployed game. On the development branch, the README and V3 comparison clarify that the same team had already deployed `RandomWalkNFT`. The functional requirements also received heading capitalization edits.
+Commits `91d3d01a` (V1), `cd61244c` (V2), and `d9a0f10e` (development) exposed `npm run hardhat-clean` for all four build configurations. All three snapshot branches provide `npm run hardhat-test-quick` and `npm run hardhat-test-full`. Quick mode sets `SKIP_LONG_TESTS=true` in V1 and `LONG_TEST_MODE_CODE=1` in V2 and V3. The npm commands run in batch mode (`-b`), stopping on the first failure and returning a nonzero exit code without a prompt.
+
+All three snapshot branches mark their npm package private and exclude the root `cache/` and `artifacts/` folders from VS Code searches. The V1 storage comment explains why the V1 snapshot uses a smaller gap than the deployed game. On the development branch, the README and V3 comparison clarify that the same team had already deployed `RandomWalkNFT`. The functional requirements also received heading capitalization edits.
 
 ## Building the Snapshot Artifacts
 

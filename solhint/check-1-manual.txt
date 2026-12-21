@@ -1,17 +1,19 @@
     How to execute SolHint.
 
-@ If necessary, edit `../.solhint.json`.
+Paths and commands below are relative to the project root folder containing `hardhat.config.js`.
 
-@ Execute `./check-1.bash`.
+@ If necessary, edit `.solhint.json`.
 
-@ After the script finishes, review its report file, which name is specified near Comment-202409124.
+@ Run `solhint/check-1.bash`.
+
+@ Review the report file specified near Comment-202409124.
 
 @ Use a reg-exp pattern like this to remove lines from the report file:
 
 ^.*? (?:no-empty-blocks|gas-multitoken1155|ordering|no-inline-assembly|max-states-count)\n
 ^.*? (?:gas-custom-errors|comprehensive-interface)\n
 
-@ An alternative option is to execute the following command in the VS Code integrated terminal:
+@ Alternatively, run the following command in the VS Code integrated terminal:
 
    npx hardhat check
 

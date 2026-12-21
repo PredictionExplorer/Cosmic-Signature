@@ -1,3 +1,7 @@
+// The runner Bash scripts switch to the project root folder before invoking Hardhat.
+// Relative paths in task arguments and JSON files, as well as OpenZeppelin's default
+// `.openzeppelin/` folder for public networks, depend on this working folder.
+
 "use strict";
 
 const nodeOs = require("node:os");

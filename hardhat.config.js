@@ -240,6 +240,7 @@ function preProcessSolidityLine(hre, line) {
 const hardhatUserConfig = {
 	// #region
 
+	// These paths are relative to the project root folder containing this configuration file.
 	paths: {
 		// Comment-202503272 relates.
 		cache: "./cache/" + solidityCompilationCacheSubFolderName,
@@ -476,7 +477,9 @@ const hardhatUserConfig = {
 		},
 		hardhat_on_localhost: {
 			chainId: 31337,
-			url: "http://localhost:8545/",
+
+			// Match the loopback address in `scripts/hardhat-node.bash` (Comment-202702021).
+			url: "http://127.0.0.1:8545/",
 
 			// Comment-202509209 applies.
 			gasMultiplier: 1.4,

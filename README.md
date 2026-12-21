@@ -9,6 +9,8 @@ This document provides an overview and links to detailed docs. To avoid stale co
 
 ---
 
+Unless otherwise specified, paths and commands start in the **project root folder** containing `hardhat.config.js` and `package.json`. You can launch the Bash scripts from any folder by specifying the path to the script.
+
 ## Documentation
 
 - Canonical English white paper 1.3: [source and PDF](docs/white-paper/README.md). It explains the V3 design, deployment history, and changes from the previous paper. The old papers and translations remain in the frontend repository.
@@ -50,14 +52,16 @@ Cosmic Signature production contracts are in [contracts/production/](contracts/p
 ### Prerequisites
 
 - Node.js v20+ and npm.
+- `/usr/bin/env` and Bash on `PATH`.
 - The binary `solc` compiler of the version specified in `hardhat.config.js`. See Comment-202409011 in that file for how to install it.
 
 ### Setup
 
+To set up a new Git checkout, start in the folder where you want to clone the repository.
+
 ```bash
-git clone <this-repo>
-cd Cosmic-Signature
-npm ci
+git clone --branch 20261125-CosmicSignatureGameV3-snapshot https://github.com/PredictionExplorer/Cosmic-Signature.git &&
+  cd Cosmic-Signature && npm ci
 ```
 
 ### Compile
@@ -68,7 +72,7 @@ To compile the build selected by your environment variables:
 npx hardhat compile
 ```
 
-To compile all four builds, run `./compile.bash` from `contracts-compiling/runners/`, or `./compile-force.bash` to force recompilation. See [the compilation guide](contracts-compiling/docs/contracts-compiling.md).
+To compile all four builds, run `contracts-compiling/runners/compile.bash`, or `contracts-compiling/runners/compile-force.bash` to force recompilation. See [the compilation guide](contracts-compiling/docs/contracts-compiling.md).
 
 ### Run Tests
 
@@ -78,19 +82,12 @@ Test runners are in [test/runners/](test/runners/). The quick runner tests four 
 npm run hardhat-test-quick
 ```
 
-On systems without `/usr/bin/bash`, run the same quick sequence explicitly:
-
-```bash
-cd test/runners
-LONG_TEST_MODE_CODE=1 bash test.bash -b
-```
-
 Longer modes are available as `hardhat-test-medium` and `hardhat-test-full`.
 
 ### Local Development Node
 
 ```bash
-bash scripts/hardhat-node.bash
+scripts/hardhat-node.bash
 ```
 
 ---
@@ -101,7 +98,7 @@ bash scripts/hardhat-node.bash
 - Game contract upgrade: [tasks/docs/Cosmic-Signature-Game-Contract-Upgrade-And-Re-Registration.md](tasks/docs/Cosmic-Signature-Game-Contract-Upgrade-And-Re-Registration.md).
 - `PrizesWallet` replacement: [tasks/docs/Prizes-Wallet-Contract-Upgrade-And-Re-Registration.md](tasks/docs/Prizes-Wallet-Contract-Upgrade-And-Re-Registration.md).
 
-Deployment and upgrade scripts are in [tasks/runners/](tasks/runners/). Their configuration files are in [tasks/config/](tasks/config/). Reports with deployed contract addresses are written to `tasks/output/`.
+Deployment and upgrade scripts are in [tasks/runners/](tasks/runners/). Their configuration files are in [tasks/config/](tasks/config/). Reports with deployed contract addresses are written to `tasks/output/`. For public networks, keep the OpenZeppelin manifest in `.openzeppelin/`.
 
 ---
 

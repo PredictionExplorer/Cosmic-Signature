@@ -4,27 +4,29 @@ todo-2 This doc is yet to be improved and finished.
 
 #### Introduction
 
+Paths are relative to the project root folder containing `hardhat.config.js`.
+
 This document provides guidance on how to deploy contracts to Arbitrum Sepolia and use the Tally app to change `CharityWallet.charityAddress`.
 
 The contract-level procedure is authoritative: obtain and delegate sufficient CST, propose the target call, wait until the proposal is Active, vote, wait until it is Succeeded, and execute. `CharityWallet` must be owned by the DAO contract before execution.
 
-I have provided a similar unit test in `${workspaceFolder}/test/tests-src/CosmicSignatureDao.js`. There is also a test in there that changes `MarketingWallet.treasurerAddress`.
+I have provided a similar unit test in `test/tests-src/CosmicSignatureDao.js`. There is also a test in there that changes `MarketingWallet.treasurerAddress`.
 
 My relevant ChatGPT chat is located at https://chatgpt.com/share/e/68d2db25-db18-800d-b095-d2fd1cd25480 .
 
 #### Deploying the Contracts And Seeding Them With CST
 
-- Temporarily hack the DAO contract configuration to make durations shorter. To do that, open `${workspaceFolder}/contracts/production/libraries/CosmicSignatureConstants.sol` and change `DAO_DEFAULT_VOTING_DELAY` and `DAO_DEFAULT_VOTING_PERIOD` to something like 1 and 3 minutes respectively.
+- Temporarily hack the DAO contract configuration to make durations shorter. To do that, open `contracts/production/libraries/CosmicSignatureConstants.sol` and change `DAO_DEFAULT_VOTING_DELAY` and `DAO_DEFAULT_VOTING_PERIOD` to something like 1 and 3 minutes respectively.
 
-- Execute live blockchain tests to deploy contracts to Arbitrum Sepolia and play the game. Before executing the script, change the live blockchain tests configuration to access Arbitrum Sepolia. See `${workspaceFolder}/live-blockchain-testing/docs/live-blockchain-tests.md` for details. As a result, bidder accounts will get some CST amounts to use for voting power.
+- Execute live blockchain tests to deploy contracts to Arbitrum Sepolia and play the game. Before executing the script, change the live blockchain tests configuration to access Arbitrum Sepolia. See `live-blockchain-testing/docs/live-blockchain-tests.md` for details. As a result, bidder accounts will get some CST amounts to use for voting power.
 
 - Observe the console output. You are going to need it, so keep this terminal open and execute other scripts in a different terminal.
 
-- Under `${workspaceFolder}/live-blockchain-testing`, observe the newly created `output` and `runners/.openzeppelin` folders.
+- Look for the deployment report in `live-blockchain-testing/output/` and the network manifest in `.openzeppelin/`.
 
 - Restore the live blockchain tests configuration.
 
-- Verify and register the newly deployed contracts by executing `${workspaceFolder}/live-blockchain-testing/runners/run-register-cosmic-signature-contracts-arbitrumSepolia-SelfDestructibleCosmicSignatureGame.bash`. See `${workspaceFolder}/tasks/docs/Cosmic-Signature-Contracts-Deployment-And-Registration.md` for details.
+- Verify and register the newly deployed contracts by executing `live-blockchain-testing/runners/run-register-cosmic-signature-contracts-arbitrumSepolia-SelfDestructibleCosmicSignatureGame.bash`. See `tasks/docs/Cosmic-Signature-Contracts-Deployment-And-Registration.md` for details.
 
 - Restore the DAO contract configuration.
 
@@ -36,7 +38,7 @@ My relevant ChatGPT chat is located at https://chatgpt.com/share/e/68d2db25-db18
 
 - Click "Add DAO", click "Deploy myself", click "Deploy contracts myself", check checkboxes, click "Get started". A form will show up.
 
-- In `${workspaceFolder}/live-blockchain-testing/output/deploy-cosmic-signature-contracts-report-arbitrumSepolia-SelfDestructibleCosmicSignatureGame.json`, copy `cosmicSignatureDaoAddress` and paste it into the "Governor address" field. Select the "Arbitrum Sepolia Rollup Testnet" network. Click "Fetch details".
+- In `live-blockchain-testing/output/deploy-cosmic-signature-contracts-report-arbitrumSepolia-SelfDestructibleCosmicSignatureGame.json`, copy `cosmicSignatureDaoAddress` and paste it into the "Governor address" field. Select the "Arbitrum Sepolia Rollup Testnet" network. Click "Fetch details".
 
 - A problem is that Tally has failed to fetch our registered DAO contract from ArbiScan. I tried to manually specify that it's the OpenZeppelin Governor contract, but that didn't work either because, according to ChatGPT, Tally expects the legacy OpenZeppelin 4.x `castVoteBySig` method signature. ChatGPT provided code to patch our DAO with this legacy method, but I dislike the idea of doing that. I would rather wait until Tally supports OpenZeppelin 5. If somehow after they implement this support our DAO proves to be inadequate we will still have an option to improve and redeploy it.
 
@@ -86,4 +88,4 @@ My relevant ChatGPT chat is located at https://chatgpt.com/share/e/68d2db25-db18
 
 #### Afterwards
 
-- See the same named section in `${workspaceFolder}/live-blockchain-testing/docs/live-blockchain-tests.md`.
+- See the same named section in `live-blockchain-testing/docs/live-blockchain-tests.md`.

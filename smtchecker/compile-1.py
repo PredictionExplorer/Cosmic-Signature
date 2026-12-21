@@ -1,25 +1,22 @@
-import os
-import subprocess
 import datetime
+import os
+from pathlib import Path
+import subprocess
+import sys
 import time
+import traceback
 
-def run_command(command):
-    try:
-        subprocess.run(command, check = True, shell = True)
-        return True
-    except subprocess.CalledProcessError:
-        return False
 
 def main():
     # Generate unique ID.
     unique_id_number = datetime.datetime.now().strftime('%Y%m%d%H%M%S')
 
-    # Change directory.
+    # Moving to the project root folder containing `hardhat.config.js`.
     try:
-        os.chdir('..')
-    except OSError:
-        print('Error 202409019.')
-        return 2
+        os.chdir(Path(__file__).resolve().parent.parent)
+    except OSError as error:
+        print(f'Error 202409019. {error}', file=sys.stderr)
+        return 4
 
     # Set environment variables.
     os.environ['HARDHAT_MODE_CODE'] = '1'
@@ -30,9 +27,10 @@ def main():
     # # Run Hardhat clean commands.
     # # Comment-202409012 applies.
     # # But this appears to be unnecessary, given that we are going to force-compile them.
-    # if not run_command('npx hardhat clean && npx hardhat clean --global'):
-    #     print('Error 202409015.')
-    #     return 2
+    # if (subprocess.run(['npx', 'hardhat', 'clean']).returncode != 0 or
+    #         subprocess.run(['npx', 'hardhat', 'clean', '--global']).returncode != 0):
+    #     print('Error 202409015.', file=sys.stderr)
+    #     return 4
 
     # [Comment-202409014]
     # This folder name exists in multiple places.
@@ -40,23 +38,33 @@ def main():
     smt_checker_output_folder_name = 'smtchecker/compile-1-output'
 
     # Create output directory.
-    os.makedirs(smt_checker_output_folder_name, exist_ok = True)
+    os.makedirs(smt_checker_output_folder_name, exist_ok=True)
 
     output_file_name = f"{smt_checker_output_folder_name}/{unique_id_number}.txt"
-    start_time = time.time()
+    start_time = time.monotonic()
 
     # Run Hardhat compile.
     # Comment-202409012 applies.
-    result = run_command(f'npx hardhat compile --force >> "{output_file_name}" 2>&1')
+    with open(output_file_name, 'ab') as output_file:
+        result = subprocess.run(
+            ['npx', 'hardhat', 'compile', '--force'],
+            stdout=output_file,
+            stderr=subprocess.STDOUT,
+        )
 
-    end_time = time.time()
+    end_time = time.monotonic()
     print(f"Compilation took {end_time - start_time:.2f} seconds")
 
-    if not result:
-        print('Error. Hardhat Compile failed.')
-        return 2
+    if result.returncode != 0:
+        print(f'Error. Hardhat Compile failed. See {output_file_name}.', file=sys.stderr)
+        return 4
     return 0
 
+
 if __name__ == "__main__":
-    exit_code = main()
-    exit(exit_code)
+    try:
+        exit_code = main()
+    except Exception:
+        traceback.print_exc()
+        exit_code = 4
+    sys.exit(exit_code)

@@ -1,11 +1,10 @@
-Note: this document is legacy. Parts of still make some sense, but it does need a rewrite.
+Legacy example only. The JavaScript files are commented out and `deploy-local.json` is missing.
 
 Execute the following commands:
 
-	Open a terminal and:
-	
-	cd scripts
-	./hardhat-node.bash
+	Open a terminal in the project root folder and run:
+
+	scripts/hardhat-node.bash
 
 	Open one more terminal and:
 

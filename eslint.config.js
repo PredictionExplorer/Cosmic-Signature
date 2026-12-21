@@ -1,7 +1,7 @@
 "use strict";
 
 // [Comment-202506016]
-// Execute the "./eslint/eslint-1.bash" script.
+// Run `eslint/eslint-1.bash` (path relative to the project root folder).
 // To find missing `await` keywords, in the ESLint report file, find:
 // @typescript-eslint/no-floating-promises
 // [/Comment-202506016]

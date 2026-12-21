@@ -8,19 +8,21 @@ https://github.com/crytic/slither/wiki/Usage
 
 ### How to Use
 
+Paths and command examples below are relative to the project root folder containing `hardhat.config.js`.
+
 - Make sure Python is already installed.
 
   ```bash
-  python3  --version
+  python3 --version
   ```
 
 - If necessary, install PIP.\
   Begin with checking that it's not yet installed.
 
   ```bash
-  pip3  --version
+  pip3 --version
   sudo apt install python3-pip
-  pip3  --version
+  pip3 --version
   ```
 
 - Install Slither.\
@@ -36,7 +38,7 @@ https://github.com/crytic/slither/wiki/Usage
   python3 -m pip install --upgrade slither-analyzer
   ```
 
-- You can run Slither in a Hardhat/Foundry/Dapp/Brownie project folder.
+- To analyze the current folder, run the following command.
 
   ```bash
   slither .
@@ -50,7 +52,7 @@ https://github.com/crytic/slither/wiki/Usage
 
 - Slither supports a number of command line parameters, some of which the `slither-1.bash` script provides.
 
-- Don't run Slither from the command line. Instead, run `slither-1.bash` from `slither/`.\
-  It will generate a Markdown report file named <!-- Comment-202409112 applies. --> `slither-1-output.md`.
+- For this project, run `slither/slither-1.bash`.\
+  The script writes <!-- Comment-202409112 applies. --> `slither/slither-1-output.md`.
 
 - Open the file in VS Code and press Ctrl+Shift+V to open Markdown Preview. In there, you can click links to navigate to relevant locations in Solidity source files.

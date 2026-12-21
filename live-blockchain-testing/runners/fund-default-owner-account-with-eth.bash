@@ -1,22 +1,30 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
-# '/usr/bin/clear'
+function main()
+{
+	# clear
 
-(
-	OutcomeCode=0
-
-	if [ ${OutcomeCode} -lt 2 ]; then
-		export HARDHAT_MODE_CODE='2'
-		export HARDHAT_NETWORK='hardhat_on_localhost'
-
-		# Transferring from Hardhat Network's signer 0 to the owner address.
-		# Destination address belongs to the owner account whose private key was generated using the default hardcoded seed.
-		# See Comment-202508313 for more info.
-		'node' '../../scripts/transfer-eth.js' '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266' '0x1A7C40ed72789d777abA9692C32de20710E1A29A' '0.2'
-
-		if [ $? -ne 0 ]; then
-			read '-r' '-n' '1' '-s' '-p' 'Error. `transfer-eth.js` failed. Press any key to finish.'
-			OutcomeCode=2
-		fi
+	# Comment-202702022 applies.
+	shopt -s extglob
+	local -r scriptFolderPath_="${BASH_SOURCE[0]%%+([!/])}"
+	if ! CDPATH='' cd -P -- "${scriptFolderPath_}../.." ; then
+		read -r -n 1 -s -p 'Error. Could not cd to the project root folder. Press any key to finish.'
+		echo 1>&2
+		return 4
 	fi
-)
+
+	local -r signer0Address_=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+	local -i -r -x HARDHAT_MODE_CODE=2
+	local -r -x HARDHAT_NETWORK=hardhat_on_localhost
+
+	# Transfer ETH to the owner account generated from the default hardcoded seed.
+	# See Comment-202508313.
+	local -r ownerAddress_=0x1A7C40ed72789d777abA9692C32de20710E1A29A
+	if ! node scripts/transfer-eth.js "${signer0Address_}" "${ownerAddress_}" 0.2 ; then
+		read -r -n 1 -s -p 'Error. transfer-eth.js failed. Press any key to finish.'
+		echo 1>&2
+		return 4
+	fi
+}
+
+main

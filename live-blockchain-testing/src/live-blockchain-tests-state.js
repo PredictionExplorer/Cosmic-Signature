@@ -7,12 +7,12 @@ class State {
 	We will log the actual generated private keys and addresses to stdout.
 	By default, we initialize this variable from a hardcoded value, which exists in the Git repo.
 	Therefore, when running this script against a mainnet, be sure to use your own secret value.
-	Save one as a Hardhat configuration variable by executing one of the following commands:
+	Save one as a Hardhat configuration variable by executing one of the following commands from the project root folder:
 	   ` export HARDHAT_VAR_accountPrivateKeySeed=0x...`
 	   ` npx hardhat vars set accountPrivateKeySeed 0x...`
 	(Begin the command with a space; ensure that doing so keeps a command out of command history.)
 	Substitute the `0x...` with a hard to guess uint256 value.
-	You can execute `${workspaceFolder}/scripts/generate-random-uint256.bash` to generate one.
+	You can execute `scripts/generate-random-uint256.bash` to generate one.
 	[/Comment-202508313]
 	@type {bigint}
 	*/

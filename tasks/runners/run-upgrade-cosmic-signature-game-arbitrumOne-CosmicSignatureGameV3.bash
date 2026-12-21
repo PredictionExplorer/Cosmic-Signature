@@ -1,39 +1,49 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
-'/usr/bin/clear'
+function main()
+{
+	local -i outcomeCodeBitMask_=0
+	clear
 
-(
-	OutcomeCode=0
-	export HARDHAT_MODE_CODE='2'
-	# export ENABLE_HARDHAT_PREPROCESSOR='true'
-	# export ENABLE_ASSERTS='true'
-	# export ENABLE_SMTCHECKER='1'
+	# Comment-202702022 applies.
+	shopt -s extglob
+	local -r scriptFolderPath_="${BASH_SOURCE[0]%%+([!/])}"
+	if ! CDPATH='' cd -P -- "${scriptFolderPath_}../.." ; then
+		read -r -n 1 -s -p 'Error. Could not cd to the project root folder. Press any key to finish.'
+		echo 1>&2
+		return 4
+	fi
+
+	local -i -r -x HARDHAT_MODE_CODE=2
+	# local -r -x ENABLE_HARDHAT_PREPROCESSOR=true
+	# local -r -x ENABLE_ASSERTS=true
+	# local -i -r -x ENABLE_SMTCHECKER=1
 
 	# Comment-202607131 applies.
-	if [ ${OutcomeCode} -lt 2 ]; then
-		'npx' 'hardhat' 'clean'
-		if [ $? -ne 0 ]; then
-			read '-r' '-n' '1' '-s' '-p' 'Error. Hardhat Clean failed. Press any key to finish.'
-			OutcomeCode=2
-		fi
-		echo 1>&2
+	if ! npx hardhat clean ; then
+		outcomeCodeBitMask_=$(( outcomeCodeBitMask_ | 4 ))
+		read -r -n 1 -s -p 'Error. Hardhat Clean failed. Press any key to finish.'
 	fi
-	if [ ${OutcomeCode} -lt 2 ]; then
-		'npx' 'hardhat' 'clean' '--global'
-		if [ $? -ne 0 ]; then
-			read '-r' '-n' '1' '-s' '-p' 'Error. Hardhat Clean Global failed. Press any key to finish.'
-			OutcomeCode=2
+	echo 1>&2
+	if (( (outcomeCodeBitMask_ & 4) == 0 )) ; then
+		if ! npx hardhat clean --global ; then
+			outcomeCodeBitMask_=$(( outcomeCodeBitMask_ | 4 ))
+			read -r -n 1 -s -p 'Error. Hardhat Clean Global failed. Press any key to finish.'
 		fi
 		echo 1>&2
 	fi
 
-	if [ ${OutcomeCode} -lt 2 ]; then
-		'npx' 'hardhat' 'upgrade-cosmic-signature-game' '--upgradeconfigfilepath' '../config/upgrade-cosmic-signature-game-config-arbitrumOne-CosmicSignatureGameV3.json' '--network' 'arbitrumOne'
-		if [ $? -ne 0 ]; then
-			read '-r' '-n' '1' '-s' '-p' 'Error. The upgrade-cosmic-signature-game task failed. Press any key to finish.'
-			OutcomeCode=2
+	if (( (outcomeCodeBitMask_ & 4) == 0 )) ; then
+		if ! npx hardhat upgrade-cosmic-signature-game \
+			--upgradeconfigfilepath tasks/config/upgrade-cosmic-signature-game-config-arbitrumOne-CosmicSignatureGameV3.json \
+			--network arbitrumOne ; then
+			outcomeCodeBitMask_=$(( outcomeCodeBitMask_ | 4 ))
+			read -r -n 1 -s -p 'Error. The upgrade-cosmic-signature-game task failed. Press any key to finish.'
 		fi
 		echo 1>&2
 	fi
-)
-	
+
+	return "${outcomeCodeBitMask_}"
+}
+
+main

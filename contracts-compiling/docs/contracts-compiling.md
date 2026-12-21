@@ -2,7 +2,9 @@
 
 The Hardhat test command and the deployment and upgrade tasks compile changed sources as needed. Explicit compilation is useful for inspecting a build without deploying or testing. Use `--force` when a fresh compiler run is required, including SMTChecker runs (Comment-202409012).
 
-But instead of executing loose commands in the terminal, prefer executing scripts under the `contracts-compiling/runners/` folder. Each script assumes that CWD is the folder where the script file is located.
+Paths and project commands below are relative to the project root folder containing `hardhat.config.js`.
+
+Instead of running loose commands in the terminal, prefer the scripts in `contracts-compiling/runners/`.
 
 #### Prerequisites
 
@@ -18,11 +20,10 @@ But instead of executing loose commands in the terminal, prefer executing script
 
    For more info on solc setup and other relevant info and code, see Comment-202409011 and locations where it's referenced.
 
-2. Clone the GitHub repo if you haven't already.
+2. If you don't have a Git checkout yet, clone the repository and enter the project folder.
 
    ```bash
-   git clone https://github.com/PredictionExplorer/Cosmic-Signature.git
-   cd Cosmic-Signature
+   git clone --branch 20261125-CosmicSignatureGameV3-snapshot https://github.com/PredictionExplorer/Cosmic-Signature.git && cd Cosmic-Signature
    ```
 
 3. Install Node.js dependencies using the committed lockfile.
@@ -42,13 +43,12 @@ Other environment variables are listed further.
 1. **Compile all builds**.
 
    ```bash
-   cd contracts-compiling/runners
-   ./compile.bash
+   contracts-compiling/runners/compile.bash
    ```
 
    `compile.bash` incrementally compiles the build configurations used by the Hardhat test runner script (Comment-202503282).
 
-   `./compile-force.bash` compiles the build configurations with `--force`.
+   `compile-force.bash` compiles the build configurations with `--force`.
 
    `clean.bash` deletes all compiled files.
 
@@ -56,10 +56,10 @@ Other environment variables are listed further.
 
 2. **Compile a single build**.
 
-   Set the desired environment variables below and run `npx hardhat compile` from the project root. Add `--force` to force recompilation.
+   Set the desired environment variables below and run `npx hardhat compile`. Add `--force` to force recompilation.
 
    Following are optional environment variables that affect the compilation:\
-   `ENABLE_HARDHAT_PREPROCESSOR = true` enables a preprocessor for conditional compilation. \
+   `ENABLE_HARDHAT_PREPROCESSOR=true` enables a preprocessor for conditional compilation. \
    `ENABLE_ASSERTS` (according to Comment-202408155, ignored and assumed to be `false` when `ENABLE_HARDHAT_PREPROCESSOR` is not `true`).\
    `ENABLE_SMTCHECKER` (according to Comment-202410099, ignored and assumed to be zero when `ENABLE_HARDHAT_PREPROCESSOR` is not `true`).\
    They are documented in comments in `src/Helpers.js`.\
