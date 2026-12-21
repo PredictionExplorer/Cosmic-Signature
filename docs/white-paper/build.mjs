@@ -44,6 +44,9 @@ function main() {
 \let\originaltableofcontents\tableofcontents
 \renewcommand{\tableofcontents}{\originaltableofcontents\clearpage}
 `);
+
+    // todo-1 On migration to the monorepo, use the Git root and the monorepo's GitHub URL
+    // todo-1 so PDF links include the project's subfolder.
     // Resolve repository-relative links against the checked-out branch or detached commit.
     const repositoryRoot = resolve(directory, '../..');
     let sourceRef = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'],

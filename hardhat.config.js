@@ -247,6 +247,7 @@ function preProcessSolidityLine(hre, line) {
 const hardhatUserConfig = {
 	// #region
 
+	// These paths are relative to the project root folder containing this configuration file.
 	paths: {
 		// Comment-202503272 relates.
 		cache: "./cache/" + solidityCompilationCacheSubFolderName,
@@ -399,7 +400,7 @@ const hardhatUserConfig = {
 
 			// [Comment-202612246]
 			// Hardhat Node runs on this network.
-			// `scripts/hardhat-node-arbitrumOneFork.bash` runs it.
+			// Run `scripts/hardhat-node-arbitrumOneFork.bash` to start it.
 			// Clients connect via `arbitrumOneFork`.
 			// Remember about Comment-202612236.
 			// [/Comment-202612246]

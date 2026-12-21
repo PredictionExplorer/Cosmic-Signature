@@ -420,8 +420,8 @@ function assertCoverageFloors(statsMap_, profile_) {
 }
 
 /**
-Prints a coverage report: how many of the registered actions succeeded at least once, and any that
-did not. Action-level coverage; for Solidity line/branch coverage run `npx hardhat coverage`.
+Reports how many registered actions succeeded at least once and lists any that did not.
+For Solidity line and branch coverage, run `npx hardhat coverage` from the project root folder.
 @param {Map<string, {attempted: number, succeeded: number, skipped: number}>} statsMap_
 */
 function printCoverageReport(statsMap_) {

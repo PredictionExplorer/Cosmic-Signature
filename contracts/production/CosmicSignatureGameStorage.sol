@@ -67,8 +67,8 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// during the bidding round.
 	/// It makes no difference if they bid multiple times in a row. The durations do not get added up.
 	/// [Comment-202511053]
-	/// See `${workspaceFolder}/docs/endurance-chrono-README.md` for details and possibly better definitions
-	/// of Endurance Champion and Chrono-Warrior.
+	/// For details and possibly better definitions of Endurance Champion and Chrono-Warrior,
+	/// see `docs/endurance-chrono-README.md` relative to the project root folder.
 	/// [/Comment-202511053]
 	/// Comment-202501308 relates.
 	/// @dev

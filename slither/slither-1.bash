@@ -1,16 +1,25 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 function main()
 {
 	local -i outcomeCodeBitMask_=0
 	clear
 
+	# Comment-202702022 applies.
+	shopt -s extglob
+	local -r scriptFolderPath_="${BASH_SOURCE[0]%%+([!/])}"
+	if ! CDPATH='' cd -P -- "${scriptFolderPath_}.." ; then
+		read -r -n 1 -s -p 'Error. Could not cd to the project root folder. Press any key to finish.'
+		echo 1>&2
+		return 4
+	fi
+
 	# [Comment-202409112]
 	# This file name exists in multiple places.
 	# [/Comment-202409112]
-	local -r slitherOutputFileName_=slither-1-output.md
+	local -r slitherOutputFilePath_=slither/slither-1-output.md
 
-	if ! gio trash --force "${slitherOutputFileName_}" ; then
+	if ! gio trash --force "${slitherOutputFilePath_}" ; then
 		read -r -n 1 -s -p 'Error 202409118. Press any key to finish.'
 		echo 1>&2
 		return 4
@@ -25,9 +34,10 @@ function main()
 
 	local -i -r -x HARDHAT_MODE_CODE=1
 
+	# The Markdown report is one folder below the project root.
 	# Comment-202503302 applies.
 	"${slitherCommand_}" --filter-paths '/contracts/tests/|/node_modules/' \
-		--hardhat-artifacts-directory artifacts/production --show-ignored-findings --checklist .. >> "${slitherOutputFileName_}"
+		--hardhat-artifacts-directory artifacts/production --show-ignored-findings --markdown-root ../ --checklist . >> "${slitherOutputFilePath_}"
 
 	case "${?}" in
 		0) ;;
@@ -43,7 +53,7 @@ function main()
 	esac
 
 	# if (( (outcomeCodeBitMask_ & 4) == 0 )) ; then
-	# 	if ! sed -i 's/\(](\)\(\w\+\/\)/\1..\/\2/g' "${slitherOutputFileName_}" ; then
+	# 	if ! sed -i 's/\(](\)\(\w\+\/\)/\1..\/\2/g' "${slitherOutputFilePath_}" ; then
 	# 		read -r -n 1 -s -p 'Error 202409117. Press any key to finish.'
 	# 		echo 1>&2
 	# 		outcomeCodeBitMask_=$(( outcomeCodeBitMask_ | 4 ))

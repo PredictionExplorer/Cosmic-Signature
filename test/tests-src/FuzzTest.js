@@ -20,7 +20,7 @@
 // the V3 multi-NFT main prize), and `ShadowState` ledgers track every ETH/CST/NFT/donation flow.
 // Every action verifies its exact event set and exact ledger deltas; negative probes assert exact
 // custom errors. Adversarial actors (reentrancy, broken charity receiver, malicious token donations)
-// and Arbitrum-precompile chaos are mixed in. See `test/src/fuzz/` for the engine.
+// and Arbitrum-precompile chaos are mixed in. See `test/src/fuzz/` under the project root folder for the engine.
 //
 // By default (LONG_TEST_MODE_CODE is 3) this runs a 20-minute wall-clock soak: repeated independent bounded
 // campaigns (fresh deploy and three game upgrades), with
@@ -54,7 +54,7 @@
 // probabilities. A default multi-campaign run therefore has a high chance to exercise those paths
 // without additional environment variables.
 //
-// Recommended deep run (with Solidity asserts compiled in):
+// Recommended deep run from the project root folder (with Solidity asserts compiled in):
 //   HARDHAT_MODE_CODE=1 ENABLE_HARDHAT_PREPROCESSOR=true ENABLE_ASSERTS=true \
 //     npx hardhat test test/tests-src/FuzzTest.js
 //

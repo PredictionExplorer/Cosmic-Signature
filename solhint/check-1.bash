@@ -1,12 +1,15 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 function main()
 {
 	local -i outcomeCodeBitMask_=0
 	# clear
 
-	if ! cd -- .. ; then
-		read -r -n 1 -s -p 'Error 202409123. Press any key to finish.'
+	# Comment-202702022 applies.
+	shopt -s extglob
+	local -r scriptFolderPath_="${BASH_SOURCE[0]%%+([!/])}"
+	if ! CDPATH='' cd -P -- "${scriptFolderPath_}.." ; then
+		read -r -n 1 -s -p 'Error. Could not cd to the project root folder. Press any key to finish.'
 		echo 1>&2
 		return 4
 	fi

@@ -1,4 +1,4 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 # Comment-202505289 relates and/or applies.
 
@@ -6,11 +6,14 @@ function main()
 {
 	clear
 
-	if ! cd -- ../.. ; then
+	# Comment-202702022 applies.
+	shopt -s extglob
+	local -r scriptFolderPath_="${BASH_SOURCE[0]%%+([!/])}"
+	if ! CDPATH='' cd -P -- "${scriptFolderPath_}../.." ; then
 		if [[ "${1}" == -b ]] ; then
-			echo 'Error 202505288.' 1>&2
+			echo 'Error. Could not cd to the project root folder.' 1>&2
 		else
-			read -r -n 1 -s -p 'Error 202505288. Press any key to finish.'
+			read -r -n 1 -s -p 'Error. Could not cd to the project root folder. Press any key to finish.'
 			echo 1>&2
 		fi
 		return 4

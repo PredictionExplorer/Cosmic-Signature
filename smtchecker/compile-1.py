@@ -1,5 +1,6 @@
 import datetime
 import os
+from pathlib import Path
 import subprocess
 import sys
 import time
@@ -10,9 +11,9 @@ def main():
     # Generate unique ID.
     unique_id_number = datetime.datetime.now().strftime('%Y%m%d%H%M%S')
 
-    # Change directory.
+    # Moving to the project root folder containing `hardhat.config.js`.
     try:
-        os.chdir('..')
+        os.chdir(Path(__file__).resolve().parent.parent)
     except OSError as error:
         print(f'Error 202409019. {error}', file=sys.stderr)
         return 4

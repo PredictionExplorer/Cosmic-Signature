@@ -1,4 +1,4 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 # Pass the solc process ID as an argument.
 # Before running this script, check the value of `ramMaxLimit_`.

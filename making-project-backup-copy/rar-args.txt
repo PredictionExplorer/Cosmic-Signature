@@ -1,3 +1,5 @@
+# todo-1 On migration to the monorepo, check the exclusion paths against the folder being backed up.
+
 -r
 -x.git/*
 -xartifacts/*

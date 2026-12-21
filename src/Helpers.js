@@ -328,7 +328,7 @@ todo-3 Are they going to fix the issue in Hardhat 2.x? Unlikely.
 Comment-202508265 relates.
 [/Comment-202509185]
 [Comment-202612109]
-Issue. This function is never called. It used to be called in the now deleted code under `../live-blockchain-testing/`.
+Issue. This function is never called. Its callers were deleted from `live-blockchain-testing/` under the project root folder.
 Comment-202612114 relates.
 [/Comment-202612109]
 */

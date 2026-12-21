@@ -1,4 +1,4 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
 # Comment-202503282 relates.
 
@@ -8,18 +8,25 @@ function main()
 {
 	clear
 
-	# local -i -r -x FORCE_COLOR=0
-	# local -r -x NO_COLOR=
-
-	if ! cd -- ../.. ; then
+	# [Comment-202702022]
+	# Keeping the trailing slash, or an empty prefix if we were launched like `bash script.bash` in this script's folder.
+	# Ignoring `CDPATH` and following physical folder paths when locating the project root folder.
+	# Issue. Launching through a standalone symlink outside the project is unsupported.
+	# [/Comment-202702022]
+	shopt -s extglob
+	local -r scriptFolderPath_="${BASH_SOURCE[0]%%+([!/])}"
+	if ! CDPATH='' cd -P -- "${scriptFolderPath_}../.." ; then
 		if [[ "${1}" == -b ]] ; then
-			echo 'Error 202409026.' 1>&2
+			echo 'Error. Could not cd to the project root folder.' 1>&2
 		else
-			read -r -n 1 -s -p 'Error 202409026. Press any key to finish.'
+			read -r -n 1 -s -p 'Error. Could not cd to the project root folder. Press any key to finish.'
 			echo 1>&2
 		fi
 		return 4
 	fi
+
+	# local -i -r -x FORCE_COLOR=0
+	# local -r -x NO_COLOR=
 
 	# local -r -x HACK_SUPPORT_BIGINT_TOJSON=true
 	local -i -r -x HARDHAT_MODE_CODE=1

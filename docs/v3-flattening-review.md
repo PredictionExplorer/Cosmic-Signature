@@ -1,6 +1,6 @@
 # V3 Solidity Flattening Review
 
-Flattening is complete. This temporary review records the approved changes and their annotation history. Baseline file names and line numbers refer to `365a0849`.
+Flattening is complete. This temporary review records the approved changes and their annotation history. Baseline file names and line numbers refer to `365a0849`. Paths start in the project root folder containing `hardhat.config.js`.
 
 ## Verification
 

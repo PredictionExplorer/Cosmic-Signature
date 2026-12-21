@@ -1,5 +1,5 @@
 // [Comment-202610172]
-// See `docs/endurance-chrono-README.md`.
+// See `docs/endurance-chrono-README.md` relative to the project root folder.
 // [/Comment-202610172]
 
 "use strict";
@@ -103,7 +103,7 @@ async function claimMainPrizeAndCheckChampions(game_, claimer_, roundNum_, versi
 }
 
 const SCENARIOS = [
-	// The example in `docs/endurance-chrono-README.md`, with times relative to `timeStamp_`.
+	// The example in the document cited in Comment-202610172, with times relative to `timeStamp_`.
 	// The final Endurance Champion is not the final bid, but it earns both titles on main prize claim.
 	async function playDocExample(contracts_, game_, roundNum_, version_) {
 		const [alice_, bob_, carol_, dave_,] = contracts_.signers.slice(1, 5);

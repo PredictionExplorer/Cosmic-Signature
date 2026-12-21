@@ -1,6 +1,7 @@
 // [Comment-202505289]
 //
-// To measure Solidity coverage, run `cd test/runners && ./coverage.bash` from the project root.
+// Paths and command examples are relative to the project root folder containing `hardhat.config.js`.
+// To measure Solidity coverage, run `test/runners/coverage.bash`.
 // It does most of the following.
 //
 // Execute the following command:
@@ -15,7 +16,7 @@
 //
 // To test only specific tests, specify a reg-exp pattern that matches their titles near Comment-202505171.
 // 
-// Hardhat will create the following folders and files:
+// Hardhat creates the following outputs:
 // coverage/
 // coverage.json
 // 
@@ -30,6 +31,7 @@
 "use strict";
 
 module.exports = {
+	// These exclusions are relative to the project's `contracts/` folder.
 	skipFiles: ["external/", "tests/", "upgrade-prototype/",],
 
 	// It appears that we don't need this unless instrumented Solidity compilation fails.

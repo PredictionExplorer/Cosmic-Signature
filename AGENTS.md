@@ -8,6 +8,7 @@
 ## Workspace
 
 - This is a Hardhat 2.x + Ethers 6.x + Mocha project. Some paths are customized in `hardhat.config.js`.
+- The project root folder contains `hardhat.config.js` and this project's `package.json`. Resolve paths in these instructions from there, even when the Git repository or VS Code workspace contains other projects.
 - Folders such as `cache/`, `artifacts/`, `coverage/` contain generated outputs. They are usually not primary sources, but inspect them when relevant. Treat generated files as derived output rather than files to edit manually.
 
 ## Git Repo
@@ -97,7 +98,7 @@
 
 ## Running Hardhat Tests
 
-- Unless the prompt says not to run Hardhat tests, after completing an approved batch of changes to executable or conditionally compiled Solidity code or to Hardhat test logic, run `npm run hardhat-test-quick` from the workspace root.
+- Unless the prompt says not to run Hardhat tests, after completing an approved batch of changes to executable or conditionally compiled Solidity code or to Hardhat test logic, run `npm run hardhat-test-quick` from the project root folder.
 - Run `npm run hardhat-test-medium` or `npm run hardhat-test-full` instead only when the prompt explicitly requests to do so.
 
 ## Uncategorized

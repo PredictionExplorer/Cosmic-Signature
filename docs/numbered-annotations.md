@@ -128,7 +128,7 @@ Use the following logic to generate a new ID. If any of these steps fails, reque
 
 - Begin.
 
-  - Load the previously saved ID from the workspace-root file `project-state/last-generated-id-number.txt` and parse it to extract the date and the sequence number.
+  - Read `project-state/last-generated-id-number.txt` relative to the project root folder (the one containing `hardhat.config.js`). Parse the saved ID to extract the date and the sequence number.
 
   - If the loaded date is earlier than the current local date, use the current local date and reset the sequence number to 1.
 

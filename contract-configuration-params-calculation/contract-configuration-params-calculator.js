@@ -3,7 +3,8 @@
 // [/Comment-202508288]
 // [Comment-202509065]
 // Similar logic exists in multiple places.
-// Issue. Note that this comment is referenced only in a now deleted file under `../live-blockchain-testing/`.
+// Issue. Note that the only reference to this comment was in a deleted file
+// under `live-blockchain-testing/` in the project root folder.
 // Comment-202612114 relates.
 // [/Comment-202509065]
 

@@ -1,11 +1,20 @@
 {
+	"//": [
+		"todo-1 On migration to the monorepo, check the shared lockfile and whether we need direct dependencies",
+		"todo-1 for chai, mocha, @nomicfoundation/hardhat-network-helpers and @openzeppelin/upgrades-core.",
+
+		"ToDo-202409098-2 applies at least in part to the `hardhat` package version.",
+
+		"todo-1 When upgrading to a new Hardhat version, check if we still need all the hacks near Comment-202508265 and Comment-202509185."
+	],
+
 	"name": "Cosmic-Signature",
 	"private": true,
 	"scripts": {
-		"hardhat-test-quick": "cd test/runners && ./test-quick.bash -b",
-		"hardhat-test-medium": "cd test/runners && ./test-medium.bash -b",
-		"hardhat-test-full": "cd test/runners && ./test.bash -b",
-		"hardhat-coverage": "cd test/runners && ./coverage.bash -b",
+		"hardhat-test-quick": "./test/runners/test-quick.bash -b",
+		"hardhat-test-medium": "./test/runners/test-medium.bash -b",
+		"hardhat-test-full": "./test/runners/test.bash -b",
+		"hardhat-coverage": "./test/runners/coverage.bash -b",
 		"hardhat-clean": "./contracts-compiling/runners/clean.bash -b"
 	},
 	"devDependencies": {

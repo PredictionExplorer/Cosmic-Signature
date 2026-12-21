@@ -2,7 +2,7 @@
 
 ## About
 
-- Applicability and approval rules for this list are defined in `../AGENTS.md`.
+- Applicability and approval rules for this list are defined in [AGENTS.md](../AGENTS.md).
 
 ## Ideas
 

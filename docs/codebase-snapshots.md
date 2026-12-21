@@ -2,6 +2,8 @@ todo-1 Review this doc and possibly delete unnecessary content.
 
 # Codebase Snapshots
 
+Unless otherwise specified, paths and commands below are relative to the project root folder containing `hardhat.config.js` on the branch in use.
+
 Each snapshot branch preserves the Solidity sources, tests, and other files for a past deployment. The current development branch keeps a copy of each snapshot branch's Hardhat build outputs. Tests use these outputs to replay the deployment and upgrade sequence on a local network.
 
 ## Snapshot Branches and Deployment Order
@@ -58,23 +60,25 @@ V2 renames `cstDutchAuctionDurationDivisor` to `cstDutchAuctionDuration` and `bi
 
 The V1 and V2 snapshot branches and the V4 development branch added `npm run hardhat-clean` for all four build configurations. All three snapshot branches also provide `npm run hardhat-test-quick` and `npm run hardhat-test-full`. Quick mode sets `SKIP_LONG_TESTS=true` in V1 and `LONG_TEST_MODE_CODE=1` in V2 and V3. The npm commands run in batch mode (`-b`), stopping on the first failure and returning a nonzero exit code without a prompt.
 
-All three snapshot branches mark their npm package private and exclude the root `cache/` and `artifacts/` folders from VS Code searches. On the development branch, the README and V3 comparison clarify that the same team had already deployed `RandomWalkNFT`. The functional requirements also received heading capitalization edits.
+All three snapshot branches mark their npm package private and exclude the project's `cache/` and `artifacts/` folders from VS Code searches. On the development branch, the README and V3 comparison clarify that the same team had already deployed `RandomWalkNFT`. The functional requirements also received heading capitalization edits.
 
 ## Building the Snapshot Artifacts
+
+<!-- todo-1 On migration to the monorepo, explain how to copy outputs from a standalone snapshot Git checkout and where to run npm ci for each checkout. -->
 
 The development branch stores the outputs from each snapshot branch in `codebase-snapshots/<snapshot-branch>/`. Each folder contains the complete `artifacts/<configuration>/` trees, including compiler build info, and only `cache/<configuration>/validations.json` from each cache. The four configurations are `production`, `debug-false-false`, `debug-true-false`, and `debug-true-true`.
 
 If you have just created a new snapshot branch out of the development one, meaning that both contain the same files, some of these steps are OK to skip.
 
-1. Run `npm run hardhat-clean` on the development branch. Switch to the snapshot branch and run `npm ci` followed by `npm run hardhat-test-quick` from the project root.
-2. Once all four builds pass, switch back to development. Git leaves the ignored root outputs in place. Copy the artifacts and validation files into `codebase-snapshots/<snapshot-branch>/` before cleaning.
+1. Run `npm run hardhat-clean` on the development branch. Switch to the snapshot branch and run `npm ci` followed by `npm run hardhat-test-quick`.
+2. Once all four builds pass, switch back to development. Git leaves the ignored outputs in place. Copy the artifacts and validation files from the snapshot branch's project root folder into `codebase-snapshots/<snapshot-branch>/` on the development branch before cleaning.
 3. Switch to the snapshot branch and run `npm run hardhat-clean`. Return to development, run `npm ci`, append the branch name to `snapshotBranchNames` in `src/CodebaseSnapshotTestingHelpers.js`, and commit it with the copied outputs.
 
 ## Snapshot Artifact Prototype
 
 The `prototype-archived-artifacts-upgrades` branch demonstrates the approach in `test/tests-src/CosmicSignatureGame-All-Versions-ArchivedArtifacts.js`. For this experiment, the same snapshot of `main` supplied both V1 and V2. V3 came from the active development branch.
 
-We compiled all four configurations and copied their outputs into `archive/v2/` on the prototype branch. For each of `production`, `debug-false-false`, `debug-true-false`, and `debug-true-true`, we kept the following files.
+We compiled all four configurations and copied their outputs into `archive/v2/` on the prototype branch. For each of `production`, `debug-false-false`, `debug-true-false`, and `debug-true-true`, we kept the following files under `archive/v2/`.
 
 - `artifacts/<configuration>/` in full, including contract artifacts, debug files, and compiler build info.
 - `cache/<configuration>/validations.json`, which contains OpenZeppelin's upgrade validation data for that build.

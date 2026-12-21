@@ -1,15 +1,15 @@
-#!/usr/bin/bash
+#!/usr/bin/env bash
 
-# Runs the unified Cosmic Signature fuzz campaign (`test/tests-src/FuzzTest.js`)
-# in several configurations. See the header of that file for the env knobs.
+# Paths below are relative to the project root folder.
+# Runs `test/tests-src/FuzzTest.js` in several configurations. See its header for the environment variables.
 #
-# Usage:
-#   ./fuzz.bash               # one production-like run + two assert-enabled runs
-#                               # (each is the default 20-minute soak of repeated V1->V2->V3->V4 campaigns)
-#   FUZZ_SEED=0x... ./fuzz.bash
-#   FUZZ_MAX_SECONDS=300 ./fuzz.bash   # shorter soak
-#   FUZZ_MULTI=8 ./fuzz.bash  # additional N soak runs with random seeds
-#   LONG_TEST_MODE_CODE=1 ./fuzz.bash   # quick CI profile (single bounded campaign)
+# Examples:
+#   test/runners/fuzz.bash   # one production-like run + two assert-enabled runs
+#                            # (each is the default 20-minute soak of repeated V1->V2->V3->V4 campaigns)
+#   FUZZ_SEED=0x... test/runners/fuzz.bash
+#   FUZZ_MAX_SECONDS=300 test/runners/fuzz.bash   # shorter soak
+#   FUZZ_MULTI=8 test/runners/fuzz.bash  # additional N soak runs with random seeds
+#   LONG_TEST_MODE_CODE=1 test/runners/fuzz.bash   # quick CI profile (single bounded campaign)
 
 declare -g -i outcomeCodeBitMask=0
 
@@ -24,8 +24,11 @@ function main()
 	fi
 	local -i -r numSoakRuns_=$(( 10#${FUZZ_MULTI:-0} ))
 
-	if ! cd -- ../.. ; then
-		read -r -n 1 -s -p 'Error. Could not cd to the project root. Press any key to finish.'
+	# Comment-202702022 applies.
+	shopt -s extglob
+	local -r scriptFolderPath_="${BASH_SOURCE[0]%%+([!/])}"
+	if ! CDPATH='' cd -P -- "${scriptFolderPath_}../.." ; then
+		read -r -n 1 -s -p 'Error. Could not cd to the project root folder. Press any key to finish.'
 		echo 1>&2
 		return 4
 	fi

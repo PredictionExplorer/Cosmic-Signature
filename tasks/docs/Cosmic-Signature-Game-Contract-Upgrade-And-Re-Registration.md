@@ -4,13 +4,15 @@
 
 Read the [deployment overview](Cosmic-Signature-Contracts-Deployment-Overview.md) first. Each upgrade changes the implementation behind the existing Game proxy. Use the proxy address for all Game calls.
 
+Paths are relative to the project root folder on the active branch.
+
 #### Prepare the Deployment Branch
 
 For testing, start with a [fresh deployment](Cosmic-Signature-Contracts-Deployment-Overview.md#rehearse-the-upgrade) or [fork Arbitrum One](Cosmic-Signature-Contracts-Deployment-Overview.md#rehearse-on-a-fork-of-arbitrum-one). For production, carry the deployment records forward as follows.
 
-1. Switch to the previous deployment Git branch and copy `../output/` and `../runners/.openzeppelin/` to a folder outside the Git repo.
+1. Switch to the previous deployment Git branch. Copy `tasks/output/` and the OpenZeppelin manifest folder to a folder outside the Git repo. On `v3-deployment`, the manifest folder is `tasks/runners/.openzeppelin/`.
 2. Switch to the branch containing the new implementation and [create a deployment branch](Cosmic-Signature-Contracts-Deployment-And-Registration.md#create-a-deployment-git-branch) from it.
-3. Restore the copies at the same paths on the new branch.
+3. Before upgrading, restore the reports to `tasks/output/` and **the manifest folder to `.openzeppelin/`**. For V4 on Arbitrum One, the manifest must be at `.openzeppelin/arbitrum-one.json`.
 
 The upgrade task reads the proxy address from the original deployment report and the current implementation address from the proxy (Comment-202606198). OpenZeppelin uses the manifest to validate the new implementation.
 
@@ -20,7 +22,7 @@ The upgrade task reads the proxy address from the original deployment report and
 
 #### Edit Configuration Files
 
-- `../config/upgrade-cosmic-signature-game-config-<network-name>-<cosmic-signature-game-contract-name>.json`\
+- `tasks/config/upgrade-cosmic-signature-game-config-<network-name>-<cosmic-signature-game-contract-name>.json`\
   Keep `newInitializerMethodName` set to `reinitialize` so the proxy upgrade and initialization happen in one transaction. The initializer relies on the upgrade's owner check (Comment-202606128).
 
 - Open the deployment configuration named by `deploymentConfigurationFilePath`. On `hardhat_on_localhost`, use the owner's local key for `deployerPrivateKey`. On public networks and their forks, leave it empty and [set the Hardhat configuration variables](Cosmic-Signature-Contracts-Deployment-And-Registration.md#create-hardhat-configuration-variables).
@@ -36,11 +38,11 @@ The round must be inactive and `roundActivationTime - block.timestamp` sufficien
 
 #### Run Scripts
 
-- From `tasks/runners/`, execute `./run-upgrade-cosmic-signature-game-<network-name>-<cosmic-signature-game-contract-name>.bash`. On Arbitrum Sepolia, check the [bytecode size limit](Cosmic-Signature-Contracts-Deployment-Overview.md#arbitrum-sepolia-bytecode-size-limit) if the implementation is too large.
+- Execute `tasks/runners/run-upgrade-cosmic-signature-game-<network-name>-<cosmic-signature-game-contract-name>.bash`. On Arbitrum Sepolia, check the [bytecode size limit](Cosmic-Signature-Contracts-Deployment-Overview.md#arbitrum-sepolia-bytecode-size-limit) if the implementation is too large.
 
-- Keep the new `../output/upgrade-cosmic-signature-game-report-<network-name>-<cosmic-signature-game-contract-name>.json` for registration. On the V4+ branch, the task reads the implementation address from the proxy's `Upgraded` event (Comment-202510208). If the report already exists, the task stops before upgrading.
+- Keep the new `tasks/output/upgrade-cosmic-signature-game-report-<network-name>-<cosmic-signature-game-contract-name>.json` for registration. On the V4+ branch, the task reads the implementation address from the proxy's `Upgraded` event (Comment-202510208). If the report already exists, the task stops before upgrading.
 
-- On public networks, run `./run-register-upgraded-cosmic-signature-game-<network-name>-<cosmic-signature-game-contract-name>.bash`. Check on ArbiScan that the proxy points to the new, verified implementation.
+- On public networks, run `tasks/runners/run-register-upgraded-cosmic-signature-game-<network-name>-<cosmic-signature-game-contract-name>.bash`. Check on ArbiScan that the proxy points to the new, verified implementation.
 
 - Check the `Initialized` event and any settings changed by `reinitialize` (Comment-202610175). For [V4](../../docs/v4-vs-v3-changes.md), expect `Initialized(4)`. The V4 initializer preserves the V3 settings.
 

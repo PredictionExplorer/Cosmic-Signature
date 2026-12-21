@@ -1,12 +1,14 @@
 # Cosmic Signature Contracts Deployment Overview
 
+Paths and command examples in these guides are relative to the project root folder containing [hardhat.config.js](../../hardhat.config.js) on the active branch.
+
 On Arbitrum One, the Game proxy already runs V3. Use the [Game upgrade guide](Cosmic-Signature-Game-Contract-Upgrade-And-Re-Registration.md) to upgrade that proxy to V4. If you also plan to replace the prizes wallet, read the [prizes wallet upgrade guide](Prizes-Wallet-Contract-Upgrade-And-Re-Registration.md) **before** running the upgrade.
 
 For a fresh deployment, start with the [deployment guide](Cosmic-Signature-Contracts-Deployment-And-Registration.md). Only `CosmicSignatureGame` (V1) supports `initialize` and round zero. Later versions use `reinitialize` to upgrade from the preceding version. The V4 branch still has the initial deployment scripts, but the V1 sources are on the snapshot branches.
 
 ## Networks and Scripts
 
-Use the network names from [hardhat.config.js](../../hardhat.config.js) to select the scripts for each network.
+Use the network names from `hardhat.config.js` to select the scripts for each network.
 
 | Network | Name | Purpose |
 | --- | --- | --- |
@@ -17,19 +19,21 @@ Use the network names from [hardhat.config.js](../../hardhat.config.js) to selec
 
 The local and Arbitrum Sepolia deployment and upgrade scripts enable Solidity assertions and preprocessing for SMTChecker. SMTChecker itself stays off.
 
-Run each script from its own folder. For a fresh local chain, open a separate terminal at the project root and leave the node running throughout the rehearsal.
+For a fresh local chain, start the node in a separate terminal and leave it running throughout the rehearsal.
 
 ```bash
-cd scripts && ./hardhat-node.bash
+scripts/hardhat-node.bash
 ```
 
-Run the deployment, upgrade and registration scripts from `tasks/runners/`. Registration verifies the source code on ArbiScan and applies only to public networks.
+The deployment, upgrade and registration scripts are in `tasks/runners/`. Registration verifies the source code on ArbiScan and applies only to public networks.
+
+<!-- todo-1 On migration to the monorepo, verify the configuration, report and OpenZeppelin manifest paths used by the runners. Update the steps for bringing deployment records over from the old Git repository. -->
 
 ## Rehearse the Upgrade
 
 Start locally, then repeat on Arbitrum Sepolia. You can skip creating dedicated deployment branches for testing. Check the [upgrade timing](Cosmic-Signature-Game-Contract-Upgrade-And-Re-Registration.md#allow-time-for-the-upgrade) before you start.
 
-1. Switch to `20261125-CosmicSignatureGameV3-snapshot`. It includes the contracts and scripts for V1 through V3.
+1. Switch to `20261125-CosmicSignatureGameV3-snapshot`. It includes the contracts and scripts for V1 through V3. **Note that on this older branch, you must still run each script from its own folder**, for example `bash ./run-upgrade-...` in `tasks/runners/`.
 
 2. Deploy the initial contracts, including V1 and the original `PrizesWallet`. You can play a few rounds with each Game version.
 
@@ -41,7 +45,7 @@ Start locally, then repeat on Arbitrum Sepolia. You can skip creating dedicated 
 
 4. Upgrade to V2 and then to V3. You can do both without playing another round.
 
-5. Move `tasks/output/` and, on Arbitrum Sepolia, `tasks/runners/.openzeppelin/` outside the Git repo. Undo any rehearsal edits, check that the Git working tree is clean, switch to the V4 branch and put the folders back. Note that Hardhat Network keeps its OpenZeppelin manifest in the system's temporary folder.
+5. Move `tasks/output/` and, on Arbitrum Sepolia, `tasks/runners/.openzeppelin/` outside the Git repo. Undo any rehearsal edits, check that the Git working tree is clean and switch to the V4 branch. Restore `tasks/output/`. On Arbitrum Sepolia, **restore the old manifest folder as `.openzeppelin/`**. Hardhat Network keeps its manifest in the system's temporary folder.
 
 6. Upgrade to V4.
 
@@ -53,7 +57,7 @@ You can also deploy each pre-V4 version from its own snapshot branch, deployment
 
 Solidity assertions or preprocessing for SMTChecker can push some Game versions over Arbitrum Sepolia's bytecode size limit. If an upgrade fails because the contract is too large, comment out `ENABLE_SMTCHECKER` and/or `ENABLE_ASSERTS` exports in that version's Arbitrum Sepolia upgrade script. Use the same settings in its registration script.
 
-You can run `npm run hardhat-test-quick` from the project root to compare builds. The [`CosmicSignatureGame-All-Versions-Upgrade` test](../../test/tests-src/CosmicSignatureGame-All-Versions-Upgrade.js) prints each Game implementation's runtime bytecode size. A negative margin means the build is too large.
+You can run `npm run hardhat-test-quick` to compare builds. The [`CosmicSignatureGame-All-Versions-Upgrade` test](../../test/tests-src/CosmicSignatureGame-All-Versions-Upgrade.js) prints each Game implementation's runtime bytecode size. A negative margin means the build is too large.
 
 Starting with the V3 snapshot branch, the test uses earlier Game versions from their respective snapshots. V2 exceeds the limit with assertions alone. However, the deployment and upgrade scripts on the V3 snapshot branch compile the refactored V1 through V3 from that branch's sources. All three fit with both preprocessing options enabled.
 
@@ -63,18 +67,18 @@ To check a particular build, look at `deployedBytecode` in the contract's artifa
 
 Use the V4 branch to rehearse the upgrade with the deployed V3 implementation and its state at a particular block.
 
-1. Copy these files from `v3-deployment` to the same paths on the V4 branch. The task reads the proxy address from the report and OpenZeppelin uses the manifest to validate the upgrade.
-   - `tasks/output/deploy-cosmic-signature-contracts-report-arbitrumOne.json`
-   - `tasks/runners/.openzeppelin/arbitrum-one.json`
+1. Copy these files from `v3-deployment` to the V4 branch. The task reads the proxy address from the report and OpenZeppelin uses the manifest to validate the upgrade.
+   - Keep `tasks/output/deploy-cosmic-signature-contracts-report-arbitrumOne.json` at the same path.
+   - Copy `tasks/runners/.openzeppelin/arbitrum-one.json` to **`.openzeppelin/arbitrum-one.json`**.
 2. In [hardhat.config.js](../../hardhat.config.js):
    - Make sure `hardhatUserConfig.networks.hardhat.forking.url` points at an Arbitrum One archive endpoint.
    - Near Comment-202612236, set `blockNumber`. For a direct upgrade, choose a block with V3 installed and enough time before round activation. Block `516839618` is one example.
-3. From `scripts/`, run `./hardhat-node-arbitrumOneFork.bash` and leave it running.
-4. If the Game proxy's owner needs ETH for gas, run `./transfer-eth-arbitrumOneFork.bash <owner-address> 0.2` from `scripts/` in another terminal. This sends 0.2 ETH from Hardhat signer 0 on the fork.
+3. Run `scripts/hardhat-node-arbitrumOneFork.bash` and leave it running.
+4. If the Game proxy's owner needs ETH for gas, run `scripts/transfer-eth-arbitrumOneFork.bash <owner-address> 0.2` in another terminal. This sends 0.2 ETH from Hardhat signer 0 on the fork.
 5. Have a [local Bash wrapper](Cosmic-Signature-Contracts-Deployment-And-Registration.md#create-hardhat-configuration-variables) prompt silently for the private key of the owner at the fork block and export it as `HARDHAT_VAR_deployerPrivateKey_arbitrumOneFork`. Use the wrapper to run each upgrade below.
-6. Upgrade to V4 with `./run-upgrade-cosmic-signature-game-arbitrumOneFork-CosmicSignatureGameV4.bash`.
+6. Upgrade to V4 with `tasks/runners/run-upgrade-cosmic-signature-game-arbitrumOneFork-CosmicSignatureGameV4.bash`.
 7. Optionally, play a few rounds.
-8. Finish with `./run-upgrade-cosmic-signature-game-arbitrumOneFork-MockCosmicSignatureGameVNext.bash`.
+8. Finish with `tasks/runners/run-upgrade-cosmic-signature-game-arbitrumOneFork-MockCosmicSignatureGameVNext.bash`.
 
 You can also start mid-round and finish the round before upgrading. The upgrade task leaves the [round schedule](Cosmic-Signature-Game-Contract-Upgrade-And-Re-Registration.md#allow-time-for-the-upgrade) unchanged.
 
@@ -86,4 +90,4 @@ To repeat the rehearsal, restart the node and delete or move the `arbitrumOneFor
 
 Delete or move the test reports and manifests out of the Git repo and undo any rehearsal edits. Start with a clean working tree.
 
-Coordinate with Yuriy to create the [snapshot and deployment branches](../../docs/codebase-snapshots.md#snapshot-branches-and-deployment-order). The snapshot preserves the code for future tests. Perform the upgrade on the deployment branch, using the production reports and OpenZeppelin manifest from `v3-deployment`.
+Coordinate with Yuriy to create the [snapshot and deployment branches](../../docs/codebase-snapshots.md#snapshot-branches-and-deployment-order). The snapshot preserves the code for future tests. Before upgrading on the deployment branch, [restore the production reports and OpenZeppelin manifest](Cosmic-Signature-Game-Contract-Upgrade-And-Re-Registration.md#prepare-the-deployment-branch) from `v3-deployment`.

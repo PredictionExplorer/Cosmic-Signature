@@ -1,5 +1,7 @@
     How to execute SMTChecker.
 
+Paths below are relative to the project root folder containing `hardhat.config.js`.
+
 @ Review https://github.com/PredictionExplorer/hardhat-preprocessor-integration-prototype/blob/main/contracts/Lock.sol
   for what you can possibly do in the code. Although that prototype goes beyond what makes sense to do in production code,
   and it's not necessarily OK to deploy as is, without preprocessing.
@@ -26,8 +28,8 @@
 @ Review Comment-202409013.
   Specify there what contracts to analyze, or leave all commented.
 
-@ Execute './compile-1.bash'.
+@ Run `smtchecker/compile-1.bash`.
 
 @ While it's running, you might want to review `hardhat.config.js` to get an idea what's under the hood.
 
-@ After the script finishes, review the newly created file in the subfolder specified near Comment-202409014.
+@ Review the new file in the output folder specified near Comment-202409014.

@@ -1,6 +1,8 @@
 {
 	"editor.insertSpaces": false,
 
+	// These paths start at the folder opened in VS Code, currently the project root folder.
+	// todo-1 If these settings move to the monorepo root, prefix the paths with `/Cosmic-Signature`.
 	// If any of these exist in `.gitignore`, VS Code would exclude them from global search by default,
 	// but I have disabled that setting.
 	"search.exclude": {
