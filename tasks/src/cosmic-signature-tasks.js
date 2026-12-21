@@ -272,17 +272,15 @@ task("upgrade-cosmic-signature-game", "Upgrades the CosmicSignatureGame contract
 	const existingCosmicSignatureGameImplementationAddress = await hre.upgrades.erc1967.getImplementationAddress(deployCosmicSignatureContractsReportObject.cosmicSignatureGameProxyAddress);
 
 	console.info("%s", `Upgrading to ${upgradeConfigObject.newCosmicSignatureGameContractName}.`);
-	// const newCosmicSignatureGameProxy =
+	const newCosmicSignatureGameProxy =
 		await hre.upgrades.upgradeProxy(deployCosmicSignatureContractsReportObject.cosmicSignatureGameProxyAddress, newCosmicSignatureGameFactory, upgradeProxyOptions);
-	// await newCosmicSignatureGameProxy.waitForDeployment();
 
-	// Issue. As per Comment-202510208, the transaction is still being mined.
-	console.info("%s", "Submitted an upgrade transaction.");
-
+	// Comment-202510208 applies.
 	const reportObject = {
-		newCosmicSignatureGameImplementationAddress: await safeErc1967GetChangedImplementationAddress(deployCosmicSignatureContractsReportObject.cosmicSignatureGameProxyAddress, existingCosmicSignatureGameImplementationAddress),
+		newCosmicSignatureGameImplementationAddress:
+			await safeErc1967GetChangedImplementationAddress(newCosmicSignatureGameProxy, existingCosmicSignatureGameImplementationAddress),
 	};
-	console.info();
+
 	const reportJsonString = JSON.stringify(reportObject, null, 3);
 	try {
 		await nodeFs.promises.mkdir(nodePath.dirname(upgradeConfigObject.reportFilePath), {recursive: true,});
@@ -311,8 +309,6 @@ task("upgrade-cosmic-signature-game", "Upgrades the CosmicSignatureGame contract
 	// 	console.info(/*"%s",*/ "New PrizesWallet address:", newPrizesWalletAddress);
 	// 
 	// 	console.info("%s", "Pointing the game proxy contract at the new PrizesWallet.");
-	// 	const newCosmicSignatureGameProxy =
-	// 		newCosmicSignatureGameFactory.attach(deployCosmicSignatureContractsReportObject.cosmicSignatureGameProxyAddress);
 	// 	await waitForTransactionReceipt(newCosmicSignatureGameProxy.setPrizesWallet(newPrizesWalletAddress));
 	// 
 	// 	console.info("%s", "Done.");

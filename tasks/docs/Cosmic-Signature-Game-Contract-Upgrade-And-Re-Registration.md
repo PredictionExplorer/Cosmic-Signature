@@ -69,7 +69,7 @@ The task reads the proxy address from the original deployment report and the cur
 
 - Execute `tasks/runners/run-upgrade-cosmic-signature-game-<network-name>-<cosmic-signature-game-contract-name>.bash`. It will upgrade the game contract.
 
-- Keep the new `tasks/output/upgrade-cosmic-signature-game-report-<network-name>-<cosmic-signature-game-contract-name>.json` report for registration. It contains the new implementation address. If the report already exists, the task stops before upgrading.
+- Keep the new `tasks/output/upgrade-cosmic-signature-game-report-<network-name>-<cosmic-signature-game-contract-name>.json` report for registration. The task waits for the upgrade transaction and reads the new implementation address from the proxy's `Upgraded` event (Comment-202510208). If the report already exists, the task stops before upgrading.
 
 - Only if you are dealing with a mainnet or a testnet, execute `tasks/runners/run-register-upgraded-cosmic-signature-game-<network-name>-<cosmic-signature-game-contract-name>.bash`. It will verify and register the source code of the deployed game contract implementation on ArbiScan.
 
