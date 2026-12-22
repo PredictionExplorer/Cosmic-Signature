@@ -19,8 +19,8 @@ const {
 const { loadFixtureDeployContractsForTesting } = require("../../src/ContractTestingHelpers.js");
 const { completeRoundZero, upgradeGameToV2, assertDefaultGameV2Initialization } = require("../src/GameV2UpgradeTestHelpers.js");
 const { upgradeGameToV3, assertDefaultGameV3Initialization } = require("../src/GameV3UpgradeTestHelpers.js");
-const { deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4, upgradeGameToV4 } = require("../src/GameV4UpgradeTestHelpers.js");
-const { LATEST_PLAYABLE_GAME_VERSION_NUMBER, getNumGameRounds, testGameRounds, activateRoundBidAndClaimMainPrize } = require("../src/GameRoundTestHelpers.js");
+const { upgradeGameToV4 } = require("../src/GameV4UpgradeTestHelpers.js");
+const { LATEST_PLAYABLE_GAME_VERSION_NUMBER, deployGameAndUpgradeToV4, getNumGameRounds, testGameRounds, activateRoundBidAndClaimMainPrize } = require("../src/GameRoundTestHelpers.js");
 
 // #endregion
 // #region
@@ -228,6 +228,9 @@ describe("CosmicSignatureGame-All-Versions-Upgrade", function () {
 			await expect(upgradeToVNext_()).revertedWithCustomError(freshProxy_, "InvalidInitialization");
 			expect(await hre.upgrades.erc1967.getImplementationAddress(contracts_.cosmicSignatureGameProxyAddress)).equal(prevImplementationAddress_);
 			await upgrade_.upgrade(contracts_);
+			if (upgrade_.versionNumber === 3) {
+				await activateRoundBidAndClaimMainPrize(contracts_, contracts_.cosmicSignatureGameV3Proxy);
+			}
 		}
 
 		await waitForTransactionReceipt(upgradeToVNext_());
@@ -255,8 +258,7 @@ describe("CosmicSignatureGame-All-Versions-Upgrade", function () {
 			// The chain already stops at the V2 upgrade (`_onlyNonFirstRound` fires).
 			await expect(upgradeGameToV2(contracts_)).revertedWithPanic(0x1);
 		} else {
-			// In a production build, nothing stops upgrading all the way to V4 at round 0,
-			// which leaves the game with a broken zero ETH bid price.
+			// Deliberately skip both required rounds. The production build permits the upgrades.
 			await upgradeGameToV2(contracts_);
 			await upgradeGameToV3(contracts_);
 			const gameV3_ = contracts_.cosmicSignatureGameV3Proxy;
@@ -264,7 +266,7 @@ describe("CosmicSignatureGame-All-Versions-Upgrade", function () {
 			await assertDefaultGameV3Initialization(gameV3_);
 			expect(await gameV3_.getNextEthBidPrice()).equal(0n);
 			await upgradeGameToV4(contracts_);
-			expect(await contracts_.cosmicSignatureGameV4Proxy.getNextEthBidPrice()).equal(0n);
+			expect(await contracts_.cosmicSignatureGameV4Proxy.roundNum()).equal(0n);
 		}
 	});
 
@@ -380,7 +382,7 @@ describe("CosmicSignatureGame-All-Versions-Upgrade", function () {
 		for (const target_ of upgradeTargets_) {
 			const game_ = (target_.codebaseSnapshotIndex === COSMIC_SIGNATURE_GAME_V2_SNAPSHOT_INDEX) ?
 				contracts_.cosmicSignatureGameProxy :
-				(await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4()).cosmicSignatureGameV4Proxy;
+				(await deployGameAndUpgradeToV4()).cosmicSignatureGameV4Proxy;
 
 			await expect(attemptUpgrade(target_, game_, contracts_.signers[5]))
 				.revertedWithCustomError(game_, "OwnableUnauthorizedAccount");

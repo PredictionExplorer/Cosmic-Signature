@@ -117,6 +117,9 @@ function buildProfile(longTestModeCode_, envOverrides_) {
 		};
 	}
 	const merged_ = { ...base_, ...envOverrides_ };
+	if (merged_.v1Rounds < 1 || merged_.v3Rounds < 1) {
+		throw new Error("FUZZ_V1_ROUNDS and FUZZ_V3_ROUNDS must each be at least 1.");
+	}
 	return merged_;
 }
 
@@ -772,6 +775,7 @@ class FuzzCampaign {
 		// Phase 1: V1. Some campaigns upgrade immediately after round zero, matching the production path.
 		const v1RoundsBeforeUpgrade_ = this.profile.upgradeAfterRoundZero ? 1 : this.profile.v1Rounds;
 		await this._runPhase("V1", v1RoundsBeforeUpgrade_);
+		expect(this.model.roundNum, "V1 must complete round zero").to.be.greaterThan(0n);
 
 		// Mid-campaign upgrade (we are in a fresh post-claim, round-inactive state).
 		console.info("\n  >>> Performing V1 -> V2 upgrade <<<\n");
@@ -789,14 +793,14 @@ class FuzzCampaign {
 
 		console.info("\n  >>> Performing V2 -> V3 upgrade <<<\n");
 		await performGameUpgradeToV3(this.context);
-		if (this.profile.v3Rounds > 0) {
-			await this._activateRound();
-		}
+		await this._activateRound();
 		await runInvariants(this.context);
 		console.info("  >>> Upgrade complete; continuing on V3 <<<\n");
 
-		// Phase 3: V3.
+		// V4 needs the first bid's raffle weight from a completed V3 round.
+		const firstV3RoundNum_ = this.model.roundNum;
 		await this._runPhase("V3", this.profile.v3Rounds);
+		expect(this.model.roundNum, "V3 must complete at least one round").to.be.greaterThan(firstV3RoundNum_);
 
 		console.info("\n  >>> Upgrading to V4 and replacing the prizes wallet <<<\n");
 		await performGameUpgradeToV4(this.context);
@@ -817,7 +821,6 @@ class FuzzCampaign {
 
 		expect(this.engine.actionSeq).to.be.greaterThan(0);
 		expect(this.model.version, "campaign must end on V4").to.equal(4);
-		expect(this.model.roundNum, "at least one round must have completed").to.be.greaterThan(0n);
 	}
 
 	// #endregion

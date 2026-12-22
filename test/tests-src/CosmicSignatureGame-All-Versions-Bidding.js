@@ -3,7 +3,7 @@
 const { expect } = require("chai");
 const { describe, it } = require("mocha");
 const hre = require("hardhat");
-const { CST_DUTCH_AUCTION_DURATION_MIN_LIMIT, DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER, SECONDS_PER_HOUR, SECONDS_PER_DAY } = require("../../src/CosmicSignatureConstants.js");
+const { ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER, CST_DUTCH_AUCTION_DURATION_MIN_LIMIT, DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER, SECONDS_PER_HOUR, SECONDS_PER_DAY } = require("../../src/CosmicSignatureConstants.js");
 const { maxBigInt, tryIncreaseValueExponentially, tryReduceValueExponentially } = require("../../src/BigIntMathHelpers.js");
 const { generateRandomUInt8, generateRandomUInt16, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { setRoundActivationTimeIfNeeded } = require("../../src/ContractDeploymentHelpers.js");
@@ -55,8 +55,17 @@ async function readCstAuctionState(game_) {
 	return auction_;
 }
 
+/** The first bid in the given round determines the next round's opening price (Comment-202503084). */
+async function getEthDutchAuctionBeginningBidPrice(game_, version_, firstBidRoundNum_) {
+	if (version_ <= 3) {
+		return game_.ethDutchAuctionBeginningBidPrice();
+	}
+	const firstBid_ = await game_.getBidInfoAt(firstBidRoundNum_, 0n);
+	return firstBid_.raffleCumulativeWeight * ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
+}
+
 /**
-JS mirror of the V2 ETH Dutch auction price at a given elapsed-since-activation duration.
+JS mirror of the ETH Dutch auction price at a given elapsed-since-activation duration.
 @param {bigint} beginningBidPrice_
 @param {bigint} elapsedDuration_
 @param {bigint} auctionDuration_
@@ -83,6 +92,25 @@ async function assertRoundBidStats(game_, roundNum_, expectedStats_) {
 }
 
 describe("CosmicSignatureGame-All-Versions-Bidding", function () {
+	it("opens the next ETH Dutch auction at a multiple of the undiscounted first bid price", async function () {
+		await testAcrossGameVersions(async (contracts_, game_, roundNum_) => {
+			const bidder_ = contracts_.signers[1];
+			await waitForTransactionReceipt(contracts_.randomWalkNft.connect(bidder_).mint({ value: await contracts_.randomWalkNft.getMintPrice() }));
+			const randomWalkNftId_ = (await contracts_.randomWalkNft.totalSupply()) - 1n;
+			await activateCurrentRound(game_, contracts_.ownerSigner);
+
+			const firstBidPrice_ = await game_.getNextEthBidPriceAdvanced(1n);
+			const discountedPrice_ = await game_.getEthPlusRandomWalkNftBidPrice(firstBidPrice_);
+			expect(discountedPrice_).lessThan(firstBidPrice_);
+			await waitForTransactionReceipt(game_.connect(bidder_).bidWithEth(randomWalkNftId_, "", 0n, { value: discountedPrice_ }));
+			expect((await game_.getBidInfoAt(roundNum_, 0n)).raffleCumulativeWeight).equal(firstBidPrice_);
+
+			await bidWithEthAt(game_, contracts_.signers[2], (await getLatestBlockTimestamp()) + 1n);
+			await finishGameRound(contracts_, game_);
+			expect(await game_.getNextEthBidPrice()).equal(firstBidPrice_ * ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER);
+		}, 3);
+	});
+
 	it("halves the ETH Dutch auction ending price after the auction has elapsed", async function () {
 		await testAcrossGameVersions(async (contracts_, game_, roundNum_) => {
 			// Round zero has no ETH Dutch auction.
@@ -699,7 +727,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 	});
 
 	it("allows random combinations of ETH, receive(), and CST bids within one block", async function () {
-		await testAcrossGameVersions(async (contracts_, game_) => {
+		await testAcrossGameVersions(async (contracts_, game_, roundNum_, version_) => {
 			const token_ = contracts_.cosmicSignatureToken;
 
 			// Make all three bidders rich enough in CST for even the worst-case random sequence of 30 CST bids,
@@ -721,11 +749,10 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 			expect(await token_.balanceOf(bidder1_.address)).greaterThan(0n);
 			expect(await token_.balanceOf(bidder2_.address)).greaterThan(0n);
 			expect(await token_.balanceOf(bidder3_.address)).greaterThan(0n);
-			const ethDutchAuctionBeginningBidPrice_ = await game_.ethDutchAuctionBeginningBidPrice();
+			const ethDutchAuctionBeginningBidPrice_ = await getEthDutchAuctionBeginningBidPrice(game_, version_, roundNum_);
 			const gameAddress_ = await game_.getAddress();
 			const bidders_ = [bidder1_, bidder2_, bidder3_];
 			const bidTypes_ = ["ETH", "receive", "CST"];
-			const roundNum_ = await game_.roundNum();
 
 			/** @type {bigint} */
 			const ethBidPriceIncreaseDivisor_ = await game_.ethBidPriceIncreaseDivisor();
@@ -808,7 +835,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 						expectedBidRaffleWeight_ = tryIncreaseValueExponentially(expectedBidRaffleWeight_, ethBidPriceIncreaseDivisor_) + 1n;
 					}
 				}
-				expect(await game_.ethDutchAuctionBeginningBidPrice(), combinationDescription_).equal(ethDutchAuctionBeginningBidPrice_);
+				expect(await getEthDutchAuctionBeginningBidPrice(game_, version_, roundNum_), combinationDescription_).equal(ethDutchAuctionBeginningBidPrice_);
 			}
 			await finishGameRound(contracts_, game_);
 		}, 3);
@@ -818,7 +845,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 	// (`getRoundLateBidDuration()`), both the ETH and the CST bid price get an exponentially growing
 	// premium, reaching a total price of ~5x the base price at (and beyond) `mainPrizeTime` with the default parameters.
 	it("adds an exponentially growing, capped premium to ETH and CST bid prices near mainPrizeTime", async function () {
-		await testAcrossGameVersions(async (contracts_, game_) => {
+		await testAcrossGameVersions(async (contracts_, game_, roundNum_, version_) => {
 			// #region Configure and activate the round.
 
 			const bidder_ = contracts_.signers[1];
@@ -839,7 +866,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 				const [ethDutchAuctionDuration_, elapsed_,] = await game_.getEthDutchAuctionDurations();
 				const expectedPurePrice_ =
 					ethDutchAuctionPrice(
-						await game_.ethDutchAuctionBeginningBidPrice(),
+						await getEthDutchAuctionBeginningBidPrice(game_, version_, roundNum_ - 1n),
 						elapsed_,
 						ethDutchAuctionDuration_,
 						await game_.ethDutchAuctionEndingBidPriceDivisor()
@@ -1075,7 +1102,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 	});
 
 	it("records premium-inclusive paid amounts without increasing price anchors or raffle weights", async function () {
-		await testAcrossGameVersions(async (contracts_, game_) => {
+		await testAcrossGameVersions(async (contracts_, game_, roundNum_, version_) => {
 			const token_ = contracts_.cosmicSignatureToken;
 			const [bidder1_, bidder2_] = contracts_.signers.slice(1, 3);
 
@@ -1091,7 +1118,6 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 				contracts_.randomWalkNft.connect(bidder2_).mint({ value: await contracts_.randomWalkNft.getMintPrice(), })
 			);
 			const randomWalkNftId_ = (await contracts_.randomWalkNft.totalSupply()) - 1n;
-			const roundNum_ = await game_.roundNum();
 			const expectedStats_ = {
 				numBids: 0n,
 				numCstBids: 0n,
@@ -1126,7 +1152,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 			const mainPrizeTimeIncrement_ = await game_.mainPrizeTimeIncrementInMicroSeconds();
 			const lateDuration_ = await game_.getRoundLateBidDuration();
 			const increaseDivisor_ = await game_.ethBidPriceIncreaseDivisor();
-			const ethAuctionBeginningPrice_ = await game_.ethDutchAuctionBeginningBidPrice();
+			const ethDutchAuctionBeginningBidPrice_ = await getEthDutchAuctionBeginningBidPrice(game_, version_, roundNum_);
 			let cumulativeWeight_ = (await game_.getBidInfoAt(roundNum_, 0n)).raffleCumulativeWeight;
 
 			// Exercise deep-window ETH and receive bids, then an NFT-assisted bid past the deadline.
@@ -1173,7 +1199,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 				const newEthBidPriceBase_ = tryIncreaseValueExponentially(ethBidPriceBase_, increaseDivisor_) + 1n;
 				expect(await game_.nextEthBidPrice()).equal(newEthBidPriceBase_);
 				expect(await game_.getNextEthBidPrice()).equal(newEthBidPriceBase_);
-				expect(await game_.ethDutchAuctionBeginningBidPrice()).equal(ethAuctionBeginningPrice_);
+				expect(await getEthDutchAuctionBeginningBidPrice(game_, version_, roundNum_)).equal(ethDutchAuctionBeginningBidPrice_);
 				cumulativeWeight_ += ethBidPriceBase_;
 				// expect((await game_.getBidInfoAt(roundNum_, (await game_.getTotalNumBids(roundNum_)) - 1n)).raffleCumulativeWeight)
 				// 	.equal(cumulativeWeight_);
@@ -1247,6 +1273,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 			expectedStats_.totalSpentEthAmount += lastEthPrice_;
 			await assertRoundBidStats(game_, roundNum_, expectedStats_);
 			await finishGameRound(contracts_, game_);
+			expect(await game_.getNextEthBidPrice()).equal(firstEthPrice_ * ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER);
 			await assertRoundBidStats(game_, roundNum_, expectedStats_);
 			await assertRoundBidStats(game_, roundNum_ + 1n, {
 				numBids: 0n,

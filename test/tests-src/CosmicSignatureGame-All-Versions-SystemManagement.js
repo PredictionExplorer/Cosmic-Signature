@@ -544,7 +544,7 @@ describe("CosmicSignatureGame-All-Versions-SystemManagement", function () {
 			await waitForTransactionReceipt(contracts_.signers[3].sendTransaction({to: contracts_.cosmicSignatureGameProxyAddress, value: await cosmicSignatureGameProxyForOwner_.getNextEthBidPriceAdvanced(1n),}));
 			randomNumber1_ ^= 1n;
 
-			// Leave time for consecutive upgrades and wallet replacement even when V2 and V3 play no rounds.
+			// Leave time for consecutive upgrades and wallet replacement even when V2 plays no rounds.
 			await waitForTransactionReceipt(cosmicSignatureGameProxyForOwner_.setDelayDurationBeforeRoundActivation(SECONDS_PER_HOUR + randomNumber1_));
 
 			await expect(cosmicSignatureGameProxyForOwner_.setRoundActivationTime(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "BidHasBeenPlacedInCurrentRound");

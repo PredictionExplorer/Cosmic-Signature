@@ -6,10 +6,22 @@ const { COSMIC_SIGNATURE_GAME_VERSION_NUMBER } = require("../../src/CosmicSignat
 const { generateRandomUInt8, generateRandomUInt16, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { loadFixtureDeployContractsForTesting } = require("../../src/ContractTestingHelpers.js");
 const { upgradeGameToV2, activateCurrentRound, setNextBlockTimeToAtLeast, getLatestBlockTimestamp, blockTimestampOfReceipt } = require("./GameV2UpgradeTestHelpers.js");
-const { upgradeGameToV3 } = require("./GameV3UpgradeTestHelpers.js");
+const { deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3, upgradeGameToV3 } = require("./GameV3UpgradeTestHelpers.js");
 const { upgradeGameToV4, restorePrizesWalletAssertsAfterFirstRound } = require("./GameV4UpgradeTestHelpers.js");
 
 const LATEST_PLAYABLE_GAME_VERSION_NUMBER = COSMIC_SIGNATURE_GAME_VERSION_NUMBER;
+
+async function deployGameAndUpgradeToV4() {
+	const contracts_ = await deployGameAndCompleteFirstV3Round();
+	await upgradeGameToV4(contracts_);
+	return contracts_;
+}
+
+async function deployGameAndCompleteFirstV3Round() {
+	const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3();
+	await activateRoundBidAndClaimMainPrize(contracts_, contracts_.cosmicSignatureGameV3Proxy);
+	return contracts_;
+}
 
 /**
 Plays rounds on the specified game versions.
@@ -46,9 +58,9 @@ async function testAcrossGameVersions(testRound_, firstVersion_ = 1, lastVersion
 
 /**
 [Comment-202612204]
-Earlier versions play 0-4 random rounds to vary the state inherited by the final version.
-V1 plays 1-4 before an upgrade because it must complete round zero.
-The final version plays a fixed number of rounds (normally 4).
+Before upgrading, each version plays 0-4 random rounds, except V1 and V3 play 1-4.
+V1 must complete round zero. V4 needs the first bid's raffle weight from a completed V3 round.
+The final version plays a fixed number of rounds, normally 4.
 Mock VNext can only be upgraded to and plays none.
 [/Comment-202612204]
 */
@@ -59,7 +71,7 @@ function getNumGameRounds(version_, lastVersion_ = LATEST_PLAYABLE_GAME_VERSION_
 	if (version_ === lastVersion_) {
 		return numRoundsInLastVersion_;
 	}
-	return (version_ === 1) ? (1 + (generateRandomUInt8() & 3)) : (generateRandomUInt16() % 5);
+	return (version_ === 1 || version_ === 3) ? (1 + (generateRandomUInt8() & 3)) : (generateRandomUInt16() % 5);
 }
 
 /** Repeats the scenario on successive rounds, without restoring snapshots between rounds. */
@@ -122,6 +134,8 @@ async function getBidderAddressAt(game_, version_, roundNum_, bidIndex_) {
 
 module.exports = {
 	LATEST_PLAYABLE_GAME_VERSION_NUMBER,
+	deployGameAndUpgradeToV4,
+	deployGameAndCompleteFirstV3Round,
 	testAcrossGameVersions,
 	getNumGameRounds,
 	testGameRounds,

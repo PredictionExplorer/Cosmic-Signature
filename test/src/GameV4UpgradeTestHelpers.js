@@ -3,13 +3,6 @@
 const { expect } = require("chai");
 const hre = require("hardhat");
 const { ENABLE_ASSERTS, waitForTransactionReceipt } = require("../../src/Helpers.js");
-const { deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3 } = require("./GameV3UpgradeTestHelpers.js");
-
-async function deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4() {
-	const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3();
-	await upgradeGameToV4(contracts_);
-	return contracts_;
-}
 
 /** Comment-202612193 applies. */
 async function upgradeGameToV4(contracts_, upgradeOptions_ = {}) {
@@ -66,7 +59,6 @@ async function restorePrizesWalletAssertsAfterFirstRound(contracts_) {
 }
 
 module.exports = {
-	deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4,
 	upgradeGameToV4,
 	restorePrizesWalletAssertsAfterFirstRound,
 };

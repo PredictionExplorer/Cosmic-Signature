@@ -24,7 +24,7 @@ Tests deploy `RandomWalkNFT` and test-only contracts from the current Git checko
 
 Each subsequent snapshot name identifies the new contracts at that milestone. Tests upgrade the same game proxy to snapshot V2, snapshot V3, and then current V4. At V4 they deploy and register a fresh `PrizesWalletV2`. Earlier prizes remain in the original wallet.
 
-Multi-round tests vary the state carried into each upgrade. Before upgrading, they play 1-4 rounds on V1 and independently choose 0-4 rounds on each later version. The final version normally plays four rounds. The mock VNext supports only the upgrade and plays none. See Comment-202612204.
+Multi-round tests vary the state carried into each upgrade. Before upgrading, they independently choose 1-4 rounds on V1 and V3, and 0-4 on other versions. V4 needs the first bid's raffle weight from a completed V3 round (Comment-202503084). The final version normally plays four rounds. The mock VNext supports only the upgrade and plays none. See Comment-202612204.
 
 Tests select artifacts by **codebase snapshot index**. In `src/CodebaseSnapshotTestingHelpers.js`, indices `0`, `1`, and `2` select the V1, V2, and V3 snapshot artifacts. The next index (currently `3`) selects the build from the current Git checkout. Append new snapshots in deployment order so each release keeps its index. A release that deploys only a wallet also gets its own index.
 
@@ -52,7 +52,7 @@ On `20260505-v1-snapshot` we reduced the trailing `__gap_persistent` from the de
 
 V3's `roundStats` carries `@custom:oz-renamed-from bidderAddresses` so the deployed V2 layout can upgrade to it. OpenZeppelin Upgrades Core 1.44.2 also compares rename annotations when two layouts already use the same field name. On the V1 and V2 snapshot branches, the V1 storage declaration therefore carries the same annotation, as does the V2 storage declaration on the V2 snapshot branch.
 
-The V3 snapshot carries the retype annotation for the old per-bid address mapping. V4 drops the annotations for the unchanged round statistics and bid reward multiplier. Its two remaining rename annotations identify the retired slots previously named `cstDutchAuctionDuration` and `cstDutchAuctionDurationChangeDivisor`.
+The V3 snapshot carries the retype annotation for the old per-bid address mapping. V4 drops the annotations for the unchanged round statistics and bid reward multiplier. Its rename annotations identify the retired slots previously named `ethDutchAuctionBeginningBidPrice`, `cstDutchAuctionDuration` and `cstDutchAuctionDurationChangeDivisor`.
 
 V2 renames `cstDutchAuctionDurationDivisor` to `cstDutchAuctionDuration` and `bidCstRewardAmount` to `bidCstRewardAmountMultiplier`. Both changes need annotations on V2. Tests deploy the V1 snapshot with `bidCstRewardAmount` already in place, so its former `cstRewardAmountForBidding` annotation was removed.
 

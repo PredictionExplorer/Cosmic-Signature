@@ -40,9 +40,9 @@
 // Environment (optional):
 //   FUZZ_SEED=0x<hex>       fixed uint256 seed for reproducibility (a fresh random one is printed otherwise).
 //   FUZZ_MAX_SECONDS=<n>    soak wall-clock budget (default 1200 = 20 min); set 0 for a single bounded campaign.
-//   FUZZ_V1_ROUNDS=<n>      V1 rounds per campaign (defaults equal to the other phases for an even split).
+//   FUZZ_V1_ROUNDS=<n>      V1 rounds per campaign (at least 1).
 //   FUZZ_V2_ROUNDS=<n>      V2 rounds per campaign (the upper bound; the V2 -> V3 upgrade timing varies per campaign).
-//   FUZZ_V3_ROUNDS=<n>      V3 rounds per campaign.
+//   FUZZ_V3_ROUNDS=<n>      V3 rounds per campaign (at least 1).
 //   FUZZ_V4_ROUNDS=<n>      V4 rounds per campaign.
 //   FUZZ_ACTORS=<n>         number of participant actors.
 //   LONG_TEST_MODE_CODE    Comment-202606305 applies.

@@ -118,7 +118,7 @@ console.warn("%s", `Warning. Make sure \`${solidityCompilerPath}\` version is \`
 // This imports a bunch of Hardhat packages. Don't import them here.
 require("@nomicfoundation/hardhat-toolbox");
 
-const { subtask } = require("hardhat/config");
+const { vars, subtask } = require("hardhat/config");
 if (ENABLE_HARDHAT_PREPROCESSOR) {
 	require("hardhat-preprocessor");
 }
@@ -413,12 +413,15 @@ const hardhatUserConfig = {
 			forking:
 				forkArbitrumOne ?
 				{
-					url: arbitrumOneRpcUrl,
+					// This endpoint provides historical state.
+					url: "https://arb-mainnet.g.alchemy.com/v2",
+
+					httpHeaders: { Authorization: `Bearer ${vars.get("althemyTestAppApiKey")}` },
 
 					// [Comment-202612236]
 					// Remember to provide an appropriate value here.
 					// [/Comment-202612236]
-					blockNumber: 516839618,
+					blockNumber: 535000000,
 				} :
 				undefined,
 

@@ -91,7 +91,12 @@ async function runInvariants(ctx_) {
 	expect(await game_.chronoWarriorAddress(), "chronoWarriorAddress vs model").to.equal(hre.ethers.getAddress(model.chronoWarriorAddress));
 	expect(await game_.chronoWarriorDuration(), "chronoWarriorDuration vs model").to.equal(model.chronoWarriorDurationUint());
 	expect(await game_.nextEthBidPrice(), "nextEthBidPrice vs model").to.equal(model.nextEthBidPrice);
-	expect(await game_.ethDutchAuctionBeginningBidPrice(), "ethDutchAuctionBeginningBidPrice vs model").to.equal(model.ethDutchAuctionBeginningBidPrice);
+	if (model.version <= 3) {
+		expect(await game_.ethDutchAuctionBeginningBidPrice(), "ethDutchAuctionBeginningBidPrice vs model").to.equal(model.ethDutchAuctionBeginningBidPrice);
+	} else if (model.lastBidderAddress === hre.ethers.ZeroAddress) {
+		expect(await game_.getNextEthBidPriceAdvanced(model.roundActivationTime - ts_), "ETH price at activation vs model")
+			.to.equal(model.ethDutchAuctionBeginningBidPrice);
+	}
 	expect(await game_.cstDutchAuctionBeginningTimeStamp(), "cstDutchAuctionBeginningTimeStamp vs model").to.equal(model.cstDutchAuctionBeginningTimeStamp);
 	expect(await game_.cstDutchAuctionBeginningBidPrice(), "cstDutchAuctionBeginningBidPrice vs model").to.equal(model.cstDutchAuctionBeginningBidPrice);
 	expect(await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice(), "nextRoundFirstCstDutchAuctionBeginningBidPrice vs model")

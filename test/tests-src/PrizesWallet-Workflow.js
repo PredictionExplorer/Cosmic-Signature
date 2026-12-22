@@ -11,7 +11,7 @@ const hre = require("hardhat");
 const { MAX_UINT256 } = require("../../src/BigIntMathHelpers.js");
 const { generateRandomUInt256, generateRandomUInt256FromSeedWrapper, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { LONG_TEST_MODE_CODE, tryWaitForTransactionReceipt } = require("../../src/ContractTestingHelpers.js");
-const { deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4 } = require("../src/GameV4UpgradeTestHelpers.js");
+const { deployGameAndUpgradeToV4 } = require("../src/GameRoundTestHelpers.js");
 
 // #endregion
 // #region
@@ -60,7 +60,7 @@ describe("PrizesWallet-Workflow", function () {
 		// #endregion
 		// #region
 
-		const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4();
+		const contracts_ = await deployGameAndUpgradeToV4();
 
 		const fakeGame_ = contracts_.signers[19];
 

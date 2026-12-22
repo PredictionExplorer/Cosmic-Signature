@@ -31,6 +31,8 @@ The upgrade task reads the proxy address from the original deployment report and
 
 #### Allow Time for the Upgrade
 
+**Before upgrading to V4**, make sure V3 has completed at least one round (Comment-202503084).
+
 The round must be inactive and `roundActivationTime - block.timestamp` sufficiently large when the upgrade executes.
 
 - Before the first bid of the current round, you can postpone round activation with `setRoundActivationTime`.

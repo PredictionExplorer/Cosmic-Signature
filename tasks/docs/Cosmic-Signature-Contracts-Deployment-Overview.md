@@ -43,7 +43,7 @@ Start locally, then repeat on Arbitrum Sepolia. You can skip creating dedicated 
    On Hardhat Network, you can advance the block timestamp to `roundActivationTime` if you scheduled activation in the future, or to `mainPrizeTime` after bidding.\
    You can ask your AI agent to write a script making these calls. The V3 snapshot branch still has examples under `live-blockchain-testing/`.
 
-4. Upgrade to V2 and then to V3. You can do both without playing another round.
+4. Upgrade to V2 and then to V3. You can skip playing on V2. **Complete at least one round on V3** as in step 3. V4 needs the first bid's raffle weight from that round (Comment-202503084).
 
 5. Move `tasks/output/` and, on Arbitrum Sepolia, `.openzeppelin/` outside the project folder, undo any rehearsal edits to tracked files, switch to the V4 branch, and move `tasks/output/` and, on Arbitrum Sepolia, `.openzeppelin/` back to the project folder.\
 \
@@ -72,9 +72,8 @@ Use the V4 branch to rehearse the upgrade with the deployed V3 implementation an
 1. Copy these files from `v3-deployment` to the V4 branch. The task reads the proxy address from the report and OpenZeppelin uses the manifest to validate the upgrade.
    - Keep `tasks/output/deploy-cosmic-signature-contracts-report-arbitrumOne.json` at the same path.
    - Copy `tasks/runners/.openzeppelin/arbitrum-one.json` (its legacy V3- location) to **`.openzeppelin/arbitrum-one.json`**.
-2. In [hardhat.config.js](../../hardhat.config.js):
-   - Make sure `hardhatUserConfig.networks.hardhat.forking.url` points at an Arbitrum One archive endpoint.
-   - Near Comment-202612236, set `blockNumber`. For a direct upgrade, choose a block with V3 installed and enough time before round activation. Block `516839618` is one example.
+2. Create an [Alchemy app](https://dashboard.alchemy.com/) with Arbitrum Mainnet enabled. The fork uses [Alchemy's archive data](https://www.alchemy.com/rpc/arbitrum). Run `npx hardhat vars set althemyTestAppApiKey` and enter the app's API key at the prompt.
+   - In [hardhat.config.js](../../hardhat.config.js), set `blockNumber` near Comment-202612236 to a block after V3 completed at least one round. For a direct upgrade, allow enough time before the next round activates.
 3. Run `scripts/hardhat-node-arbitrumOneFork.bash` and leave it running.
 4. If the Game proxy's owner needs ETH for gas, run `scripts/transfer-eth-arbitrumOneFork.bash <owner-address> 0.2` in another terminal. This sends 0.2 ETH from Hardhat signer 0 on the fork.
 5. Have a [local Bash wrapper](Cosmic-Signature-Contracts-Deployment-And-Registration.md#create-hardhat-configuration-variables) prompt silently for the private key of the owner at the fork block and export it as `HARDHAT_VAR_deployerPrivateKey_arbitrumOneFork`. Use the wrapper to run each upgrade below.

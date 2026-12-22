@@ -14,10 +14,9 @@ const { generateRandomUInt16, generateRandomUInt256, waitForTransactionReceipt }
 const { setRoundActivationTimeIfNeeded } = require("../../src/ContractDeploymentHelpers.js");
 const { loadFixtureDeployContractsForTesting, assertEvent } = require("../../src/ContractTestingHelpers.js");
 const { activateCurrentRound, getLatestBlockTimestamp } = require("../src/GameV2UpgradeTestHelpers.js");
-const { deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3 } = require("../src/GameV3UpgradeTestHelpers.js");
-const { deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4, upgradeGameToV4 } = require("../src/GameV4UpgradeTestHelpers.js");
+const { upgradeGameToV4 } = require("../src/GameV4UpgradeTestHelpers.js");
 const { deployBrokenToken } = require("../src/AdversarialTestHelpers.js");
-const { testAcrossGameVersions, bidWithEthAt } = require("../src/GameRoundTestHelpers.js");
+const { deployGameAndUpgradeToV4, deployGameAndCompleteFirstV3Round, testAcrossGameVersions, bidWithEthAt } = require("../src/GameRoundTestHelpers.js");
 
 // #endregion
 // #region
@@ -26,7 +25,7 @@ describe("PrizesWallet-Misc", function () {
 	// #region `it`
 
 	it("Deployment", async function () {
-		const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3();
+		const contracts_ = await deployGameAndCompleteFirstV3Round();
 		const originalWalletFactory_ = contracts_.prizesWalletFactory;
 		await upgradeGameToV4(contracts_);
 		for (const factory_ of [originalWalletFactory_, contracts_.prizesWalletFactory]) {
@@ -38,7 +37,7 @@ describe("PrizesWallet-Misc", function () {
 	// #region `it`
 
 	it("Contract parameter setters", async function () {
-		const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3();
+		const contracts_ = await deployGameAndCompleteFirstV3Round();
 		const originalWallet_ = contracts_.prizesWallet;
 		await upgradeGameToV4(contracts_);
 		for (const wallet_ of [originalWallet_, contracts_.prizesWallet]) {
@@ -115,7 +114,7 @@ describe("PrizesWallet-Misc", function () {
 		// #endregion
 		// #region
 
-		const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4();
+		const contracts_ = await deployGameAndUpgradeToV4();
 
 		const tokens_ = [];
 		const tokensAddress_ = [];
@@ -427,7 +426,7 @@ describe("PrizesWallet-Misc", function () {
 		/** @type {Promise<import("hardhat").ethers.TransactionResponse>} */
 		let transactionResponsePromise_;
 
-		const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4();
+		const contracts_ = await deployGameAndUpgradeToV4();
 
 		const newPrizesWallet_ = await hre.ethers.deployContract("PrizesWalletV2", [contracts_.signers[10].address], contracts_.deployerSigner);
 		await newPrizesWallet_.waitForDeployment();
@@ -465,7 +464,7 @@ describe("PrizesWallet-Misc", function () {
 	it("Reentries", async function () {
 		// #region
 
-		const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3AndV4();
+		const contracts_ = await deployGameAndUpgradeToV4();
 	
 		const newPrizesWallet_ = await hre.ethers.deployContract("PrizesWalletV2", [contracts_.signers[10].address], contracts_.deployerSigner);
 		await newPrizesWallet_.waitForDeployment();

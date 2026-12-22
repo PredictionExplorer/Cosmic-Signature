@@ -12,6 +12,7 @@ const {
 } = require("../../src/CodebaseSnapshotTestingHelpers.js");
 const {
 	MICROSECONDS_PER_SECOND,
+	ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER,
 	DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER,
 	INITIAL_CST_BID_PRICE_DECLINE_MULTIPLIER,
 	ROUND_LATE_BID_PRICE_PREMIUM_AMOUNT_RESOLUTION_EXPONENT,
@@ -244,14 +245,16 @@ describe("CosmicSignatureGame-All-Versions-StorageLayout", function () {
 		await setGameSettings(gameV3_, originalAddresses_);
 		const v3Round_ = await playAndRecordV3Round(contracts_, gameV3_, roundZeroBidder_);
 		const v3Settings_ = await randomizeGameSettings(gameV3_, contracts_.signers, 3);
-		const { cstDutchAuctionDuration, cstDutchAuctionDurationChangeDivisor, prizesWallet, ...carriedV3State_ } =
+		const { ethDutchAuctionBeginningBidPrice, cstDutchAuctionDuration, cstDutchAuctionDurationChangeDivisor, prizesWallet, ...carriedV3State_ } =
 			await snapshotBeforeUpgrade(gameV3_, v3Settings_, ["cstDutchAuctionDuration", "cstDutchAuctionDurationChangeDivisor"]);
+		expect(ethDutchAuctionBeginningBidPrice).equal(v3Round_.history.bids[0].raffleCumulativeWeight * ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER);
 		await validateUpgrade(gameV3_, "CosmicSignatureGameV4", CURRENT_CODEBASE_SNAPSHOT_INDEX);
 		await upgradeGameToV4(contracts_);
 		const gameV4_ = contracts_.cosmicSignatureGameV4Proxy;
 		await assertStateAfterUpgrade(gameV4_, carriedV3State_);
 		await assertRoundZeroHistory(gameV4_, 4, roundZeroBidder_.address, roundZeroBidderInfo_);
 		expect(await readV3RoundHistory(gameV4_, v3Round_.roundNum)).deep.equal(v3Round_.history);
+		expect(await gameV4_.getNextEthBidPrice()).equal(ethDutchAuctionBeginningBidPrice);
 
 		// The game carries the wallet address through the upgrade. A later transaction registers the new wallet.
 		const upgradeReceipt_ = await gameV4_.deployTransaction.wait();
@@ -261,12 +264,14 @@ describe("CosmicSignatureGame-All-Versions-StorageLayout", function () {
 
 		// The V3 ABI can still encode these calls. V4 removes the selectors and preserves their storage words.
 		for (const [name_, args_] of [
+			["ethDutchAuctionBeginningBidPrice", []],
 			["cstDutchAuctionDuration", []], ["setCstDutchAuctionDuration", [1n]],
 			["cstDutchAuctionDurationChangeDivisor", []], ["setCstDutchAuctionDurationChangeDivisor", [1n]],
 		]) {
 			expect(gameV4_.interface.getFunction(name_)).equal(null);
 			await expect(gameV3_[name_].staticCall(...args_)).revertedWithoutReason();
 		}
+		expect(BigInt(await hre.ethers.provider.getStorage(gameV4_.target, 271))).equal(ethDutchAuctionBeginningBidPrice);
 		expect(BigInt(await hre.ethers.provider.getStorage(gameV4_.target, 277))).equal(cstDutchAuctionDuration);
 		expect(BigInt(await hre.ethers.provider.getStorage(gameV4_.target, 307))).equal(cstDutchAuctionDurationChangeDivisor);
 	});

@@ -161,21 +161,14 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// See also: `halveEthDutchAuctionEndingBidPrice`.
 	uint256 public ethDutchAuctionDurationDivisor;
 
-	/// @notice
-	/// [Comment-202503084]
-	/// ETH Dutch auction beginning bid price.
-	/// We calculate this based on `CosmicSignatureConstants.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER`.
-	/// [/Comment-202503084]
-	/// After contract deployment, this variable remains zero until we assign a valid value to it.
-	/// On the first bid of each bidding round (which is required to be ETH), we assign a valid value to this variable.
-	/// Comment-202501063 relates.
-	uint256 public ethDutchAuctionBeginningBidPrice;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from ethDutchAuctionBeginningBidPrice
+	uint256 private _retiredEthDutchAuctionBeginningBidPrice;
 
 	/// @notice
 	/// [Comment-202501063]
-	/// We calculate ETH Dutch auction ending bid price by dividing `ethDutchAuctionBeginningBidPrice` by this.
-	/// Note that, according to Comment-202503084, `ethDutchAuctionBeginningBidPrice` has already been multiplied by
-	/// `CosmicSignatureConstants.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER`.
+	/// The ETH Dutch auction ending price is the beginning price (Comment-202503084)
+	/// divided by this divisor, plus 1 wei (Comment-202501301 and Comment-202508103).
 	/// [/Comment-202501063]
 	/// Comment-202411064 applies.
 	/// See also: `halveEthDutchAuctionEndingBidPrice`.

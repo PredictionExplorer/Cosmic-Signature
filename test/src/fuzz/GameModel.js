@@ -181,12 +181,18 @@ class GameModel {
 		this.roundActivationTime = await game_.roundActivationTime();
 		this.mainPrizeTime = await game_.mainPrizeTime();
 		this.mainPrizeTimeIncrementInMicroSeconds = await game_.mainPrizeTimeIncrementInMicroSeconds();
-		this.ethDutchAuctionBeginningBidPrice = await game_.ethDutchAuctionBeginningBidPrice();
 		this.nextEthBidPrice = await game_.nextEthBidPrice();
 		this.cstDutchAuctionBeginningTimeStamp = await game_.cstDutchAuctionBeginningTimeStamp();
 		this.cstDutchAuctionBeginningBidPrice = await game_.cstDutchAuctionBeginningBidPrice();
 		this.nextRoundFirstCstDutchAuctionBeginningBidPrice = await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice();
 		this.lastBidderAddress = (await game_.lastBidderAddress()).toLowerCase();
+		if (version_ <= 3) {
+			this.ethDutchAuctionBeginningBidPrice = await game_.ethDutchAuctionBeginningBidPrice();
+		} else {
+			const roundNum_ = (this.lastBidderAddress === hre.ethers.ZeroAddress) ? this.roundNum - 1n : this.roundNum;
+			const firstBid_ = await game_.getBidInfoAt(roundNum_, 0n);
+			this.ethDutchAuctionBeginningBidPrice = firstBid_.raffleCumulativeWeight * c.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
+		}
 		this.lastCstBidderAddress = (await game_.lastCstBidderAddress()).toLowerCase();
 		this.enduranceChampionAddress = (await game_.enduranceChampionAddress()).toLowerCase();
 		this.enduranceChampionStartTimeStamp = await game_.enduranceChampionStartTimeStamp();
@@ -319,16 +325,16 @@ class GameModel {
 		return this.addLateBidPremiumIfNeeded(this.getNextEthBidPriceBase(ts_), ts_);
 	}
 
-	/** Mirrors V2 `getNextEthBidPriceAdvanced(0)` (the V3 `super` call) evaluated at block timestamp `ts_`. */
+	/** ETH bid price without the late bid premium at block timestamp `ts_`. */
 	getNextEthBidPriceBase(ts_) {
 		if (this.lastBidderAddress !== hre.ethers.ZeroAddress) {
 			return this.nextEthBidPrice;
 		}
-		let price_ = this.ethDutchAuctionBeginningBidPrice;
-		if (price_ === 0n) {
-			// First round only; V2+ never runs in this state.
+		if (this.roundNum === 0n) {
 			return c.FIRST_ROUND_INITIAL_ETH_BID_PRICE;
 		}
+		const price_ = this.ethDutchAuctionBeginningBidPrice;
+		expect(price_, "ETH Dutch auction beginning bid price").to.be.greaterThan(0n);
 		const elapsed_ = ts_ - this.roundActivationTime;
 		if (elapsed_ <= 0n) {
 			return price_;
@@ -670,9 +676,12 @@ class GameModel {
 			this.usedRandomWalkNfts.add(randomWalkNftId_.toString());
 		}
 		this._bidderInfoForUpdate(bidderAddress_).totalSpentEthAmount += plan_.paidEthPrice;
+
+		// In V4, keep calculating the expected price independently of the stored raffle weights.
 		if (this.lastBidderAddress === hre.ethers.ZeroAddress) {
 			this.ethDutchAuctionBeginningBidPrice = plan_.ethBidPriceBase * c.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
 		}
+
 		this.nextEthBidPrice = tryIncreaseValueExponentially(plan_.ethBidPriceBase, this.ethBidPriceIncreaseDivisor) + 1n;
 		let newCstDutchAuctionDuration_ = null;
 		let newCstBidPriceDeclineMultiplier_ = null;
