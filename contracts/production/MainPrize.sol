@@ -60,9 +60,8 @@ abstract contract MainPrize is
 	///    `lastCstBidderAddress`.
 	///    `roundStats`.
 	///    `enduranceChampionAddress`.
-	///    // `enduranceChampionStartTimeStamp`
 	///    // `enduranceChampionDuration`
-	///    `prevEnduranceChampionDuration`.
+	///    // `chronoStartTimeStamp`
 	///    `chronoWarriorAddress`.
 	///    `chronoWarriorDuration`.
 	///    `roundNum`.
@@ -745,15 +744,15 @@ abstract contract MainPrize is
 
 			// // [Comment-202605307]
 			// // It's unnecessary to reset this.
+			// // The first Endurance Champion assignment in the next round will overwrite this.
 			// // [/Comment-202605307]
-			// // Comment-202501308 applies.
-			// enduranceChampionStartTimeStamp = 0;
-
-			// // Comment-202605307 applies.
 			// // Comment-202501308 applies.
 			// enduranceChampionDuration = 0;
 
-			prevEnduranceChampionDuration = 0;
+			// // Comment-202605307 applies.
+			// // Comment-202501308 applies.
+			// chronoStartTimeStamp = 0;
+
 			chronoWarriorAddress = address(0);
 			chronoWarriorDuration = uint256(int256(-1));
 			++ roundNum;

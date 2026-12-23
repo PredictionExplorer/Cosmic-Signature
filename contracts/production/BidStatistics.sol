@@ -38,18 +38,15 @@ abstract contract BidStatistics is
 			uint256 lastBidDuration_ = block.timestamp - lastBidTimeStampCopy_;
 			if (enduranceChampionAddress == address(0)) {
 				enduranceChampionAddress = lastBidderAddress;
-				enduranceChampionStartTimeStamp = lastBidTimeStampCopy_;
 				enduranceChampionDuration = lastBidDuration_;
+				chronoStartTimeStamp = lastBidTimeStampCopy_;
 				// #enable_asserts assert(chronoWarriorAddress == address(0));
 			} else if (lastBidDuration_ > enduranceChampionDuration) {
-				{
-					uint256 chronoEndTimeStamp_ = lastBidTimeStampCopy_ + enduranceChampionDuration;
-					_updateChronoWarriorIfNeeded(chronoEndTimeStamp_);
-				}
-				prevEnduranceChampionDuration = enduranceChampionDuration;
+				uint256 chronoEndTimeStamp_ = lastBidTimeStampCopy_ + enduranceChampionDuration;
+				_updateChronoWarriorIfNeeded(chronoEndTimeStamp_);
 				enduranceChampionAddress = lastBidderAddress;
-				enduranceChampionStartTimeStamp = lastBidTimeStampCopy_;
 				enduranceChampionDuration = lastBidDuration_;
+				chronoStartTimeStamp = chronoEndTimeStamp_;
 			}
 
 			// #enable_asserts assert(enduranceChampionAddress != address(0));
@@ -70,8 +67,7 @@ abstract contract BidStatistics is
 		unchecked
 		// #enable_smtchecker */
 		{
-			uint256 chronoStartTimeStamp_ = enduranceChampionStartTimeStamp + prevEnduranceChampionDuration;
-			uint256 chronoDuration_ = chronoEndTimeStamp_ - chronoStartTimeStamp_;
+			uint256 chronoDuration_ = chronoEndTimeStamp_ - chronoStartTimeStamp;
 			if (int256(chronoDuration_) > int256(chronoWarriorDuration)) {
 				chronoWarriorAddress = enduranceChampionAddress;
 				chronoWarriorDuration = chronoDuration_;
@@ -107,9 +103,8 @@ abstract contract BidStatistics is
 				// Issue. It's inefficient to load all these storage slots. We will not necessarily use some of these values.
 				// But it's not too bad, given Comment-202412135.
 				enduranceChampionAddress_ = enduranceChampionAddress;
-				uint256 enduranceChampionStartTimeStamp_ = enduranceChampionStartTimeStamp;
 				enduranceChampionDuration_ = enduranceChampionDuration;
-				uint256 prevEnduranceChampionDuration_ = prevEnduranceChampionDuration;
+				uint256 chronoStartTimeStamp_ = chronoStartTimeStamp;
 				chronoWarriorAddress_ = chronoWarriorAddress;
 				chronoWarriorDuration_ = chronoWarriorDuration;
 
@@ -126,30 +121,26 @@ abstract contract BidStatistics is
 					// #region
 
 					enduranceChampionAddress_ = lastBidderAddress;
-					enduranceChampionStartTimeStamp_ = lastBidTimeStampCopy_;
 					enduranceChampionDuration_ = lastBidDuration_;
+					chronoStartTimeStamp_ = lastBidTimeStampCopy_;
 
 					// #endregion
 				} else if (lastBidDuration_ > enduranceChampionDuration_) {
 					// #region
 
-					{
-						uint256 chronoEndTimeStamp_ = lastBidTimeStampCopy_ + enduranceChampionDuration_;
-						uint256 chronoStartTimeStamp_ = enduranceChampionStartTimeStamp_ + prevEnduranceChampionDuration_;
-						uint256 chronoDuration_ = chronoEndTimeStamp_ - chronoStartTimeStamp_;
-						if (int256(chronoDuration_) > int256(chronoWarriorDuration_)) {
-							chronoWarriorAddress_ = enduranceChampionAddress_;
-							chronoWarriorDuration_ = chronoDuration_;
-						}
+					uint256 chronoEndTimeStamp_ = lastBidTimeStampCopy_ + enduranceChampionDuration_;
+					uint256 chronoDuration_ = chronoEndTimeStamp_ - chronoStartTimeStamp_;
+					if (int256(chronoDuration_) > int256(chronoWarriorDuration_)) {
+						chronoWarriorAddress_ = enduranceChampionAddress_;
+						chronoWarriorDuration_ = chronoDuration_;
 					}
 
 					// #endregion
 					// #region
 
-					prevEnduranceChampionDuration_ = enduranceChampionDuration_;
 					enduranceChampionAddress_ = lastBidderAddress;
-					enduranceChampionStartTimeStamp_ = lastBidTimeStampCopy_;
 					enduranceChampionDuration_ = lastBidDuration_;
+					chronoStartTimeStamp_ = chronoEndTimeStamp_;
 
 					// #endregion
 				}
@@ -159,7 +150,6 @@ abstract contract BidStatistics is
 
 				{
 					uint256 chronoEndTimeStamp_ = block.timestamp;
-					uint256 chronoStartTimeStamp_ = enduranceChampionStartTimeStamp_ + prevEnduranceChampionDuration_;
 					uint256 chronoDuration_ = chronoEndTimeStamp_ - chronoStartTimeStamp_;
 					if (int256(chronoDuration_) > int256(chronoWarriorDuration_)) {
 						chronoWarriorAddress_ = enduranceChampionAddress_;

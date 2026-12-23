@@ -101,9 +101,8 @@ class GameModel {
 
 		// Champions.
 		this.enduranceChampionAddress = hre.ethers.ZeroAddress;
-		this.enduranceChampionStartTimeStamp = 0n;
 		this.enduranceChampionDuration = 0n;
-		this.prevEnduranceChampionDuration = 0n;
+		this.chronoStartTimeStamp = 0n;
 		this.chronoWarriorAddress = hre.ethers.ZeroAddress;
 		/** Stored as a signed value; `-1n` is the on-chain `uint256(int256(-1))` sentinel. */
 		this.chronoWarriorDuration = -1n;
@@ -195,9 +194,15 @@ class GameModel {
 		}
 		this.lastCstBidderAddress = (await game_.lastCstBidderAddress()).toLowerCase();
 		this.enduranceChampionAddress = (await game_.enduranceChampionAddress()).toLowerCase();
-		this.enduranceChampionStartTimeStamp = await game_.enduranceChampionStartTimeStamp();
 		this.enduranceChampionDuration = await game_.enduranceChampionDuration();
-		this.prevEnduranceChampionDuration = await game_.prevEnduranceChampionDuration();
+
+		// Comment-202501308 applies.
+		if (this.enduranceChampionAddress !== hre.ethers.ZeroAddress) {
+			this.chronoStartTimeStamp = (version_ >= 4) ?
+				await game_.chronoStartTimeStamp() :
+				(await game_.enduranceChampionStartTimeStamp()) + (await game_.prevEnduranceChampionDuration());
+		}
+
 		this.chronoWarriorAddress = (await game_.chronoWarriorAddress()).toLowerCase();
 		this.chronoWarriorDuration = uint256ToInt256(await game_.chronoWarriorDuration());
 	}
@@ -515,9 +520,8 @@ class GameModel {
 			};
 		}
 		let endurance_ = this.enduranceChampionAddress;
-		let enduranceStart_ = this.enduranceChampionStartTimeStamp;
 		let enduranceDuration_ = this.enduranceChampionDuration;
-		let prevEnduranceDuration_ = this.prevEnduranceChampionDuration;
+		let chronoStart_ = this.chronoStartTimeStamp;
 		let chrono_ = this.chronoWarriorAddress;
 		let chronoDuration_ = this.chronoWarriorDuration;
 		// const lastBidTs_ = this.getBidderInfo(this.roundNum, this.lastBidderAddress).lastBidTimeStamp;
@@ -525,25 +529,20 @@ class GameModel {
 		const lastBidDuration_ = ts_ - lastBidTs_;
 		if (endurance_ === hre.ethers.ZeroAddress) {
 			endurance_ = this.lastBidderAddress;
-			enduranceStart_ = lastBidTs_;
 			enduranceDuration_ = lastBidDuration_;
+			chronoStart_ = lastBidTs_;
 		} else if (lastBidDuration_ > enduranceDuration_) {
-			{
-				const chronoEnd_ = lastBidTs_ + enduranceDuration_;
-				const chronoStart_ = enduranceStart_ + prevEnduranceDuration_;
-				const dur_ = chronoEnd_ - chronoStart_;
-				if (dur_ > chronoDuration_) {
-					chrono_ = endurance_;
-					chronoDuration_ = dur_;
-				}
+			const chronoEnd_ = lastBidTs_ + enduranceDuration_;
+			const dur_ = chronoEnd_ - chronoStart_;
+			if (dur_ > chronoDuration_) {
+				chrono_ = endurance_;
+				chronoDuration_ = dur_;
 			}
-			prevEnduranceDuration_ = enduranceDuration_;
 			endurance_ = this.lastBidderAddress;
-			enduranceStart_ = lastBidTs_;
 			enduranceDuration_ = lastBidDuration_;
+			chronoStart_ = chronoEnd_;
 		}
 		{
-			const chronoStart_ = enduranceStart_ + prevEnduranceDuration_;
 			const dur_ = ts_ - chronoStart_;
 			if (dur_ > chronoDuration_) {
 				chrono_ = endurance_;
@@ -569,22 +568,21 @@ class GameModel {
 		if (this.enduranceChampionAddress === hre.ethers.ZeroAddress) {
 			this.enduranceChampionAddress = this.lastBidderAddress;
 			this.enduranceChampionBidIndex = this._currentRound().bidderAddresses.length - 1;
-			this.enduranceChampionStartTimeStamp = lastBidTs_;
 			this.enduranceChampionDuration = lastBidDuration_;
+			this.chronoStartTimeStamp = lastBidTs_;
 		} else if (lastBidDuration_ > this.enduranceChampionDuration) {
-			this._updateChronoWarriorIfNeeded(lastBidTs_ + this.enduranceChampionDuration);
-			this.prevEnduranceChampionDuration = this.enduranceChampionDuration;
+			const chronoEndTimeStamp_ = lastBidTs_ + this.enduranceChampionDuration;
+			this._updateChronoWarriorIfNeeded(chronoEndTimeStamp_);
 			this.enduranceChampionAddress = this.lastBidderAddress;
 			this.enduranceChampionBidIndex = this._currentRound().bidderAddresses.length - 1;
-			this.enduranceChampionStartTimeStamp = lastBidTs_;
 			this.enduranceChampionDuration = lastBidDuration_;
+			this.chronoStartTimeStamp = chronoEndTimeStamp_;
 		}
 	}
 
 	/** Mirrors `_updateChronoWarriorIfNeeded`. */
 	_updateChronoWarriorIfNeeded(chronoEndTimeStamp_) {
-		const chronoStart_ = this.enduranceChampionStartTimeStamp + this.prevEnduranceChampionDuration;
-		const chronoDuration_ = chronoEndTimeStamp_ - chronoStart_;
+		const chronoDuration_ = chronoEndTimeStamp_ - this.chronoStartTimeStamp;
 		if (chronoDuration_ > this.chronoWarriorDuration) {
 			this.chronoWarriorAddress = this.enduranceChampionAddress;
 			this.chronoWarriorBidIndex = this.enduranceChampionBidIndex;
@@ -875,7 +873,6 @@ class GameModel {
 		this.lastCstBidderAddress = hre.ethers.ZeroAddress;
 		this.enduranceChampionAddress = hre.ethers.ZeroAddress;
 		this.enduranceChampionBidIndex = null;
-		this.prevEnduranceChampionDuration = 0n;
 		this.chronoWarriorAddress = hre.ethers.ZeroAddress;
 		this.chronoWarriorBidIndex = null;
 		this.chronoWarriorDuration = -1n;

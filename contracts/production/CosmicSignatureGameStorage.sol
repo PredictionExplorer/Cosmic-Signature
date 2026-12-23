@@ -78,16 +78,23 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// [/Comment-202411099]
 	address public enduranceChampionAddress;
 
-	/// @notice
-	/// [Comment-202501308]
-	/// This is valid only if `enduranceChampionAddress` is a nonzero.
-	/// [/Comment-202501308]
-	uint256 public enduranceChampionStartTimeStamp;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from enduranceChampionStartTimeStamp
+	uint256 private _retiredEnduranceChampionStartTimeStamp;
 
-	/// @notice Comment-202501308 applies.
+	/// @notice The current Endurance Champion's bid duration from when the bid was made
+	/// until the next bid or until the main prize claim.
+	/// [Comment-202501308]
+	/// This is valid only when `enduranceChampionAddress` is nonzero.
+	/// [/Comment-202501308]
 	uint256 public enduranceChampionDuration;
 
-	uint256 public prevEnduranceChampionDuration;
+	/// @notice When the current Endurance Champion's bid duration matched the previous champion's `enduranceChampionDuration`.
+	/// For the first champion in a round, this is the bid timestamp.
+	/// Comment-202501308 applies.
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from prevEnduranceChampionDuration
+	uint256 public chronoStartTimeStamp;
 
 	/// @notice Chrono-Warrior is the participant who remained Endurance Champion for the longest continuous duration
 	/// during the bidding round.

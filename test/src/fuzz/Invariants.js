@@ -88,6 +88,12 @@ async function runInvariants(ctx_) {
 	expect((await game_.lastBidderAddress()).toLowerCase(), "lastBidderAddress vs model").to.equal(model.lastBidderAddress);
 	expect((await game_.lastCstBidderAddress()).toLowerCase(), "lastCstBidderAddress vs model").to.equal(model.lastCstBidderAddress);
 	expect(await game_.enduranceChampionAddress(), "enduranceChampionAddress vs model").to.equal(hre.ethers.getAddress(model.enduranceChampionAddress));
+
+	// Comment-202501308 applies.
+	if (model.version >= 4 && model.enduranceChampionAddress !== hre.ethers.ZeroAddress) {
+		expect(await game_.chronoStartTimeStamp(), "chronoStartTimeStamp vs model").to.equal(model.chronoStartTimeStamp);
+	}
+
 	expect(await game_.chronoWarriorAddress(), "chronoWarriorAddress vs model").to.equal(hre.ethers.getAddress(model.chronoWarriorAddress));
 	expect(await game_.chronoWarriorDuration(), "chronoWarriorDuration vs model").to.equal(model.chronoWarriorDurationUint());
 	expect(await game_.nextEthBidPrice(), "nextEthBidPrice vs model").to.equal(model.nextEthBidPrice);

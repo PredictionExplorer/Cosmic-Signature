@@ -52,7 +52,7 @@ On `20260505-v1-snapshot` we reduced the trailing `__gap_persistent` from the de
 
 V3's `roundStats` carries `@custom:oz-renamed-from bidderAddresses` so the deployed V2 layout can upgrade to it. OpenZeppelin Upgrades Core 1.44.2 also compares rename annotations when two layouts already use the same field name. On the V1 and V2 snapshot branches, the V1 storage declaration therefore carries the same annotation, as does the V2 storage declaration on the V2 snapshot branch.
 
-The V3 snapshot carries the retype annotation for the old per-bid address mapping. V4 drops the annotations for the unchanged round statistics and bid reward multiplier. Its rename annotations identify the retired slots previously named `ethDutchAuctionBeginningBidPrice`, `cstDutchAuctionDuration` and `cstDutchAuctionDurationChangeDivisor`.
+The V3 snapshot carries the retype annotation for the old per-bid address mapping. V4 drops the annotations for the unchanged round statistics and bid reward multiplier. Its rename annotations identify the retired slots previously named `enduranceChampionStartTimeStamp`, `ethDutchAuctionBeginningBidPrice`, `cstDutchAuctionDuration` and `cstDutchAuctionDurationChangeDivisor`. V4 reuses the `prevEnduranceChampionDuration` slot for `chronoStartTimeStamp`. Upgrades happen between rounds, so the first Endurance Champion assignment supplies the new value.
 
 V2 renames `cstDutchAuctionDurationDivisor` to `cstDutchAuctionDuration` and `bidCstRewardAmount` to `bidCstRewardAmountMultiplier`. Both changes need annotations on V2. Tests deploy the V1 snapshot with `bidCstRewardAmount` already in place, so its former `cstRewardAmountForBidding` annotation was removed.
 

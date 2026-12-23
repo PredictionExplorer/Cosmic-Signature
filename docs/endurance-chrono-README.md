@@ -12,7 +12,7 @@ Each title belongs to an individual bid, and the prize goes to the address that 
 
 The titles become final on main prize claim. The prizes awarded to the title holders are listed in [cosmic-signature-game-prizes.md](cosmic-signature-game-prizes.md).
 
-The logic is the same in all Game contract versions, except that V3+ also saves the final results in `roundStats`, as described below.
+All Game versions use the same rules. V3+ also saves the final results in `roundStats`. The examples below use [V4+ variable names](v4-vs-v3-changes.md).
 
 #### Terms
 
@@ -32,13 +32,13 @@ When a bid is placed, before it becomes the last bid, the contract evaluates the
 
 1. The outbid bid's last bid duration is `now - T`.
 
-2. If there is no Endurance Champion yet, the outbid bid becomes the Endurance Champion. This happens on the second bid in a round.
+2. If there is no Endurance Champion yet, the outbid bid becomes the Endurance Champion. Its Chrono-Warrior duration starts at `T` (`chronoStartTimeStamp`).
 
 3. Otherwise, if the outbid bid's last bid duration is strictly greater than the endurance record (`enduranceChampionDuration`):
 
-	1. The current Endurance Champion's Chrono-Warrior duration becomes known (`_updateChronoWarriorIfNeeded`). It starts at `enduranceChampionStartTimeStamp + prevEnduranceChampionDuration` and ends at `T + enduranceChampionDuration` -- the moment the outbid bid's last bid duration reached the record. If this duration is strictly greater than `chronoWarriorDuration`, the current Endurance Champion becomes the Chrono-Warrior.
+	1. The current Endurance Champion's Chrono-Warrior duration runs from `chronoStartTimeStamp` to `T + enduranceChampionDuration`, when the outbid bid's duration matched the record. If this duration is strictly greater than `chronoWarriorDuration`, the current Endurance Champion becomes the Chrono-Warrior (`_updateChronoWarriorIfNeeded`).
 
-	2. The outbid bid becomes the new Endurance Champion. `prevEnduranceChampionDuration` gets the old record. `enduranceChampionAddress`, `enduranceChampionStartTimeStamp`, and `enduranceChampionDuration` get the outbid bid's address, `T`, and `now - T`.
+	2. The outbid bid becomes the new Endurance Champion. The previous champion's end time becomes the new `chronoStartTimeStamp`. The new endurance record is `now - T`.
 
 4. Otherwise, nothing changes.
 
@@ -48,7 +48,7 @@ When a bid is placed, before it becomes the last bid, the contract evaluates the
 
 1. It evaluates the final bid exactly as described in the previous section, with its last bid duration ending at the claim time. As a result, the final bid can become the Endurance Champion.
 
-2. It then evaluates the final Endurance Champion's Chrono-Warrior duration, which ends at the claim time: `now - (enduranceChampionStartTimeStamp + prevEnduranceChampionDuration)`. If it is strictly greater than `chronoWarriorDuration`, the final Endurance Champion also becomes the Chrono-Warrior.
+2. It then evaluates the final Endurance Champion's Chrono-Warrior duration as `now - chronoStartTimeStamp`. If it is strictly greater than `chronoWarriorDuration`, the final Endurance Champion also becomes the Chrono-Warrior.
 
 3. In V3+, the final durations are saved to `roundStats(roundNum).enduranceChampionDuration` and `roundStats(roundNum).chronoWarriorDuration`. If step 2 changed the Chrono-Warrior, the same bid has earned both titles, and the `1 << 2` bit (`SAME_BID_EARNED_ENDURANCE_CHAMPION_AND_CHRONO_WARRIOR_TITLES`) is set in `roundStats(roundNum).flags`. Only step 2 can award both titles to the same bid, because every earlier Chrono-Warrior was an Endurance Champion bid that was subsequently replaced.
 

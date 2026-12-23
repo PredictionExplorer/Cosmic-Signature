@@ -73,11 +73,15 @@ async function bidWithEthInOneBlockAt(game_, bidders_, timeStamp_) {
 	}
 }
 
-async function expectStoredEnduranceChampion(game_, address_, startTimeStamp_, duration_, prevDuration_) {
+async function expectStoredEnduranceChampion(game_, version_, address_, startTimeStamp_, duration_, prevDuration_) {
 	expect(await game_.enduranceChampionAddress()).equal(address_);
-	expect(await game_.enduranceChampionStartTimeStamp()).equal(startTimeStamp_);
 	expect(await game_.enduranceChampionDuration()).equal(duration_);
-	expect(await game_.prevEnduranceChampionDuration()).equal(prevDuration_);
+	if (version_ < 4) {
+		expect(await game_.enduranceChampionStartTimeStamp()).equal(startTimeStamp_);
+		expect(await game_.prevEnduranceChampionDuration()).equal(prevDuration_);
+	} else {
+		expect(await game_.chronoStartTimeStamp()).equal(startTimeStamp_ + prevDuration_);
+	}
 }
 
 async function expectStoredChronoWarrior(game_, address_, duration_) {
@@ -115,25 +119,27 @@ const SCENARIOS = [
 		expect(await game_.chronoWarriorAddress()).equal(hre.ethers.ZeroAddress);
 
 		await bidWithEthAt(game_, bob_, timeStamp_ + 100n);
-		await expectStoredEnduranceChampion(game_, alice_.address, timeStamp_ + 0n, 100n, 0n);
+		await expectStoredEnduranceChampion(game_, version_, alice_.address, timeStamp_ + 0n, 100n, 0n);
 		expect(await game_.chronoWarriorAddress()).equal(hre.ethers.ZeroAddress);
 
 		await bidWithEthAt(game_, carol_, timeStamp_ + 250n);
-		await expectStoredEnduranceChampion(game_, bob_.address, timeStamp_ + 100n, 150n, 100n);
+		await expectStoredEnduranceChampion(game_, version_, bob_.address, timeStamp_ + 100n, 150n, 100n);
 		await expectStoredChronoWarrior(game_, alice_.address, 200n);
 
 		await bidWithEthAt(game_, dave_, timeStamp_ + 300n);
-		await expectStoredEnduranceChampion(game_, bob_.address, timeStamp_ + 100n, 150n, 100n);
+		await expectStoredEnduranceChampion(game_, version_, bob_.address, timeStamp_ + 100n, 150n, 100n);
 		await expectStoredChronoWarrior(game_, alice_.address, 200n);
 
 		// Real-time standings differ from the stored ones.
+		await mineAtOrAfter(timeStamp_ + 450n);
+		expect(await game_.tryGetCurrentChampions()).deep.equal([bob_.address, 150n, bob_.address, 250n,]);
 		await mineAtOrAfter(timeStamp_ + 600n);
 		expect(await game_.tryGetCurrentChampions()).deep.equal([dave_.address, 300n, bob_.address, 250n,]);
-		await expectStoredEnduranceChampion(game_, bob_.address, timeStamp_ + 100n, 150n, 100n);
+		await expectStoredEnduranceChampion(game_, version_, bob_.address, timeStamp_ + 100n, 150n, 100n);
 		await expectStoredChronoWarrior(game_, alice_.address, 200n);
 
 		await bidWithEthAt(game_, alice_, timeStamp_ + 700n);
-		await expectStoredEnduranceChampion(game_, dave_.address, timeStamp_ + 300n, 400n, 150n);
+		await expectStoredEnduranceChampion(game_, version_, dave_.address, timeStamp_ + 300n, 400n, 150n);
 		await expectStoredChronoWarrior(game_, bob_.address, 250n);
 
 		await claimMainPrizeAndCheckChampions(game_, alice_, roundNum_, version_, timeStamp_ + 900n, {
@@ -151,7 +157,7 @@ const SCENARIOS = [
 
 		await bidWithEthAt(game_, alice_, timeStamp_);
 		await bidWithEthInOneBlockAt(game_, [bob_, carol_,], timeStamp_ + 100n);
-		await expectStoredEnduranceChampion(game_, alice_.address, timeStamp_, 100n, 0n);
+		await expectStoredEnduranceChampion(game_, version_, alice_.address, timeStamp_, 100n, 0n);
 		expect(await game_.chronoWarriorAddress()).equal(hre.ethers.ZeroAddress);
 		expect(await getBidderAddressAt(game_, version_, roundNum_, 1n)).equal(bob_.address);
 		expect(await getBidderAddressAt(game_, version_, roundNum_, 2n)).equal(carol_.address);
@@ -172,11 +178,11 @@ const SCENARIOS = [
 		const timeStamp_ = (await getLatestBlockTimestamp()) + 1000n;
 
 		await bidWithEthInOneBlockAt(game_, [alice_, bob_,], timeStamp_);
-		await expectStoredEnduranceChampion(game_, alice_.address, timeStamp_, 0n, 0n);
+		await expectStoredEnduranceChampion(game_, version_, alice_.address, timeStamp_, 0n, 0n);
 		expect(await game_.chronoWarriorAddress()).equal(hre.ethers.ZeroAddress);
 
 		await bidWithEthAt(game_, carol_, timeStamp_ + 50n);
-		await expectStoredEnduranceChampion(game_, bob_.address, timeStamp_, 50n, 0n);
+		await expectStoredEnduranceChampion(game_, version_, bob_.address, timeStamp_, 50n, 0n);
 		await expectStoredChronoWarrior(game_, alice_.address, 0n);
 
 		// Carol's bid lasts 250 seconds. Bob's bid held the record from 0 to 50 + 50 = 100.
@@ -195,7 +201,7 @@ const SCENARIOS = [
 		const timeStamp_ = (await getLatestBlockTimestamp()) + 1000n;
 
 		await bidWithEthInOneBlockAt(game_, [alice_, bob_, carol_,], timeStamp_);
-		await expectStoredEnduranceChampion(game_, alice_.address, timeStamp_, 0n, 0n);
+		await expectStoredEnduranceChampion(game_, version_, alice_.address, timeStamp_, 0n, 0n);
 		expect(await game_.chronoWarriorAddress()).equal(hre.ethers.ZeroAddress);
 		const stats_ = await game_.roundStats(roundNum_);
 		expect((version_ < 3) ? stats_ : stats_.numBids).equal(3n);
@@ -290,6 +296,11 @@ describe("CosmicSignatureGame-All-Versions-EnduranceChrono", function () {
 			await activateCurrentRound(game_, contracts_.ownerSigner);
 			const baseTimeStamp_ = await getLatestBlockTimestamp() + 100n;
 			await bidWithEthAt(game_, contracts_.signers[1], baseTimeStamp_);
+
+			// A single bid starts both durations in this round, even if the previous round left a stale timestamp.
+			await mineAtOrAfter(baseTimeStamp_ + 50n);
+			expect(await game_.tryGetCurrentChampions()).deep.equal([contracts_.signers[1].address, 50n, contracts_.signers[1].address, 50n,]);
+
 			await bidWithEthAt(game_, contracts_.signers[2], baseTimeStamp_ + 100n);
 			await bidWithEthAt(game_, contracts_.signers[3], baseTimeStamp_ + 10_100n);
 			await bidWithEthAt(game_, contracts_.signers[4], baseTimeStamp_ + 20_200n);
