@@ -64,7 +64,7 @@ abstract contract BiddingCommon is
 	/// This only requires that no bids have been placed in the current bidding round yet.
 	/// [/Comment-202503108]
 	function _checkBeforeBidPlacedInRound() private view {
-		if ( ! (lastBidderAddress == address(0)) ) {
+		if ( ! (roundStats[roundNum].numBids == 0) ) {
 			revert CosmicSignatureErrors.BidHasBeenPlacedInCurrentRound(/* "A bid has already been placed in the current bidding round." */);
 		}
 	}

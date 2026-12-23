@@ -257,10 +257,11 @@ abstract contract Bidding is
 			// #endregion
 			// #region
 
+			address lastBidderAddress_ = getLastBidderAddress();
 			uint256 bidCstRewardAmount_ = 0;
-			if (lastBidderAddress != address(0)) {
+			if (lastBidderAddress_ != address(0)) {
 				// This can be zero.
-				bidCstRewardAmount_ = getBidCstRewardAmountAdvanced(int256(0));
+				bidCstRewardAmount_ = _getBidCstRewardAmountAdvanced(lastBidderAddress_, int256(0));
 
 				// [Comment-202412045]
 				// Performing this validatin sooner -- to minimize transaction fee in case the validation fails.
@@ -371,9 +372,7 @@ abstract contract Bidding is
 				}
 			}
 			biddersInfo[roundNum][_msgSender()].totalSpentEthAmount += paidEthPrice_;
-			if (lastBidderAddress != address(0)) {
-				_mintBidCstRewardAmountIfNeeded(bidCstRewardAmount_);
-			}
+			_mintBidCstRewardAmountIfNeeded(lastBidderAddress_, bidCstRewardAmount_);
 
 			// [Comment-202501061]
 			// This formula ensures that the result increases.
@@ -381,7 +380,7 @@ abstract contract Bidding is
 			nextEthBidPrice = CosmicSignatureHelpers.tryIncreaseValueExponentially(ethBidPriceBase_, ethBidPriceIncreaseDivisor) + 1;
 
 			uint256 newCstBidPriceDeclineMultiplier_ = _tryIncreaseCstBidPriceDeclineMultiplier();
-			_bidCommon(/*bidType_,*/ message_);
+			_bidCommon(/*bidType_,*/ message_, lastBidderAddress_);
 			emit BidPlaced(
 				roundNum,
 				_msgSender(),
@@ -434,7 +433,7 @@ abstract contract Bidding is
 		// #enable_smtchecker */
 		{
 			uint256 nextEthBidPrice_;
-			if (lastBidderAddress == address(0)) {
+			if (roundStats[roundNum].numBids == 0) {
 				// // A fresh deployment would use the fixed opening price in round zero.
 				// if (roundNum == 0) {
 				// 	return CosmicSignatureConstants.FIRST_ROUND_INITIAL_ETH_BID_PRICE;
@@ -611,8 +610,10 @@ abstract contract Bidding is
 			// but it's guaranteed that we will not skip that validation, unless we revert before it.
 			// [/Comment-202501045]
 
+			address lastBidderAddress_ = getLastBidderAddress();
+
 			// This can be zero.
-			uint256 bidCstRewardAmount_ = getBidCstRewardAmountAdvanced(int256(0));
+			uint256 bidCstRewardAmount_ = _getBidCstRewardAmountAdvanced(lastBidderAddress_, int256(0));
 
 			// Comment-202412045 applies.
 			if ( ! (bidCstRewardAmount_ >= bidCstRewardAmountMinLimit_) ) {
@@ -628,7 +629,7 @@ abstract contract Bidding is
 				revert CosmicSignatureErrors.InsufficientReceivedBidAmount(/* "The current CST bid price is greater than the maximum you allowed.", */ paidCstPrice_, cstPriceMaxLimit_);
 			}
 
-			_burnCstBidPriceAndMintBidCstRewardAmountIfNeeded(paidCstPrice_, bidCstRewardAmount_);
+			_burnCstBidPriceAndMintBidCstRewardAmountIfNeeded(paidCstPrice_, lastBidderAddress_, bidCstRewardAmount_);
 			{
 				RoundStats storage roundStatsReference_ = roundStats[roundNum];
 				uint256 ethBidPriceBase_ = _getNextEthBidPriceBaseAdvanced(int256(0));
@@ -690,7 +691,7 @@ abstract contract Bidding is
 				nextRoundFirstCstDutchAuctionBeginningBidPrice = newCstDutchAuctionBeginningBidPrice_;
 			}
 			lastCstBidderAddress = _msgSender();
-			_bidCommon(/*BidType.CST,*/ message_);
+			_bidCommon(/*BidType.CST,*/ message_, lastBidderAddress_);
 			emit BidPlaced(
 				roundNum,
 				_msgSender(),
@@ -865,7 +866,7 @@ abstract contract Bidding is
 		// #enable_smtchecker */
 		{
 			adjustedBidPrice_ = bidPrice_;
-			if (lastBidderAddress != address(0)) {
+			if (roundStats[roundNum].numBids != 0) {
 				uint256 roundLateBidDuration_ = getRoundLateBidDuration();
 				int256 durationUntilMainPrize_ = getDurationUntilMainPrize() - currentTimeOffset_;
 
@@ -936,13 +937,20 @@ abstract contract Bidding is
 	// #region `getBidCstRewardAmountAdvanced`
 
 	function getBidCstRewardAmountAdvanced(int256 currentTimeOffset_) public view override returns (uint256) {
+		return _getBidCstRewardAmountAdvanced(getLastBidderAddress(), currentTimeOffset_);
+	}
+
+	// #endregion
+	// #region `_getBidCstRewardAmountAdvanced`
+
+	function _getBidCstRewardAmountAdvanced(address lastBidderAddress_, int256 currentTimeOffset_) private view returns (uint256) {
 		// #enable_smtchecker /*
 		unchecked
 		// #enable_smtchecker */
 		{
 			// Comment-202501022 applies.
 			// And that's OK, because no bid CST reward is minted on the first bid in a bidding round.
-			uint256 lastBidTimeStampCopy_ = biddersInfo[roundNum][lastBidderAddress].lastBidTimeStamp;
+			uint256 lastBidTimeStampCopy_ = biddersInfo[roundNum][lastBidderAddress_].lastBidTimeStamp;
 
 			int256 elapsedDuration_ = int256(block.timestamp) + currentTimeOffset_ - int256(lastBidTimeStampCopy_);
 			uint256 bidCstRewardAmount_ = 0;
@@ -963,14 +971,14 @@ abstract contract Bidding is
 	// #region `_mintBidCstRewardAmountIfNeeded`
 
 	/// @param bidCstRewardAmount_ The CST amount to mint. May be zero.
-	function _mintBidCstRewardAmountIfNeeded(uint256 bidCstRewardAmount_) private {
+	function _mintBidCstRewardAmountIfNeeded(address lastBidderAddress_, uint256 bidCstRewardAmount_) private {
 		if (bidCstRewardAmount_ > 0) {
 			// [Comment-202607163]
 			// `CosmicSignatureToken` performs no call into the token recipient,
 			// so a hostile last bidder contract that reverts on any incoming call or token callback
 			// cannot prevent this minting from succeeding, and therefore cannot block further bids.
 			// [/Comment-202607163]
-			token.mint(lastBidderAddress, bidCstRewardAmount_);
+			token.mint(lastBidderAddress_, bidCstRewardAmount_);
 		}
 	}
 
@@ -979,7 +987,7 @@ abstract contract Bidding is
 
 	/// @param cstBidPrice_ The CST amount to burn. May be zero, but unlikely is.
 	/// @param bidCstRewardAmount_ The CST amount to mint. May be zero.
-	function _burnCstBidPriceAndMintBidCstRewardAmountIfNeeded(uint256 cstBidPrice_, uint256 bidCstRewardAmount_) private {
+	function _burnCstBidPriceAndMintBidCstRewardAmountIfNeeded(uint256 cstBidPrice_, address lastBidderAddress_, uint256 bidCstRewardAmount_) private {
 		// #enable_smtchecker /*
 		unchecked
 		// #enable_smtchecker */
@@ -998,7 +1006,7 @@ abstract contract Bidding is
 				// This is not guaranteed to be nonzero because we reach this point
 				// before the validation near Comment-202501044, discussed in Comment-202501045, can revert.
 				// Comment-202607163 applies.
-				mintAndBurnSpecs_[1].account = lastBidderAddress;
+				mintAndBurnSpecs_[1].account = lastBidderAddress_;
 
 				mintAndBurnSpecs_[1].value = int256(bidCstRewardAmount_);
 				token.mintAndBurnMany(mintAndBurnSpecs_);
@@ -1015,7 +1023,7 @@ abstract contract Bidding is
 	/// @notice Handles common bid logic.
 	/// @param message_ Comment-202503155 applies.
 	/// @dev Comment-202411169 relates and/or applies.
-	function _bidCommon(/*BidType bidType_,*/ string memory message_) private /* nonReentrant() */ /* _onlyRoundIsActive() */ {
+	function _bidCommon(/*BidType bidType_,*/ string memory message_, address lastBidderAddress_) private /* nonReentrant() */ /* _onlyRoundIsActive() */ {
 		// #enable_smtchecker /*
 		unchecked
 		// #enable_smtchecker */
@@ -1025,13 +1033,13 @@ abstract contract Bidding is
 			}
 
 			// The first bid of the current bidding round?
-			if (lastBidderAddress == address(0)) {
+			if (lastBidderAddress_ == address(0)) {
 
 				// Comment-202411169 relates.
 				_checkRoundIsActive();
 
 				// [Comment-202501044]
-				// It appears to be more efficient to validate this here than to validate `lastBidderAddress` near Comment-202501045.
+				// It appears to be more efficient to validate this here than to validate `lastBidderAddress_` near Comment-202501045.
 				// This logic relies on the assumption that ETH bid price is guaranteed to be a nonzero, as specified in Comment-202503162.
 				// [/Comment-202501044]
 				if ( ! (msg.value > 0) ) {
@@ -1044,15 +1052,14 @@ abstract contract Bidding is
 			} else {
 				// [Comment-202411169]
 				// It's unnecessary to call `_onlyRoundIsActive` or `_checkRoundIsActive`.
-				// Given that `lastBidderAddress` is a nonzero, we know that the current bidding round is active.
+				// Given that `lastBidderAddress_` is nonzero, we know that the current bidding round is active.
 				// [/Comment-202411169]
 				// #enable_asserts assert(block.timestamp >= roundActivationTime);
 
-				_updateChampionsIfNeeded();
+				_updateChampionsIfNeeded(lastBidderAddress_);
 				_extendMainPrizeTime();
 			}
 			// lastBidType = bidType_;
-			lastBidderAddress = _msgSender();
 			RoundStats storage roundStatsReference_ = roundStats[roundNum];
 			uint256 totalNumBids_ = roundStatsReference_.numBids;
 			roundStatsReference_.bidsInfo[totalNumBids_].bidderAddress = _msgSender();

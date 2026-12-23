@@ -2,8 +2,8 @@
 
 // Tests the V3+ game's linear bid CST reward:
 // the reward accrues at `bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds` CST Wei
-// per second since the last bid, and when someone places a bid, the WHOLE reward is minted to the bidder
-// being outbid (`lastBidderAddress`). Nothing is minted on the first bid in a bidding round.
+// per second since the last bid, and when someone places a bid, the reward is minted to the bidder
+// being outbid. Nothing is minted on the first bid in a bidding round.
 
 const { expect } = require("chai");
 const { describe, it } = require("mocha");
@@ -21,7 +21,7 @@ const {
 } = require("../src/GameV3UpgradeTestHelpers.js");
 const { getPriceAndBidWithEthAt, getPriceAndBidWithCstAt, findParsedEvents } = require("../src/BidCstRewardTestHelpers.js");
 const { configureRewardAndDeployHostileBidder, hostileBidWithEthAt } = require("../src/AdversarialTestHelpers.js");
-const { testAcrossGameVersions, finishGameRound, bidWithEthAt } = require("../src/GameRoundTestHelpers.js");
+const { testAcrossGameVersions, finishGameRound, bidWithEthAt, getLastBidderAddress } = require("../src/GameRoundTestHelpers.js");
 
 describe("CosmicSignatureGame-All-Versions-BidCstReward", function () {
 	it("V3 reinitialize sets bidCstRewardAmountMultiplier so the reward accrues at ~1 CST per minute", async function () {
@@ -351,7 +351,7 @@ describe("CosmicSignatureGame-All-Versions-BidCstReward", function () {
 				// which makes it the last bidder, whom the next bidder's whole CST reward must be paid to.
 				let lastBidTimeStamp_ = (await getLatestBlockTimestamp()) + 30n;
 				await hostileBidWithEthAt(game_, hostileBidder_, deployerOfHostileContract_, lastBidTimeStamp_);
-				expect(await game_.lastBidderAddress()).equal(hostileBidderAddress_);
+				expect(await getLastBidderAddress(game_)).equal(hostileBidderAddress_);
 
 				// Sanity check: the hostile contract really is hostile - a plain ETH transfer to it fails.
 				await expect(

@@ -184,10 +184,11 @@ class GameModel {
 		this.cstDutchAuctionBeginningTimeStamp = await game_.cstDutchAuctionBeginningTimeStamp();
 		this.cstDutchAuctionBeginningBidPrice = await game_.cstDutchAuctionBeginningBidPrice();
 		this.nextRoundFirstCstDutchAuctionBeginningBidPrice = await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice();
-		this.lastBidderAddress = (await game_.lastBidderAddress()).toLowerCase();
 		if (version_ <= 3) {
+			this.lastBidderAddress = (await game_.lastBidderAddress()).toLowerCase();
 			this.ethDutchAuctionBeginningBidPrice = await game_.ethDutchAuctionBeginningBidPrice();
 		} else {
+			this.lastBidderAddress = (await game_.getLastBidderAddress()).toLowerCase();
 			const roundNum_ = (this.lastBidderAddress === hre.ethers.ZeroAddress) ? this.roundNum - 1n : this.roundNum;
 			const firstBid_ = await game_.getBidInfoAt(roundNum_, 0n);
 			this.ethDutchAuctionBeginningBidPrice = firstBid_.raffleCumulativeWeight * c.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
@@ -489,7 +490,7 @@ class GameModel {
 	}
 
 	/**
-	Mirrors bid CST reward minting before `_bidCommon` updates `lastBidderAddress`.
+	Mirrors bid CST reward minting before `_bidCommon` records the new bid.
 	On V1/V2 the whole reward goes to the new bidder. In V3+ the whole reward goes to
 	the previous bidder, and the first bid mints nothing.
 	@param {bigint} totalRewardAmount_ The total reward, as returned by `getBidCstRewardAmount`.
@@ -560,7 +561,7 @@ class GameModel {
 	// #endregion
 	// #region Champion state transitions (exact mirrors of `BidStatistics`)
 
-	/** Mirrors `_updateChampionsIfNeeded` (requires `lastBidderAddress != 0`). */
+	/** Mirrors `_updateChampionsIfNeeded` after at least one bid in the current round. */
 	_updateChampionsIfNeeded(ts_) {
 		// const lastBidTs_ = this.getBidderInfo(this.roundNum, this.lastBidderAddress).lastBidTimeStamp;
 		const lastBidTs_ = this.biddersInfo(this.roundNum, this.lastBidderAddress).lastBidTimeStamp;

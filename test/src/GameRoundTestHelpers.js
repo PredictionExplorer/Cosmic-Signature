@@ -83,7 +83,7 @@ async function testGameRounds(contracts_, game_, testRound_, numRounds_ = 4) {
 		// Normally, this is greater by 1, but it's OK if this is greater by 2+.
 		expect(await game_.roundNum(), "the scenario must finish its round").greaterThan(roundNum_);
 
-		expect(await game_.lastBidderAddress()).equal(hre.ethers.ZeroAddress);
+		expect(await getLastBidderAddress(game_)).equal(hre.ethers.ZeroAddress);
 		await restorePrizesWalletAssertsAfterFirstRound(contracts_);
 	}
 }
@@ -96,14 +96,14 @@ async function activateRoundBidAndClaimMainPrize(contracts_, game_) {
 
 /** Plays a minimal round without changing its activation time. */
 async function bidAndClaimMainPrize(contracts_, game_) {
-	expect(await game_.lastBidderAddress()).equal(hre.ethers.ZeroAddress);
+	expect(await getLastBidderAddress(game_)).equal(hre.ethers.ZeroAddress);
 	await bidWithEthAt(game_, contracts_.signers[1], (await getLatestBlockTimestamp()) + 1n);
 	return finishGameRound(contracts_, game_);
 }
 
 /** Claims an already-started round as its last bidder; never places a bid. */
 async function finishGameRound(contracts_, game_) {
-	const lastBidderAddress_ = await game_.lastBidderAddress();
+	const lastBidderAddress_ = await getLastBidderAddress(game_);
 	const winner_ = contracts_.signers[contracts_.signerAddressToIndexMapping[lastBidderAddress_]];
 	expect(winner_, "the round helper needs a signer for the last bidder").not.undefined;
 	await setNextBlockTimeToAtLeast(await game_.mainPrizeTime());
@@ -122,6 +122,11 @@ async function bidWithEthAt(game_, bidder_, timeStamp_) {
 	const receipt_ = await waitForTransactionReceipt(game_.connect(bidder_).bidWithEth(...args_, { value: price_ }));
 	expect(await blockTimestampOfReceipt(receipt_)).equal(timeStamp_);
 	return receipt_;
+}
+
+/** V4 replaces the public storage getter with a function that reads the current round's bid history. */
+function getLastBidderAddress(game_) {
+	return game_.interface.hasFunction("getLastBidderAddress") ? game_.getLastBidderAddress() : game_.lastBidderAddress();
 }
 
 /** Reads the address stored for an individual bid using the active implementation's ABI. */
@@ -143,5 +148,6 @@ module.exports = {
 	bidAndClaimMainPrize,
 	finishGameRound,
 	bidWithEthAt,
+	getLastBidderAddress,
 	getBidderAddressAt,
 };

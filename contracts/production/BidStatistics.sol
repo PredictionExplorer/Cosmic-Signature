@@ -16,6 +16,20 @@ import { IBidStatistics } from "./interfaces/IBidStatistics.sol";
 abstract contract BidStatistics is
 	CosmicSignatureGameStorage,
 	IBidStatistics {
+	// #region `getLastBidderAddress`
+
+	function getLastBidderAddress() public view override returns (address) {
+		RoundStats storage roundStatsReference_ = roundStats[roundNum];
+		uint256 numBids_ = roundStatsReference_.numBids;
+		// #enable_smtchecker /*
+		unchecked
+		// #enable_smtchecker */
+		{
+			return (numBids_ > 0) ? roundStatsReference_.bidsInfo[numBids_ - 1].bidderAddress : address(0);
+		}
+	}
+
+	// #endregion
 	// #region `getBidInfoAt`
 
 	function getBidInfoAt(uint256 roundNum_, uint256 bidIndex_) external view override returns (BidInfo memory) {
@@ -26,25 +40,25 @@ abstract contract BidStatistics is
 	// #region `_updateChampionsIfNeeded`
 
 	/// @notice Updates Endurance Champion and Chrono-Warrior info if needed.
-	function _updateChampionsIfNeeded() internal {
+	function _updateChampionsIfNeeded(address lastBidderAddress_) internal {
 		// #enable_smtchecker /*
 		unchecked
 		// #enable_smtchecker */
 		{
-			// if (lastBidderAddress == address(0)) return;
-			// #enable_asserts assert(lastBidderAddress != address(0));
+			// if (lastBidderAddress_ == address(0)) return;
+			// #enable_asserts assert(lastBidderAddress_ != address(0));
 
-			uint256 lastBidTimeStampCopy_ = biddersInfo[roundNum][lastBidderAddress].lastBidTimeStamp;
+			uint256 lastBidTimeStampCopy_ = biddersInfo[roundNum][lastBidderAddress_].lastBidTimeStamp;
 			uint256 lastBidDuration_ = block.timestamp - lastBidTimeStampCopy_;
 			if (enduranceChampionAddress == address(0)) {
-				enduranceChampionAddress = lastBidderAddress;
+				enduranceChampionAddress = lastBidderAddress_;
 				enduranceChampionDuration = lastBidDuration_;
 				chronoStartTimeStamp = lastBidTimeStampCopy_;
 				// #enable_asserts assert(chronoWarriorAddress == address(0));
 			} else if (lastBidDuration_ > enduranceChampionDuration) {
 				uint256 chronoEndTimeStamp_ = lastBidTimeStampCopy_ + enduranceChampionDuration;
 				_updateChronoWarriorIfNeeded(chronoEndTimeStamp_);
-				enduranceChampionAddress = lastBidderAddress;
+				enduranceChampionAddress = lastBidderAddress_;
 				enduranceChampionDuration = lastBidDuration_;
 				chronoStartTimeStamp = chronoEndTimeStamp_;
 			}
@@ -97,7 +111,8 @@ abstract contract BidStatistics is
 		{
 			// #region
 
-			if (lastBidderAddress != address(0)) {
+			address lastBidderAddress_ = getLastBidderAddress();
+			if (lastBidderAddress_ != address(0)) {
 				// #region
 
 				// Issue. It's inefficient to load all these storage slots. We will not necessarily use some of these values.
@@ -111,7 +126,7 @@ abstract contract BidStatistics is
 				// #endregion
 				// #region
 
-				uint256 lastBidTimeStampCopy_ = biddersInfo[roundNum][lastBidderAddress].lastBidTimeStamp;
+				uint256 lastBidTimeStampCopy_ = biddersInfo[roundNum][lastBidderAddress_].lastBidTimeStamp;
 				uint256 lastBidDuration_ = block.timestamp - lastBidTimeStampCopy_;
 
 				// #endregion
@@ -120,7 +135,7 @@ abstract contract BidStatistics is
 				if (enduranceChampionAddress_ == address(0)) {
 					// #region
 
-					enduranceChampionAddress_ = lastBidderAddress;
+					enduranceChampionAddress_ = lastBidderAddress_;
 					enduranceChampionDuration_ = lastBidDuration_;
 					chronoStartTimeStamp_ = lastBidTimeStampCopy_;
 
@@ -138,7 +153,7 @@ abstract contract BidStatistics is
 					// #endregion
 					// #region
 
-					enduranceChampionAddress_ = lastBidderAddress;
+					enduranceChampionAddress_ = lastBidderAddress_;
 					enduranceChampionDuration_ = lastBidDuration_;
 					chronoStartTimeStamp_ = chronoEndTimeStamp_;
 

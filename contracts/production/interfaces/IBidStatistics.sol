@@ -5,6 +5,9 @@ import { ICosmicSignatureGameStorage } from "./ICosmicSignatureGameStorage.sol";
 
 /// @notice This contract supports updating and getting game playing statistics, including Endurance Champion and Chrono-Warrior.
 interface IBidStatistics is ICosmicSignatureGameStorage {
+	/// @return The last bidder's address, or zero if no one has bid in the current round.
+	function getLastBidderAddress() external view returns (address);
+
 	/// @return Bid details in the given bidding round at the given bid index.
 	/// If an argument is invalid the return value is indeterminate.
 	function getBidInfoAt(uint256 roundNum_, uint256 bidIndex_) external view returns (BidInfo memory);

@@ -205,7 +205,7 @@ interface IPrizesWallet {
 	/// @param mainPrizeBeneficiaryAddress_ Main prize beneficiary address.
 	/// Comment-202411254 applies.
 	/// The Game contract passes `_msgSender()` for this parameter.
-	/// An alternative would be to pass `lastBidderAddress` instead.
+	/// An alternative would be to pass the last bidder's address instead.
 	/// As a result, even if the last bidder forgets to claim the main prize, we would still record them as the winner,
 	/// which would make them entitled to claim donated ERC-20 tokens and ERC-721 NFTs.
 	/// But the team feels that it's better to simply treat the person who clicked "Claim" as the winner.

@@ -35,13 +35,9 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	// /// @dev todo-9 Rename to `lastBidTypeCode`.
 	// BidType public lastBidType;
 
-	/// @notice The address of the account that placed the last bid.
-	/// @dev
-	/// [Comment-202502044]
-	/// Issue. This equals `bidderAddress` in the last `roundStats[roundNum].bidsInfo` item.
-	/// So it could make sense to eliminate this variable. But let's leave it alone.
-	/// [/Comment-202502044]
-	address public lastBidderAddress;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from lastBidderAddress
+	address private _retiredLastBidderAddress;
 
 	/// @notice The address of the account that placed the last CST bid.
 	/// This will remain zero if nobody bids with CST during the current bidding round.
@@ -52,7 +48,6 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// Our logic not necessarily uses some of this info, especially about past bidding rounds.
 	/// But the project founders consider using this info for other purposes.
 	/// [/Comment-202411098]
-	/// Comment-202502044 relates.
 	/// [Comment-202610054]
 	/// Issue. It could make sense to combine `roundStats` and `biddersInfo`,
 	/// but doing so would break storage layout compatibility, so Comment-202609134 applies.

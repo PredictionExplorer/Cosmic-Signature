@@ -85,7 +85,8 @@ async function runInvariants(ctx_) {
 	expect(await game_.roundActivationTime(), "roundActivationTime vs model").to.equal(model.roundActivationTime);
 	expect(await game_.mainPrizeTime(), "mainPrizeTime vs model").to.equal(model.mainPrizeTime);
 	expect(await game_.mainPrizeTimeIncrementInMicroSeconds(), "mainPrizeTimeIncrement vs model").to.equal(model.mainPrizeTimeIncrementInMicroSeconds);
-	expect((await game_.lastBidderAddress()).toLowerCase(), "lastBidderAddress vs model").to.equal(model.lastBidderAddress);
+	const lastBidderAddress_ = (model.version >= 4) ? await game_.getLastBidderAddress() : await game_.lastBidderAddress();
+	expect(lastBidderAddress_.toLowerCase(), "lastBidderAddress vs model").to.equal(model.lastBidderAddress);
 	expect((await game_.lastCstBidderAddress()).toLowerCase(), "lastCstBidderAddress vs model").to.equal(model.lastCstBidderAddress);
 	expect(await game_.enduranceChampionAddress(), "enduranceChampionAddress vs model").to.equal(hre.ethers.getAddress(model.enduranceChampionAddress));
 

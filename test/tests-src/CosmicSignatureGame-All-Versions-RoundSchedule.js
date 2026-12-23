@@ -6,7 +6,7 @@ const { SECONDS_PER_HOUR, SECONDS_PER_DAY } = require("../../src/CosmicSignature
 const { MAX_UINT256, asUint256 } = require("../../src/BigIntMathHelpers.js");
 const { ENABLE_SMTCHECKER, generateRandomUInt32, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { activateCurrentRound, mineAtOrAfter, getLatestBlockTimestamp, blockTimestampOfReceipt } = require("../src/GameV2UpgradeTestHelpers.js");
-const { testAcrossGameVersions, finishGameRound, bidWithEthAt } = require("../src/GameRoundTestHelpers.js");
+const { testAcrossGameVersions, finishGameRound, bidWithEthAt, getLastBidderAddress } = require("../src/GameRoundTestHelpers.js");
 
 async function testOverflowingActivationDelay(delay_) {
 	await testAcrossGameVersions(async (contracts_, game_, roundNum_, version_) => {
@@ -24,7 +24,7 @@ async function testOverflowingActivationDelay(delay_) {
 		if (version_ === 1 || ENABLE_SMTCHECKER > 0) {
 			await expect(game_.connect(winner_).claimMainPrize()).revertedWithPanic(0x11);
 			expect(await game_.roundNum()).equal(roundNum_);
-			expect(await game_.lastBidderAddress()).equal(winner_.address);
+			expect(await getLastBidderAddress(game_)).equal(winner_.address);
 			await waitForTransactionReceipt(gameForOwner_.setDelayDurationBeforeRoundActivation(normalDelay_));
 			await finishGameRound(contracts_, game_);
 		} else {

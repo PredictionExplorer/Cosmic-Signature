@@ -56,7 +56,6 @@ abstract contract MainPrize is
 	///    `IPrizesWallet.EthDeposit`.
 	///    // `BidInfo`.
 	///    `RoundStats`.
-	///    `lastBidderAddress`.
 	///    `lastCstBidderAddress`.
 	///    `roundStats`.
 	///    `enduranceChampionAddress`.
@@ -89,6 +88,7 @@ abstract contract MainPrize is
 	///    `_setRoundActivationTime`.
 	///    `getDurationUntilMainPrize`.
 	///    `_setMainPrizeTimeIncrementInMicroSeconds`.
+	///    `getLastBidderAddress`.
 	///    `_updateChampionsIfNeeded`.
 	///    `_updateChronoWarriorIfNeeded`.
 	///    `_updateRoundStatsOnMainPrizeClaim`.
@@ -115,16 +115,17 @@ abstract contract MainPrize is
 		{
 			// #region
 
-			if (_msgSender() == lastBidderAddress) {
+			address lastBidderAddress_ = getLastBidderAddress();
+			if (_msgSender() == lastBidderAddress_) {
 				// Comment-202411169 relates.
-				// #enable_asserts assert(lastBidderAddress != address(0));
+				// #enable_asserts assert(lastBidderAddress_ != address(0));
 
 				if ( ! (block.timestamp >= mainPrizeTime) ) {
 					revert CosmicSignatureErrors.MainPrizeEarlyClaim(/* "Not enough time has elapsed.", */ mainPrizeTime, block.timestamp);
 				}
 			} else {
 				// Comment-202411169 relates.
-				if ( ! (lastBidderAddress != address(0)) ) {
+				if ( ! (lastBidderAddress_ != address(0)) ) {
 					revert CosmicSignatureErrors.NoBidsPlacedInCurrentRound(/* "There have been no bids in the current bidding round yet." */);
 				}
 
@@ -133,7 +134,7 @@ abstract contract MainPrize is
 					revert
 						CosmicSignatureErrors.MainPrizeClaimDenied(
 							// "Only the last bidder is permitted to claim the bidding round main prize before a timeout expires.",
-							lastBidderAddress,
+							lastBidderAddress_,
 							_msgSender(),
 							uint256(durationUntilOperationIsPermitted_)
 						);
@@ -146,9 +147,9 @@ abstract contract MainPrize is
 			// #endregion
 			// #region
 
-			// According to Comment-202411254, `_msgSender()` can be different from `lastBidderAddress`,
+			// According to Comment-202411254, `_msgSender()` can be different from `lastBidderAddress_`,
 			// but the champion update logic anyway uses the latter.
-			_updateChampionsIfNeeded();
+			_updateChampionsIfNeeded(lastBidderAddress_);
 			bool isSameBid_ = _updateChronoWarriorIfNeeded(block.timestamp);
 
 			_updateRoundStatsOnMainPrizeClaim(isSameBid_);
@@ -738,7 +739,6 @@ abstract contract MainPrize is
 
 		{
 			// lastBidType = BidType.ETH;
-			lastBidderAddress = address(0);
 			lastCstBidderAddress = address(0);
 			enduranceChampionAddress = address(0);
 

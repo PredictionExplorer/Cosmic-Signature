@@ -13,7 +13,7 @@ const {
 } = require("../../src/CosmicSignatureConstants.js");
 const { generateRandomUInt16, generateRandomUInt256, waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { activateCurrentRound, findParsedEvent, getLatestBlockTimestamp } = require("../src/GameV2UpgradeTestHelpers.js");
-const { testAcrossGameVersions, bidWithEthAt } = require("../src/GameRoundTestHelpers.js");
+const { testAcrossGameVersions, bidWithEthAt, getLastBidderAddress } = require("../src/GameRoundTestHelpers.js");
 const { DEFAULT_PAID_ETH_PRIZE_AMOUNT_PERCENTAGE_V3 } = require("../src/GameV3UpgradeTestHelpers.js");
 const { configureRewardAndDeployHostileBidder, hostileBidWithEthAt, deployHostileBidder } = require("../src/AdversarialTestHelpers.js");
 
@@ -580,7 +580,7 @@ describe("CosmicSignatureGame-All-Versions-MainPrize", function () {
 			await bidWithEthAt(game_, eoaBidder1_, (await getLatestBlockTimestamp()) + 10n);
 			await waitForTransactionReceipt(hostileBidder_.setHostilityModeCode(1n));
 			await hostileBidWithEthAt(game_, hostileBidder_, deployerOfHostileContract_, (await getLatestBlockTimestamp()) + 30n);
-			expect(await game_.lastBidderAddress()).equal(hostileBidderAddress_);
+			expect(await getLastBidderAddress(game_)).equal(hostileBidderAddress_);
 
 			// It never claims (its `claimMainPrize` would revert on the main ETH prize transfer anyway),
 			// so after the timeout somebody else claims. Nothing the hostile contract does can prevent that:

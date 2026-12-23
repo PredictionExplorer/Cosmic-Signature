@@ -14,7 +14,7 @@ const {
 	getV3CstDutchAuctionDuration,
 	getV3CstBidPriceDeclineMultiplierAfterEthBid,
 } = require("../src/GameV3UpgradeTestHelpers.js");
-const { testAcrossGameVersions, activateRoundBidAndClaimMainPrize, bidAndClaimMainPrize, finishGameRound, bidWithEthAt } = require("../src/GameRoundTestHelpers.js");
+const { testAcrossGameVersions, activateRoundBidAndClaimMainPrize, bidAndClaimMainPrize, finishGameRound, bidWithEthAt, getLastBidderAddress } = require("../src/GameRoundTestHelpers.js");
 const { configureRewardAndDeployHostileBidder, deployBrokenToken } = require("../src/AdversarialTestHelpers.js");
 
 /** Checks the derived total duration and elapsed time, including the beginning-price selection. */
@@ -26,7 +26,7 @@ async function assertCstAuctionDurations(game_) {
 	expect(duration_).equal(getV3CstDutchAuctionDuration(beginningPrice_, auction_.declineMultiplier));
 
 	// Comment-202610021 applies.
-	if ((await game_.lastBidderAddress()) !== hre.ethers.ZeroAddress) {
+	if ((await getLastBidderAddress(game_)) !== hre.ethers.ZeroAddress) {
 		expect(elapsed_).equal((await getLatestBlockTimestamp()) - auction_.beginningTimeStamp);
 	}
 
@@ -48,7 +48,7 @@ async function readCstAuctionState(game_) {
 	}
 
 	// Comment-202610021 applies.
-	if ((await game_.lastBidderAddress()) !== hre.ethers.ZeroAddress) {
+	if ((await getLastBidderAddress(game_)) !== hre.ethers.ZeroAddress) {
 		auction_.beginningTimeStamp = await game_.cstDutchAuctionBeginningTimeStamp();
 	}
 
@@ -227,7 +227,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 					{ value: await game_.getNextEthBidPriceAdvanced(1n) }
 				)
 			).revertedWith("BrokenToken rejects transferFrom.");
-			expect(await game_.lastBidderAddress()).equal(hre.ethers.ZeroAddress);
+			expect(await getLastBidderAddress(game_)).equal(hre.ethers.ZeroAddress);
 
 			const donatedNftIndex_ = await contracts_.prizesWallet.nextDonatedNftIndex();
 			await expect(
@@ -240,7 +240,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 					{ value: await game_.getNextEthBidPriceAdvanced(1n) }
 				)
 			).revertedWith("BrokenToken rejects transferFrom.");
-			expect(await game_.lastBidderAddress()).equal(hre.ethers.ZeroAddress);
+			expect(await getLastBidderAddress(game_)).equal(hre.ethers.ZeroAddress);
 			expect(await contracts_.prizesWallet.nextDonatedNftIndex()).equal(donatedNftIndex_);
 			await bidAndClaimMainPrize(contracts_, game_);
 		});
@@ -861,7 +861,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 			// #region No bid in the round yet: no premium, even though the stale `mainPrizeTime` is in the past.
 
 			{
-				expect(await game_.lastBidderAddress()).equal(hre.ethers.ZeroAddress);
+				expect(await getLastBidderAddress(game_)).equal(hre.ethers.ZeroAddress);
 				expect(await game_.getDurationUntilMainPrize()).lessThan(0n);
 				const [ethDutchAuctionDuration_, elapsed_,] = await game_.getEthDutchAuctionDurations();
 				const expectedPurePrice_ =
@@ -1315,7 +1315,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 				.withArgs(hre.ethers.ZeroAddress);
 
 			// The token error wins over both `RoundIsInactive` and `WrongBidType`, and all interim work rolls back.
-			expect(await game_.lastBidderAddress()).equal(hre.ethers.ZeroAddress);
+			expect(await getLastBidderAddress(game_)).equal(hre.ethers.ZeroAddress);
 			// expect(await game_.getTotalNumBids(await game_.roundNum())).equal(0n);
 			expect((await game_.roundStats(await game_.roundNum())).numBids).equal(0n);
 			expect(await token_.totalSupply()).equal(totalSupplyBefore_);
@@ -1343,7 +1343,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 			).revertedWithCustomError(game_, "ReentrancyGuardReentrantCall");
 
 			// The game is unaffected: the EOA is still the last bidder, and bidding continues normally.
-			expect(await game_.lastBidderAddress()).equal(eoaBidder1_.address);
+			expect(await getLastBidderAddress(game_)).equal(eoaBidder1_.address);
 			expect(await game_.roundStats(roundNum_)).deep.equal(statsBefore_);
 			await bidWithEthAt(game_, eoaBidder1_, (await getLatestBlockTimestamp()) + 30n);
 			await finishGameRound(contracts_, game_);
