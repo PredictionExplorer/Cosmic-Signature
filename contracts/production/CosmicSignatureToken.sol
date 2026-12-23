@@ -144,6 +144,7 @@ contract CosmicSignatureToken is
 				// This issue can be fixed by replacing negation with bitwise not, but Comment-202609134 applies.
 				// [/Comment-202606074]
 				if (value_ >= int256(0)) {
+					// The Game relies on `_mint` rejecting the zero address (Comment-202501044).
 					_mint(specReference_.account, uint256(value_));
 				} else {
 					_burn(specReference_.account, uint256( - value_ ));

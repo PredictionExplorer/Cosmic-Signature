@@ -45,8 +45,9 @@ library CosmicSignatureErrors {
 	// /// todo-9 Consider eliminating this param.
 	// error EthDutchAuctionEndingBidPriceHalvingError(string errStr);
 
-	/// @notice Thrown when someone attempts to place a bid of a type that is not currently allowed.
-	error WrongBidType(/* string errStr */);
+	// /// @notice Thrown when someone attempts to place a bid of a type that is not currently allowed.
+	// /// @dev Given Comment-202501044, we don't need this.
+	// error WrongBidType(/* string errStr */);
 
 	/// @notice Thrown when the amount received for a bid is less than the current bid price.
 	/// This is used for both ETH and CST bids.

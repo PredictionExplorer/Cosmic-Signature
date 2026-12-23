@@ -124,8 +124,8 @@ interface IBidding {
 
 	/// @notice Calculates the current price that a bidder is required to pay to place an ETH bid.
 	/// [Comment-202503162]
-	/// An ETH bid with or without a Random Walk NFT price is guaranteed to be a nonzero.
-	/// `getEthPlusRandomWalkNftBidPrice` is guaranteed to return a nonzero, provided it's passed a nonzero.
+	/// The ETH bid price is nonzero with or without a Random Walk NFT.
+	/// `getEthPlusRandomWalkNftBidPrice` rounds up, so even a price of 1 wei stays at 1 wei.
 	/// A CST bid price can potentially be zero.
 	/// [/Comment-202503162]
 	/// See also: `getNextEthBidPrice`.
@@ -167,7 +167,7 @@ interface IBidding {
 	) external;
 
 	/// @notice Places a bid using a CST token amount.
-	/// This method would revert if no bids have been placed in the current bidding round yet.
+	/// Reverts if no bids have been placed in the current round (Comment-202501045).
 	/// Comment-202503168 relates.
 	/// @param cstPriceMaxLimit_ The maximum price the bidder is willing to pay.
 	/// It's OK if it's zero.

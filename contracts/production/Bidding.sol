@@ -604,10 +604,9 @@ abstract contract Bidding is
 		// #enable_smtchecker */
 		{
 			// [Comment-202501045]
-			// Somewhere around here, one might want to validate that the first bid in a bidding round is ETH.
-			// But we are going to validate that near Comment-202501044.
-			// If no bids have been placed in the current bidding round yet, the behavior is undefined,
-			// but it's guaranteed that we will not skip that validation, unless we revert before it.
+			// The first (opening) bid in a round shall be an ETH bid.
+			// Somewhere around here, one might expect a check of that requirement.
+			// Comment-202501044 explains why we omit it.
 			// [/Comment-202501045]
 
 			address lastBidderAddress_ = getLastBidderAddress();
@@ -681,8 +680,6 @@ abstract contract Bidding is
 				);
 			cstDutchAuctionBeginningBidPrice = newCstDutchAuctionBeginningBidPrice_;
 			if (lastCstBidderAddress == address(0)) {
-				// Comment-202501045 applies.
-
 				// [Comment-202504212]
 				// Issue. If the owner increases `cstDutchAuctionBeginningBidPriceMinLimit` for the next round,
 				// it's possible that this value will not respect that setting.
@@ -943,13 +940,14 @@ abstract contract Bidding is
 	// #endregion
 	// #region `_getBidCstRewardAmountAdvanced`
 
+	/// @return Comment-202501022 applies.
 	function _getBidCstRewardAmountAdvanced(address lastBidderAddress_, int256 currentTimeOffset_) private view returns (uint256) {
 		// #enable_smtchecker /*
 		unchecked
 		// #enable_smtchecker */
 		{
-			// Comment-202501022 applies.
-			// And that's OK, because no bid CST reward is minted on the first bid in a bidding round.
+			// Note that rejecting an opening CST bid relies on this timestamp being zero
+			// for `address(0)` before the first bid (Comment-202501044).
 			uint256 lastBidTimeStampCopy_ = biddersInfo[roundNum][lastBidderAddress_].lastBidTimeStamp;
 
 			int256 elapsedDuration_ = int256(block.timestamp) + currentTimeOffset_ - int256(lastBidTimeStampCopy_);
@@ -1003,8 +1001,7 @@ abstract contract Bidding is
 				// Comment-202606074 relates and/or applies.
 				mintAndBurnSpecs_[0].value = ( - int256(cstBidPrice_) );
 
-				// This is not guaranteed to be nonzero because we reach this point
-				// before the validation near Comment-202501044, discussed in Comment-202501045, can revert.
+				// On an attempted opening CST bid, this is the zero address (Comment-202501044).
 				// Comment-202607163 applies.
 				mintAndBurnSpecs_[1].account = lastBidderAddress_;
 
@@ -1039,12 +1036,20 @@ abstract contract Bidding is
 				_checkRoundIsActive();
 
 				// [Comment-202501044]
-				// It appears to be more efficient to validate this here than to validate `lastBidderAddress_` near Comment-202501045.
-				// This logic relies on the assumption that ETH bid price is guaranteed to be a nonzero, as specified in Comment-202503162.
+				// Checking `msg.value` here appears cheaper than checking the last bidder near Comment-202501045.
+				// `_bidWithEth` rejects zero `msg.value` because the ETH bid price is nonzero (Comment-202503162).
+				// The CST bid methods are nonpayable, so `msg.value` is zero on that path.
+				// That said, we only need an `assert` here, because currently this check always succeeds, as explained further.
+				// Issue. If an opening CST bid passes all earlier checks, we rely on the reward mint to reject it.
+				// With no previous bidder, `_getBidCstRewardAmountAdvanced` measures elapsed duration from timestamp zero.
+				// With valid settings, that results in a positive bid CST reward, so `CosmicSignatureToken.mintAndBurnMany` attempts
+				// to mint it to `address(0)` and reverts.
+				// ToDo-3 Restore the check if an opening CST bid can yield a zero reward.
 				// [/Comment-202501044]
-				if ( ! (msg.value > 0) ) {
-					revert CosmicSignatureErrors.WrongBidType(/* "The first bid in a bidding round shall be ETH." */);
-				}
+				// if ( ! (msg.value > 0) ) {
+				// 	revert CosmicSignatureErrors.WrongBidType(/* "The first bid in a bidding round shall be ETH." */);
+				// }
+				// #enable_asserts assert(msg.value > 0);
 
 				cstDutchAuctionBeginningTimeStamp = block.timestamp;
 				mainPrizeTime = block.timestamp + getInitialDurationUntilMainPrize();

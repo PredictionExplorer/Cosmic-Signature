@@ -1286,7 +1286,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 		}, 3);
 	});
 
-	it("a first V3+ CST bid reaches token minting before inactive-round and wrong-bid-type guards", async function () {
+	it("rejects an opening CST bid in V3+ before and after round activation", async function () {
 		await testAcrossGameVersions(async (contracts_, game_) => {
 			const token_ = contracts_.cosmicSignatureToken;
 			const bidder_ = contracts_.signers[2];
@@ -1309,17 +1309,24 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 			expect(await game_.getDurationUntilRoundActivation()).greaterThan(0n);
 			const totalSupplyBefore_ = await token_.totalSupply();
 
-			await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTimeStamp_),]);
-			await expect(game_.connect(bidder_).bidWithCst(hre.ethers.MaxUint256, "", 0n))
-				.revertedWithCustomError(token_, "ERC20InvalidReceiver")
-				.withArgs(hre.ethers.ZeroAddress);
+			// Comment-202501044. The Token rejects the mint even before the Game checks round activation.
+			const expectOpeningCstBidToRevert_ = async () => {
+				await expect(game_.connect(bidder_).bidWithCst(hre.ethers.MaxUint256, "", 0n))
+					.revertedWithCustomError(token_, "ERC20InvalidReceiver")
+					.withArgs(hre.ethers.ZeroAddress);
 
-			// The token error wins over both `RoundIsInactive` and `WrongBidType`, and all interim work rolls back.
-			expect(await getLastBidderAddress(game_)).equal(hre.ethers.ZeroAddress);
-			// expect(await game_.getTotalNumBids(await game_.roundNum())).equal(0n);
-			expect((await game_.roundStats(await game_.roundNum())).numBids).equal(0n);
-			expect(await token_.totalSupply()).equal(totalSupplyBefore_);
-			await activateRoundBidAndClaimMainPrize(contracts_, game_);
+				expect(await getLastBidderAddress(game_)).equal(hre.ethers.ZeroAddress);
+				// expect(await game_.getTotalNumBids(await game_.roundNum())).equal(0n);
+				expect((await game_.roundStats(await game_.roundNum())).numBids).equal(0n);
+				expect(await token_.totalSupply()).equal(totalSupplyBefore_);
+			};
+
+			await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTimeStamp_),]);
+			await expectOpeningCstBidToRevert_();
+			await mineAtOrAfter(await game_.roundActivationTime());
+			expect(await game_.getDurationUntilRoundActivation()).lessThanOrEqual(0n);
+			await expectOpeningCstBidToRevert_();
+			await bidAndClaimMainPrize(contracts_, game_);
 		}, 3);
 	});
 

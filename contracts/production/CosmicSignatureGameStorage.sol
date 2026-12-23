@@ -250,6 +250,8 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 
 	/// @notice Multiplier used to calculate the previous bidder's CST reward.
 	/// Comment-202411064 applies.
+	/// @dev Note that a zero or too small value could allow a CST bid to open a round,
+	/// which would result in undefined behavior (Comment-202501044).
 	uint256 public bidCstRewardAmountMultiplier;
 
 	// #endregion

@@ -181,7 +181,7 @@ const negativeProbes = [
 			const ts_ = ctx_.engine.randomIntRange(0, 1) === 0 ? earliestTimeStamp_ :
 				ctx_.engine.randomBigIntRange(earliestTimeStamp_, latestTimeStamp_);
 
-			// Comment-202501045 allows different revert reasons; only rejection is guaranteed.
+			// An opening CST bid must revert (Comment-202501045). Which check fails first can vary.
 			return runProbe(ctx_, {
 				signer: actor_.signer,
 				ts: ts_,
