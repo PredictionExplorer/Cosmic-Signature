@@ -141,9 +141,9 @@ What this does (task `upgrade-cosmic-signature-game` in `tasks/src/cosmic-signat
    - Update the implementation address shown on https://app.cosmicsignature.com/contracts (and any `cg_contracts` database record holding the implementation address).
 3. **Reopen bidding** by scheduling round 1's start:
    ```text
-   CosmicSignatureGameV2(0x6a714A…63F2).setRoundActivationTime(<intended round 1 start timestamp>)
+   CosmicSignatureGameV2(0x6a714A…63F2).setRoundActivationTime(<intended round 1 start time>)
    ```
-   From that moment the round 1 ETH Dutch auction begins (beginning bid price = 2 × the last round 0 ETH bid price, declining over ~2 days toward 1/200 of the beginning price plus 1 Wei, per the unchanged V1 formulas and the current divisor values `ethDutchAuctionDurationDivisor = 20833`, `ethDutchAuctionEndingBidPriceDivisor = 200`).
+   At activation, the round 1 ETH Dutch auction opens at twice the undiscounted price of the first ETH bid in round 0. With the current divisors, the price declines over about two days to 1/200 of the opening price, rounded down, plus 1 wei.
 4. Afterwards: keep the upgrade report and manifest copies outside the repo, and consider deleting the Hardhat secrets:
    ```bash
    npx hardhat vars delete deployerPrivateKey_arbitrumOne

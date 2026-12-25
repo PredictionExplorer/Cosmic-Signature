@@ -4,7 +4,7 @@
 
 This document compares `CosmicSignatureGameV2` (the new contracts on the `v2` branch) against the refactored V1 `CosmicSignatureGame` on the same branch. The baseline for "V1" here is the refactored V1 described in `v1-refactorings.md` (notably, it already uses the name `bidCstRewardAmount` instead of the deployed name `cstRewardAmountForBidding`).
 
-Source file and symbol names below follow this snapshot. On the original `v2` branch, the bidding and main prize contracts and interfaces listed as `*CommonV2` used the suffix `BaseV2`, the CST bid parameter `cstPriceMaxLimit_` was named `priceMaxLimit_`, and `DEFAULT_BID_CST_REWARD_AMOUNT_RADICAND_MULTIPLIER` was named `DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER`.
+Source file and symbol names below follow this snapshot. The deployed contracts used `BeginningBidPrice` and `BeginningTimeStamp` in Dutch auction names where the snapshots use `OpeningPrice` and `OpeningTimeStamp`. On the original `v2` branch, the bidding and main prize contracts and interfaces listed as `*CommonV2` used the suffix `BaseV2`, the CST bid parameter `cstPriceMaxLimit_` was named `priceMaxLimit_`, and `DEFAULT_BID_CST_REWARD_AMOUNT_RADICAND_MULTIPLIER` was named `DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER`.
 
 V2 is implemented as a parallel inheritance hierarchy. New sources (all under `contracts/production/`):
 
@@ -137,7 +137,7 @@ Consequently, a transaction that violates several conditions at once now reverts
   - On each **ETH** bid the duration **shrinks**: `duration = (duration + 1) * div / (div + 1)` (≈ −0.4%).
   - On each **CST** bid the duration **grows**: `duration += duration / div` (≈ +0.4%).
 - Externally visible consequences:
-  - `getNextCstBidPriceAdvanced` declines linearly over the **stored** duration, so each ETH bid now causes a small instant drop of the current CST bid price (the remaining auction time shrinks). Comment-202606101 documents this as intended: it pushes bidders toward an equal number of ETH and CST bids, supporting CST's value.
+  - `getNextCstBidPriceAdvanced` declines linearly over the **stored** duration, so each ETH bid now causes a small instant drop of the current CST bid price (the remaining Dutch auction time shrinks). Comment-202606101 documents this as intended: it pushes bidders toward an equal number of ETH and CST bids, supporting CST's value.
   - `getCstDutchAuctionDurations()` returns the stored duration, which persists across rounds (V1's derived duration reset to the formula value each round and grew with the time increment; V2's evolves only through bids and `setCstDutchAuctionDuration`).
   - The new duration value is emitted with every `BidPlaced`.
 
@@ -160,7 +160,7 @@ In V1, a bid placed after `mainPrizeTime` has already passed pushes the deadline
 
 V2 can only run on a proxy where at least one bidding round has completed, and its code drops the round-0 special cases:
 
-- `BiddingV2.getNextEthBidPriceAdvanced` no longer has the `ethDutchAuctionBeginningBidPrice == 0 → FIRST_ROUND_INITIAL_ETH_BID_PRICE` fallback. (`FIRST_ROUND_INITIAL_ETH_BID_PRICE` is unused by V2.) If V2 were ever active with `ethDutchAuctionBeginningBidPrice == 0`, the ETH bid price would be 0 and bidding would misbehave — this is why upgrading before round 0 completes is forbidden (see `v2-upgrade-procedure.md`).
+- `BiddingV2.getNextEthBidPriceAdvanced` no longer has the `ethDutchAuctionOpeningPrice == 0 → FIRST_ROUND_INITIAL_ETH_BID_PRICE` fallback. (`FIRST_ROUND_INITIAL_ETH_BID_PRICE` is unused by V2.) If V2 were ever active with `ethDutchAuctionOpeningPrice == 0`, the ETH bid price would be 0 and bidding would misbehave — this is why upgrading before round 0 completes is forbidden (see `v2-upgrade-procedure.md`).
 - `BiddingCommonV2._checkNonFirstRound` is a production no-op (assert-only, Comment-202605294). In V1, `halveEthDutchAuctionEndingBidPrice` reverts with `CosmicSignatureErrors.FirstRound` during round 0; in V2 that revert can no longer occur (the condition is impossible post-upgrade, so this is a theoretical difference only).
 - `reinitialize` carries the (assert-only) `_onlyNonFirstRound` modifier plus `_onlyIfPrevVersionWasInitialized`, documenting these assumptions.
 

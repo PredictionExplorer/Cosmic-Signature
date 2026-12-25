@@ -12,15 +12,15 @@ const DEFAULT_BID_CST_REWARD_AMOUNT_RADICAND_MULTIPLIER = 1080000000000000000000
 const DEFAULT_TIMEOUT_DURATION_TO_CLAIM_MAIN_PRIZE_V2 = 2n * 24n * 60n * 60n;
 const TIMESTAMP_9000_01_01 = 221845392000n;
 
-async function setNextBlockTimeToAtLeast(timestamp_) {
+async function setNextBlockTimeToAtLeast(time_) {
 	const latest_ = await getLatestBlockTimestamp();
-	const adjustedTimestamp_ = (timestamp_ > latest_) ? timestamp_ : (latest_ + 1n);
-	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(adjustedTimestamp_)]);
-	return adjustedTimestamp_;
+	const adjustedTime_ = (time_ > latest_) ? time_ : (latest_ + 1n);
+	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(adjustedTime_)]);
+	return adjustedTime_;
 }
 
-async function mineAtOrAfter(timestamp_) {
-	await setNextBlockTimeToAtLeast(timestamp_);
+async function mineAtOrAfter(time_) {
+	await setNextBlockTimeToAtLeast(time_);
 	await hre.ethers.provider.send("evm_mine");
 }
 

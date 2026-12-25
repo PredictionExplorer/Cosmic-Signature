@@ -49,7 +49,7 @@ abstract contract Bidding is
 	///    `CosmicSignatureErrors.InvalidOperationInCurrentState`.
 	///    // `roundActivationTime`.
 	///    // `ethDutchAuctionDurationDivisor`.
-	///    `ethDutchAuctionBeginningBidPrice`.
+	///    `ethDutchAuctionOpeningPrice`.
 	///    `ethDutchAuctionEndingBidPriceDivisor`.
 	///    `mainPrizeTimeIncrementInMicroSeconds`.
 	///    `_onlyNonFirstRound`.
@@ -100,7 +100,7 @@ abstract contract Bidding is
 		// [/Comment-202508187]
 		// Comment-202501301 applies.
 		// Comment-202508103 applies.
-		uint256 currentEthBidPrice_ = ethDutchAuctionBeginningBidPrice / newEthDutchAuctionEndingBidPriceDivisor_ + 1;
+		uint256 currentEthBidPrice_ = ethDutchAuctionOpeningPrice / newEthDutchAuctionEndingBidPriceDivisor_ + 1;
 
 		// [Comment-202508192]
 		// Doubling this.
@@ -113,7 +113,7 @@ abstract contract Bidding is
 		// [/Comment-202508189]
 		// Comment-202501301 applies.
 		// Comment-202508103 applies.
-		uint256 ethDutchAuctionEndingBidPrice_ = ethDutchAuctionBeginningBidPrice / newEthDutchAuctionEndingBidPriceDivisor_ + 1;
+		uint256 ethDutchAuctionEndingBidPrice_ = ethDutchAuctionOpeningPrice / newEthDutchAuctionEndingBidPriceDivisor_ + 1;
 
 		// [Comment-202508191]
 		// We need a formula to adjust `ethDutchAuctionDurationDivisor` so that
@@ -122,8 +122,8 @@ abstract contract Bidding is
 		// This is how `getNextEthBidPriceAdvanced` calculates the current ETH bid price.
 		// It needs to remain being approximately equal `currentEthBidPrice_`.
 		//
-		// ethDutchAuctionBeginningBidPrice -
-		// (ethDutchAuctionBeginningBidPrice - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_ / ethDutchAuctionDuration_
+		// ethDutchAuctionOpeningPrice -
+		// (ethDutchAuctionOpeningPrice - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_ / ethDutchAuctionDuration_
 		//
 		// `ethDutchAuctionDuration_` will now increase due to `ethDutchAuctionDurationDivisor` declining.
 		// As seen near Comment-202508099:
@@ -132,21 +132,21 @@ abstract contract Bidding is
 		// Let's transform the equation to calculate `newEthDutchAuctionDurationDivisor_`.
 		//
 		// currentEthBidPrice_ ==
-		// ethDutchAuctionBeginningBidPrice -
-		// (ethDutchAuctionBeginningBidPrice - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_ / (mainPrizeTimeIncrementInMicroSeconds / newEthDutchAuctionDurationDivisor_)
+		// ethDutchAuctionOpeningPrice -
+		// (ethDutchAuctionOpeningPrice - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_ / (mainPrizeTimeIncrementInMicroSeconds / newEthDutchAuctionDurationDivisor_)
 		//
-		// ethDutchAuctionBeginningBidPrice - currentEthBidPrice_ ==
-		// (ethDutchAuctionBeginningBidPrice - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_ * newEthDutchAuctionDurationDivisor_ / mainPrizeTimeIncrementInMicroSeconds
+		// ethDutchAuctionOpeningPrice - currentEthBidPrice_ ==
+		// (ethDutchAuctionOpeningPrice - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_ * newEthDutchAuctionDurationDivisor_ / mainPrizeTimeIncrementInMicroSeconds
 		//
 		// newEthDutchAuctionDurationDivisor_ ==
-		// (ethDutchAuctionBeginningBidPrice - currentEthBidPrice_) *
+		// (ethDutchAuctionOpeningPrice - currentEthBidPrice_) *
 		// mainPrizeTimeIncrementInMicroSeconds /
-		// ((ethDutchAuctionBeginningBidPrice - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_)
+		// ((ethDutchAuctionOpeningPrice - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_)
 		// [/Comment-202508191]
 		uint256 newEthDutchAuctionDurationDivisor_;
 		{
-			uint256 numerator_ = (ethDutchAuctionBeginningBidPrice - currentEthBidPrice_) * mainPrizeTimeIncrementInMicroSeconds;
-			uint256 denominator_ = (ethDutchAuctionBeginningBidPrice - ethDutchAuctionEndingBidPrice_) * uint256(ethDutchAuctionElapsedDuration_);
+			uint256 numerator_ = (ethDutchAuctionOpeningPrice - currentEthBidPrice_) * mainPrizeTimeIncrementInMicroSeconds;
+			uint256 denominator_ = (ethDutchAuctionOpeningPrice - ethDutchAuctionEndingBidPrice_) * uint256(ethDutchAuctionElapsedDuration_);
 
 			// [Comment-202508142]
 			// Provided our configuration is correct, neither numerator nor denominator can be zero,
@@ -340,7 +340,7 @@ abstract contract Bidding is
 
 		biddersInfo[roundNum][_msgSender()].totalSpentEthAmount += paidEthPrice_;
 		if (lastBidderAddress == address(0)) {
-			ethDutchAuctionBeginningBidPrice = ethBidPrice_ * CosmicSignatureConstants.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
+			ethDutchAuctionOpeningPrice = ethBidPrice_ * CosmicSignatureConstants.ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER;
 		}
 
 		// [Comment-202501061]
@@ -409,7 +409,7 @@ abstract contract Bidding is
 		{
 			uint256 nextEthBidPrice_;
 			if (lastBidderAddress == address(0)) {
-				nextEthBidPrice_ = ethDutchAuctionBeginningBidPrice;
+				nextEthBidPrice_ = ethDutchAuctionOpeningPrice;
 
 				// Comment-202605294 relates.
 				// #enable_asserts assert((nextEthBidPrice_ == 0) == (roundNum == 0));
@@ -588,24 +588,24 @@ abstract contract Bidding is
 		}
 
 		biddersInfo[roundNum][_msgSender()].totalSpentCstAmount += paidCstPrice_;
-		cstDutchAuctionBeginningTimeStamp = block.timestamp;
+		cstDutchAuctionOpeningTimeStamp = block.timestamp;
 
 		// [Comment-202409163]
 		// Increasing the starting CST price for the next CST bid, while enforcing a minimum.
 		// [/Comment-202409163]
-		uint256 newCstDutchAuctionBeginningBidPrice_ =
-			Math.max(paidCstPrice_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER, cstDutchAuctionBeginningBidPriceMinLimit);
-		cstDutchAuctionBeginningBidPrice = newCstDutchAuctionBeginningBidPrice_;
+		uint256 newCstDutchAuctionOpeningPrice_ =
+			Math.max(paidCstPrice_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER, cstDutchAuctionOpeningPriceMinLimit);
+		cstDutchAuctionOpeningPrice = newCstDutchAuctionOpeningPrice_;
 
 		if (lastCstBidderAddress == address(0)) {
 			// Comment-202501045 applies.
 
 			// [Comment-202504212]
-			// Issue. If the owner increases `cstDutchAuctionBeginningBidPriceMinLimit` for the next round,
+			// Issue. If the owner increases `cstDutchAuctionOpeningPriceMinLimit` for the next round,
 			// it's possible that this value will not respect that setting.
 			// Comment-202607016 relates.
 			// [/Comment-202504212]
-			nextRoundFirstCstDutchAuctionBeginningBidPrice = newCstDutchAuctionBeginningBidPrice_;
+			nextRoundFirstCstDutchAuctionOpeningPrice = newCstDutchAuctionOpeningPrice_;
 		}
 		lastCstBidderAddress = _msgSender();
 		_bidCommon(/*BidType.CST,*/ message_);
@@ -642,10 +642,10 @@ abstract contract Bidding is
 			}
 
 			// Comment-202501307 relates and/or applies.
-			uint256 cstDutchAuctionBeginningBidPrice_ =
-				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionBeginningBidPrice : cstDutchAuctionBeginningBidPrice;
+			uint256 cstDutchAuctionOpeningPrice_ =
+				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionOpeningPrice : cstDutchAuctionOpeningPrice;
 
-			uint256 nextCstBidPrice_ = cstDutchAuctionBeginningBidPrice_ * uint256(cstDutchAuctionRemainingDuration_) / cstDutchAuctionDuration_;
+			uint256 nextCstBidPrice_ = cstDutchAuctionOpeningPrice_ * uint256(cstDutchAuctionRemainingDuration_) / cstDutchAuctionDuration_;
 			return nextCstBidPrice_;
 		}
 	}
@@ -685,7 +685,7 @@ abstract contract Bidding is
 		unchecked
 		// #enable_smtchecker */
 		{
-			int256 cstDutchAuctionElapsedDuration_ = int256(block.timestamp) - int256(cstDutchAuctionBeginningTimeStamp);
+			int256 cstDutchAuctionElapsedDuration_ = int256(block.timestamp) - int256(cstDutchAuctionOpeningTimeStamp);
 			return cstDutchAuctionElapsedDuration_;
 		}
 	}
@@ -734,7 +734,7 @@ abstract contract Bidding is
 			// [/Comment-202501044]
 			require(msg.value > 0, CosmicSignatureErrors.WrongBidType("The first bid in a bidding round shall be ETH."));
 
-			cstDutchAuctionBeginningTimeStamp = block.timestamp;
+			cstDutchAuctionOpeningTimeStamp = block.timestamp;
 			mainPrizeTime = block.timestamp + getInitialDurationUntilMainPrize();
 			emit FirstBidPlacedInRound(roundNum, block.timestamp);
 		} else {

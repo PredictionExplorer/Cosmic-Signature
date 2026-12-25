@@ -315,7 +315,7 @@ class FuzzCampaign {
 		// Human-like finite budgets: each player gets a fixed, varied starting balance (log-distributed
 		// for whale/minnow diversity) and is NEVER auto-refilled. Players spend on bids/gas and replenish
 		// only by winning prizes — exactly like real users with limited funds. This (with the bid-time
-		// spread that bounds Dutch-auction prices) keeps every value in a realistic, non-astronomical range.
+		// spread that bounds Dutch auction prices) keeps every value in a realistic, non-astronomical range.
 		// The first two actors are guaranteed whales: they back the DAO and reliably seed each round.
 		for (let index_ = 0; index_ < this.actors.length; ++ index_) {
 			const actor_ = this.actors[index_];

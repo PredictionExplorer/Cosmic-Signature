@@ -9,7 +9,7 @@
 //   3. Continue fuzzing the V2 game for several more complete rounds.
 //
 // The campaign is model-based: a JS `GameModel` reimplements the deterministic on-chain math
-// exactly (prices, sqrt CST reward, CST Dutch-auction duration drift, mainPrize timing, champion
+// exactly (prices, sqrt CST reward, CST Dutch auction duration drift, mainPrize timing, champion
 // automaton, round advancement), and `ShadowState` ledgers track every ETH/CST/NFT/donation flow.
 // Every action verifies its exact event set and exact ledger deltas; negative probes assert exact
 // custom errors. Adversarial actors (reentrancy, broken charity receiver, malicious token donations)

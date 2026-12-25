@@ -77,9 +77,9 @@ describe("CosmicSignatureGameV2-GuardsAndMisconfig", function () {
 	// 	const contracts_ = await deployV1CompleteRoundZeroAndUpgradeToV2(2n);
 	// 	const game_ = contracts_.cosmicSignatureGameV2Proxy;
 	// 	const newMinLimit_ = 300n * 10n ** 18n;
-	// 	await waitForTransactionReceipt(game_.connect(contracts_.ownerSigner).setCstDutchAuctionBeginningBidPriceMinLimit(newMinLimit_));
-	// 	expect(await game_.cstDutchAuctionBeginningBidPriceMinLimit()).equal(newMinLimit_);
-	// 	expect(await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice()).equal(newMinLimit_);
+	// 	await waitForTransactionReceipt(game_.connect(contracts_.ownerSigner).setCstDutchAuctionOpeningPriceMinLimit(newMinLimit_));
+	// 	expect(await game_.cstDutchAuctionOpeningPriceMinLimit()).equal(newMinLimit_);
+	// 	expect(await game_.nextRoundFirstCstDutchAuctionOpeningPrice()).equal(newMinLimit_);
 	// 	
 	// 	await activateCurrentRound(game_, contracts_.ownerSigner);
 	// 	const bidder_ = contracts_.signers[2];

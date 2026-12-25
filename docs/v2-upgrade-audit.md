@@ -21,7 +21,7 @@ The main risks are:
 
 - The production upgrade runbook intentionally disables OpenZeppelin's storage-layout check.
 - Two important V2 upgrade preconditions are currently documented / asserted only, not enforced by runtime reverts in production builds.
-- V2 intentionally changes the CST auction and bid-reward economics in ways that create new free-bid and MEV-style edge cases.
+- V2 intentionally changes the CST Dutch auction and bid-reward economics in ways that create new free-bid and MEV-style edge cases.
 - V2 gameplay is not currently covered by a full functional or fuzz campaign.
 
 Severity scale: Critical, High, Medium, Low, Informational.
@@ -82,7 +82,7 @@ Danger scenario:
 - Someone deploys a new V1 proxy with no bids, or otherwise reaches a state where `roundNum == 0` and the round is inactive.
 - The owner upgrades to V2.
 - V2 no longer contains the round-0 ETH price fallback from V1.
-- `BiddingV2.getNextEthBidPriceAdvanced()` can return zero when `ethDutchAuctionBeginningBidPrice == 0`, and the first ETH bid can misbehave.
+- `BiddingV2.getNextEthBidPriceAdvanced()` can return zero when `ethDutchAuctionOpeningPrice == 0`, and the first ETH bid can misbehave.
 
 Impact: broken V2 deployment if the upgrade precondition is violated. This is unlikely for the current Arbitrum One proxy, but it is a load-bearing assumption.
 
@@ -91,7 +91,7 @@ Suggested mitigation:
 - Consider changing `reinitialize()` to enforce `roundNum > 0` with a real revert, not only a disabled assertion.
 - Add tests that document the current production behavior and the intended precondition.
 
-### O-3: V2 relies on `ethDutchAuctionBeginningBidPrice != 0` after round 0
+### O-3: V2 relies on `ethDutchAuctionOpeningPrice != 0` after round 0
 
 Severity: Informational  
 Category: Upgrade invariant  
@@ -105,10 +105,10 @@ if (nextEthBidPrice_ == 0) {
 }
 ```
 
-That fallback exists in V1 but not in V2. V2 correctness for round 1 and later relies on `ethDutchAuctionBeginningBidPrice` being nonzero. This holds after round 0 completes because the first ETH bid in round 0 sets:
+That fallback exists in V1 but not in V2. V2 correctness for round 1 and later relies on `ethDutchAuctionOpeningPrice` being nonzero. This holds after round 0 completes because the first ETH bid in round 0 sets:
 
 ```solidity
-ethDutchAuctionBeginningBidPrice = ethBidPrice_ * CosmicSignatureConstants.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
+ethDutchAuctionOpeningPrice = ethBidPrice_ * CosmicSignatureConstants.ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER;
 ```
 
 and `_prepareNextRound` does not reset it.
@@ -117,7 +117,7 @@ Impact: no issue for the documented Arbitrum One upgrade path. This becomes dang
 
 Suggested tests:
 
-- Assert the real proxy has nonzero `ethDutchAuctionBeginningBidPrice` before upgrade.
+- Check that the ETH Dutch auction opening price at slot 271 is nonzero before upgrading the live proxy.
 - In the fork upgrade test, assert the upgraded V2 proxy returns a nonzero `getNextEthBidPrice()` once round 1 is activated.
 
 ### E-1: CST can be minted by zero-price CST bids once the CST Dutch auction reaches zero
@@ -175,7 +175,7 @@ uint256 newCstDutchAuctionDuration_ =
     (cstDutchAuctionDurationChangeDivisor + 1);
 ```
 
-The CST auction start timestamp is not reset by ETH bids. `getNextCstBidPriceAdvanced()` computes the remaining time against the current stored duration. If elapsed time is already close to the duration, shrinking the duration can make remaining time non-positive, causing the CST bid price to become zero immediately.
+The first ETH bid opens the CST Dutch auction. Subsequent ETH bids leave its opening timestamp unchanged. `getNextCstBidPriceAdvanced()` computes the remaining time against the current stored duration. If elapsed time is already close to the duration, shrinking the duration can make remaining time non-positive, causing the CST bid price to become zero immediately.
 
 Impact:
 
@@ -185,7 +185,7 @@ Impact:
 
 Suggested tests:
 
-- Simulate elapsed CST auction time near the duration boundary.
+- Simulate elapsed CST Dutch auction time near the duration boundary.
 - Place one or more ETH bids.
 - Assert and quantify how quickly the CST price reaches zero.
 
@@ -209,7 +209,7 @@ V2 stores `cstDutchAuctionDuration` and changes it on every bid:
 
 Consequences:
 
-- Net ETH-heavy history can shrink the duration toward the reduction floor, approximately `cstDutchAuctionDurationChangeDivisor` seconds with the default formula and default divisor 250. Future CST auctions can then become very short, making CST bids cheap quickly.
+- Net ETH-heavy history can shrink the duration toward the reduction floor, approximately `cstDutchAuctionDurationChangeDivisor` seconds with the default formula and default divisor 250. Future CST Dutch auctions can then become very short, making CST bids cheap quickly.
 - Net CST-heavy history can grow the duration without a configured maximum.
 - The arithmetic is inside `unchecked` blocks. Overflow would require extreme long-horizon growth, but if it happened, the duration could wrap and make CST pricing nonsensical.
 
@@ -248,7 +248,7 @@ If `mainPrizeTime` is already in the past and a bidder places a new bid, V2 may 
 
 Impact:
 
-- End-game behavior changes from a timed re-auction after a late bid to a snipe race.
+- End-game behavior changes from a timed bidding extension after a late bid to a snipe race.
 - MEV searchers can bid and claim atomically if the previous last bidder does not claim.
 - This does not directly drain funds because the bidder must become the last bidder and pass the normal claim checks, but it changes who can realistically capture the main prize in late windows.
 

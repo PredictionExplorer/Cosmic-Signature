@@ -6,8 +6,8 @@ const { sleepForMilliSeconds, getBlockTimeStampByBlockNumber, waitForTransaction
 
 async function ensureDurationElapsedSinceRoundActivationIsAtLeast(cosmicSignatureGameProxy_, ownerSigner_, durationElapsedSinceRoundActivationMinLimit_) {
 	const roundActivationTime_ = await cosmicSignatureGameProxy_.roundActivationTime({blockTag: "pending",});
-	const pendingBlockTimeStamp_ = await getBlockTimeStampByBlockNumber("pending");
-	const roundActivationTimeMaxLimit_ = pendingBlockTimeStamp_ - durationElapsedSinceRoundActivationMinLimit_;
+	const pendingBlockTime_ = await getBlockTimeStampByBlockNumber("pending");
+	const roundActivationTimeMaxLimit_ = pendingBlockTime_ - durationElapsedSinceRoundActivationMinLimit_;
 	const roundActivationTimeExcess_ = roundActivationTime_ - roundActivationTimeMaxLimit_;
 	if (roundActivationTimeExcess_ > 0n) {
 		console.info("%s", `Moving bidding round activation time back by ${roundActivationTimeExcess_} seconds.`);

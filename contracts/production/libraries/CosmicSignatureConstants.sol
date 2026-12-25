@@ -52,11 +52,11 @@ library CosmicSignatureConstants {
 	uint256 internal constant FIRST_ROUND_INITIAL_ETH_BID_PRICE = 0.0001 ether;
 
 	/// @notice Comment-202503084 relates.
-	uint256 internal constant ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER = 2;
+	uint256 internal constant ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER = 2;
 
 	/// @notice Default `ethDutchAuctionEndingBidPriceDivisor`.
 	/// Comment-202501063 applies.
-	uint256 internal constant DEFAULT_ETH_DUTCH_AUCTION_ENDING_BID_PRICE_DIVISOR = 100 * ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
+	uint256 internal constant DEFAULT_ETH_DUTCH_AUCTION_ENDING_BID_PRICE_DIVISOR = 100 * ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER;
 
 	/// @notice Default `ethBidPriceIncreaseDivisor`.
 	uint256 internal constant DEFAULT_ETH_BID_PRICE_INCREASE_DIVISOR = 100;
@@ -94,11 +94,11 @@ library CosmicSignatureConstants {
 	uint256 internal constant DEFAULT_CST_DUTCH_AUCTION_DURATION_CHANGE_DIVISOR = 250;
 
 	/// @notice Comment-202411066 relates.
-	uint256 internal constant CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER = 2;
+	uint256 internal constant CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER = 2;
 
-	/// @notice Initial `nextRoundFirstCstDutchAuctionBeginningBidPrice`.
-	/// Default `cstDutchAuctionBeginningBidPriceMinLimit`.
-	uint256 internal constant DEFAULT_CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MIN_LIMIT = 200 ether;
+	/// @notice Initial `nextRoundFirstCstDutchAuctionOpeningPrice`.
+	/// Default `cstDutchAuctionOpeningPriceMinLimit`.
+	uint256 internal constant DEFAULT_CST_DUTCH_AUCTION_OPENING_PRICE_MIN_LIMIT = 200 ether;
 
 	/// @notice Default `bidMessageLengthMaxLimit`.
 	/// Comment-202409143 applies.

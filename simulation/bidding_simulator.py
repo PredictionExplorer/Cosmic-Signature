@@ -14,12 +14,12 @@ Round timeline (what one round looks like in wall-clock time)
     2. `delay_duration_before_round_activation` elapses.
        Default: 30 minutes (CosmicSignatureConstants: `(1 hours) / 2`).
     3. Rounds 1+: the ETH Dutch auction descends from
-            begin  = previous_first_bid_price * 2
-            floor  = previous_first_bid_price / 100
+            opening price = previous_first_bid_price * 2
+            floor         = previous_first_bid_price // 100 + 1 wei
        over a duration of roughly 2 days (scaling +1% per round with the main
        prize time increment).  Competitive bidders wait until the price is
        "fair" and then race to place the first bid.  See below for why that
-       point is the auction midpoint.
+       point is the Dutch auction midpoint.
        Round 0 skips this step and uses `FIRST_ROUND_INITIAL_ETH_BID_PRICE`
        (0.0001 ETH) as the first-bid price.
     4. First bid lands.  mainPrizeTime := now + initial_countdown,
@@ -34,11 +34,12 @@ Round timeline (what one round looks like in wall-clock time)
 Why first-bid price ≈ previous-round first-bid price (Dutch auction fixed point)
 --------------------------------------------------------------------------------
 
-Starting from round 1, `ethDutchAuctionBeginningBidPrice = 2 * P` where P is
-the previous round's first-bid price, and the floor is `P / 100`.  The price
+Starting from round 1, `ethDutchAuctionOpeningPrice = 2 * P` where P is
+the previous round's undiscounted first-bid price. Ignoring rounding and the
+extra wei, the floor is `P / 100`. The price
 descends linearly.  Solving P(t) = P gives t/T = 100/199 ≈ 0.5025, so the
 descending curve crosses the previous round's first-bid price at almost
-exactly the auction midpoint.  Rational competitive bidders therefore
+exactly the Dutch auction midpoint.  Rational competitive bidders therefore
 converge on paying ~P again this round — a self-consistent equilibrium
 where first-bid prices stay roughly constant across rounds.
 
@@ -125,11 +126,11 @@ DEFAULT_ETH_DUTCH_AUCTION_DURATION_DIVISOR = (
     INITIAL_MAIN_PRIZE_TIME_INCREMENT_MICROSECONDS + (2 * SECONDS_PER_DAY) // 2
 ) // (2 * SECONDS_PER_DAY)  # 20833
 
-# `ethDutchAuctionBeginningBidPrice = previous_first_bid_price * 2`.
-ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER = 2
+# `ethDutchAuctionOpeningPrice = previous_first_bid_price * 2`.
+ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER = 2
 
-# Default `ethDutchAuctionEndingBidPriceDivisor`: floor = begin / 200 = previous_first_bid / 100.
-DEFAULT_ETH_DUTCH_AUCTION_ENDING_BID_PRICE_DIVISOR = 100 * ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER
+# Default `ethDutchAuctionEndingBidPriceDivisor`: floor = opening price // 200 + 1 wei.
+DEFAULT_ETH_DUTCH_AUCTION_ENDING_BID_PRICE_DIVISOR = 100 * ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER
 
 # DEFAULT_DELAY_DURATION_BEFORE_ROUND_ACTIVATION = (1 hours) / 2.
 DEFAULT_DELAY_DURATION_BEFORE_ROUND_ACTIVATION = SECONDS_PER_HOUR // 2
@@ -170,7 +171,7 @@ def initial_countdown_seconds(main_prize_inc_us: int) -> int:
 
 
 def eth_dutch_auction_duration_seconds(main_prize_inc_us: int) -> int:
-    """Bidding._getEthDutchAuctionDuration() — full duration of the descending first-bid auction."""
+    """Bidding._getEthDutchAuctionDuration() — duration of the first ETH bid's Dutch auction."""
     return main_prize_inc_us // DEFAULT_ETH_DUTCH_AUCTION_DURATION_DIVISOR
 
 
@@ -328,7 +329,7 @@ def print_report(
         eth_dutch_auction_duration_seconds(INITIAL_MAIN_PRIZE_TIME_INCREMENT_MICROSECONDS)
         * dutch_wait_fraction
     )
-    print(f"  Dutch-auction wait fraction : {dutch_wait_fraction:.2f}  "
+    print(f"  Dutch auction wait fraction : {dutch_wait_fraction:.2f}  "
           f"(round-0 wait: {fmt_duration(dutch_r0)}, rounds 1+)")
     print()
 
@@ -373,7 +374,7 @@ def main() -> None:
         "--start-eth-price", type=float, default=0.01,
         help=(
             "Assumed first-bid price each round, in ETH (default: 0.01). "
-            "See module docstring: the Dutch-auction midpoint equilibrium makes "
+            "See module docstring: the Dutch auction midpoint equilibrium makes "
             "first-bid price roughly constant across rounds. The contract's own "
             "round-0 constant is 0.0001 ETH (FIRST_ROUND_INITIAL_ETH_BID_PRICE)."
         ),
@@ -392,10 +393,10 @@ def main() -> None:
     p.add_argument(
         "--dutch-wait-fraction", type=float, default=DEFAULT_DUTCH_WAIT_FRACTION,
         help=(
-            f"Fraction of the ETH Dutch-auction duration spent waiting before the "
+            f"Fraction of the ETH Dutch auction duration spent waiting before the "
             f"first bid in each round (default: {DEFAULT_DUTCH_WAIT_FRACTION}, the "
-            "midpoint equilibrium). Set 0.0 to ignore Dutch-auction wait time, "
-            "1.0 to assume bidders wait for the auction floor."
+            "midpoint equilibrium). Set 0.0 to ignore Dutch auction wait time, "
+            "1.0 to assume bidders wait for the Dutch auction floor."
         ),
     )
     p.add_argument(

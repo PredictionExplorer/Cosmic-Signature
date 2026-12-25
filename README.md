@@ -23,7 +23,7 @@ The ecosystem includes staking, donations to the game, charity allocations, and 
 
 ## Overview
 - **Network:** Arbitrum (testnet: Arbitrum Sepolia, mainnet: Arbitrum One).
-- **Game type:** Last-bidder-wins auction with token asset generation.
+- **Game type:** Last-bidder-wins game with token asset generation.
 - **Bidding assets:** ETH and CST.
 - **NFT integration:** Random Walk NFT (discount bidding), Cosmic Signature NFT (ecosystem rewards).
 - **Governance:** CST token powers the DAO.
@@ -36,7 +36,7 @@ The ecosystem includes staking, donations to the game, charity allocations, and 
   Each round has 3 stages: inactive, active before first bid, and active after first bid.
 - **Bidding mechanics:**
   - ETH starts as a Dutch auction, then increases incrementally.
-  - CST always follows a Dutch auction, restarting after each bid.
+  - CST always follows a Dutch auction, restarting after each CST bid.
   - Random Walk NFT halves ETH bid cost (one-time use per NFT).
 - **Prizes:** ETH, CST, and NFTs awarded to multiple winners at round end.
 - **Staking:**

@@ -684,28 +684,28 @@ describe("Bidding", function () {
 		await hre.ethers.provider.send("evm_mine");
 
 		// await logLatestBlock("202506242");
-		let nextRoundFirstCstDutchAuctionBeginningBidPrice_ = await contracts_.cosmicSignatureGameProxy.nextRoundFirstCstDutchAuctionBeginningBidPrice();
-		expect(nextRoundFirstCstDutchAuctionBeginningBidPrice_).equal(200n * 10n ** 18n);
-		let cstDutchAuctionBeginningTimeStamp_ = await contracts_.cosmicSignatureGameProxy.cstDutchAuctionBeginningTimeStamp();
-		expect(cstDutchAuctionBeginningTimeStamp_).equal(await contracts_.cosmicSignatureGameProxy.roundActivationTime());
+		let nextRoundFirstCstDutchAuctionOpeningPrice_ = await contracts_.cosmicSignatureGameProxy.nextRoundFirstCstDutchAuctionOpeningPrice();
+		expect(nextRoundFirstCstDutchAuctionOpeningPrice_).equal(200n * 10n ** 18n);
+		let cstDutchAuctionOpeningTimeStamp_ = await contracts_.cosmicSignatureGameProxy.cstDutchAuctionOpeningTimeStamp();
+		expect(cstDutchAuctionOpeningTimeStamp_).equal(await contracts_.cosmicSignatureGameProxy.roundActivationTime());
 		let [cstDutchAuctionDuration_, cstDutchAuctionElapsedDuration_,] = await contracts_.cosmicSignatureGameProxy.getCstDutchAuctionDurations();
 		// await logLatestBlock("202506243");
 		expect(cstDutchAuctionElapsedDuration_).equal(20000n);
 		let cstDutchAuctionRemainingDuration_ = cstDutchAuctionDuration_ - cstDutchAuctionElapsedDuration_;
-		let nextCstBidExpectedPrice_ = nextRoundFirstCstDutchAuctionBeginningBidPrice_ * cstDutchAuctionRemainingDuration_ / cstDutchAuctionDuration_;
+		let nextCstBidExpectedPrice_ = nextRoundFirstCstDutchAuctionOpeningPrice_ * cstDutchAuctionRemainingDuration_ / cstDutchAuctionDuration_;
 		let nextCstBidPrice_ = await contracts_.cosmicSignatureGameProxy.getNextCstBidPrice();
 		expect(nextCstBidPrice_).equal(nextCstBidExpectedPrice_);
 		++ cstDutchAuctionElapsedDuration_;
 		-- cstDutchAuctionRemainingDuration_;
-		nextCstBidExpectedPrice_ = nextRoundFirstCstDutchAuctionBeginningBidPrice_ * cstDutchAuctionRemainingDuration_ / cstDutchAuctionDuration_;
+		nextCstBidExpectedPrice_ = nextRoundFirstCstDutchAuctionOpeningPrice_ * cstDutchAuctionRemainingDuration_ / cstDutchAuctionDuration_;
 		nextCstBidPrice_ = await contracts_.cosmicSignatureGameProxy.getNextCstBidPriceAdvanced(1n);
 		expect(nextCstBidPrice_).equal(nextCstBidExpectedPrice_);
 		await waitForTransactionReceipt(contracts_.cosmicSignatureGameProxy.connect(contracts_.signers[1]).bidWithCst(nextCstBidPrice_, "cst bid"));
-		let cstDutchAuctionBeginningBidPrice_ = await contracts_.cosmicSignatureGameProxy.cstDutchAuctionBeginningBidPrice();
-		expect(cstDutchAuctionBeginningBidPrice_).equal(nextCstBidPrice_ * 2n);
+		let cstDutchAuctionOpeningPrice_ = await contracts_.cosmicSignatureGameProxy.cstDutchAuctionOpeningPrice();
+		expect(cstDutchAuctionOpeningPrice_).equal(nextCstBidPrice_ * 2n);
 
 		cstDutchAuctionRemainingDuration_ = cstDutchAuctionDuration_ - 1n;
-		nextCstBidExpectedPrice_ = cstDutchAuctionBeginningBidPrice_ * cstDutchAuctionRemainingDuration_ / cstDutchAuctionDuration_;
+		nextCstBidExpectedPrice_ = cstDutchAuctionOpeningPrice_ * cstDutchAuctionRemainingDuration_ / cstDutchAuctionDuration_;
 		/** @type {Promise<import("hardhat").ethers.TransactionResponse>} */
 		let transactionResponsePromise_ = contracts_.cosmicSignatureGameProxy.connect(contracts_.signers[1]).bidWithCst(nextCstBidExpectedPrice_ * 10n, "cst bid");
 		let transactionReceipt_ = await waitForTransactionReceipt(transactionResponsePromise_);
@@ -716,20 +716,20 @@ describe("Bidding", function () {
 		expect(parsedLog_.args.paidCstPrice).equal(nextCstBidExpectedPrice_);
 		expect(parsedLog_.args.randomWalkNftId).equal(-1n);
 		expect(parsedLog_.args.message).equal("cst bid");
-		cstDutchAuctionBeginningBidPrice_ = await contracts_.cosmicSignatureGameProxy.cstDutchAuctionBeginningBidPrice();
-		expect(cstDutchAuctionBeginningBidPrice_).equal(nextCstBidExpectedPrice_ * 2n);
+		cstDutchAuctionOpeningPrice_ = await contracts_.cosmicSignatureGameProxy.cstDutchAuctionOpeningPrice();
+		expect(cstDutchAuctionOpeningPrice_).equal(nextCstBidExpectedPrice_ * 2n);
 	});
 
 	// // This tests Comment-202607016.
-	// it("Raising the CST beginning bid price minimum raises the next-round first CST price in V1", async function () {
+	// it("Raising the CST opening price minimum raises the next-round first CST price in V1", async function () {
 	// 	const contracts_ = await loadFixtureDeployContractsForTesting(-1_000_000_000n);
 	// 	
 	// 	const newMinLimit_ = 300n * 10n ** 18n;
 	// 	await waitForTransactionReceipt(
-	// 		contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).setCstDutchAuctionBeginningBidPriceMinLimit(newMinLimit_)
+	// 		contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).setCstDutchAuctionOpeningPriceMinLimit(newMinLimit_)
 	// 	);
-	// 	expect(await contracts_.cosmicSignatureGameProxy.cstDutchAuctionBeginningBidPriceMinLimit()).equal(newMinLimit_);
-	// 	expect(await contracts_.cosmicSignatureGameProxy.nextRoundFirstCstDutchAuctionBeginningBidPrice()).equal(newMinLimit_);
+	// 	expect(await contracts_.cosmicSignatureGameProxy.cstDutchAuctionOpeningPriceMinLimit()).equal(newMinLimit_);
+	// 	expect(await contracts_.cosmicSignatureGameProxy.nextRoundFirstCstDutchAuctionOpeningPrice()).equal(newMinLimit_);
 	// 	
 	// 	await setRoundActivationTimeIfNeeded(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner), 2n);
 	// 	// await makeNextBlockTimeDeterministic();

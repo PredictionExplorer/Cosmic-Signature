@@ -64,10 +64,10 @@ interface ISystemManagementV2 is
 	/// @param newValue_ The new value.
 	function setCstDutchAuctionDurationChangeDivisor(uint256 newValue_) external;
 
-	/// @notice Sets `cstDutchAuctionBeginningBidPriceMinLimit`.
+	/// @notice Sets `cstDutchAuctionOpeningPriceMinLimit`.
 	/// Only the contract owner is permitted to call this method.
 	/// @param newValue_ The new value.
-	function setCstDutchAuctionBeginningBidPriceMinLimit(uint256 newValue_) external;
+	function setCstDutchAuctionOpeningPriceMinLimit(uint256 newValue_) external;
 
 	/// @notice Sets `bidMessageLengthMaxLimit`.
 	/// Only the contract owner is permitted to call this method.

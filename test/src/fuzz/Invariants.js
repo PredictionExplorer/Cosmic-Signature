@@ -92,8 +92,8 @@ async function runInvariants(ctx_) {
 	expect((await game_.chronoWarriorAddress()).toLowerCase(), "chronoWarriorAddress vs model").to.equal(model.chronoWarriorAddress);
 	expect(await game_.chronoWarriorDuration(), "chronoWarriorDuration vs model").to.equal(model.chronoWarriorDurationUint());
 	expect(await game_.nextEthBidPrice(), "nextEthBidPrice vs model").to.equal(model.nextEthBidPrice);
-	expect(await game_.ethDutchAuctionBeginningBidPrice(), "ethDutchAuctionBeginningBidPrice vs model").to.equal(model.ethDutchAuctionBeginningBidPrice);
-	expect(await game_.cstDutchAuctionBeginningTimeStamp(), "cstDutchAuctionBeginningTimeStamp vs model").to.equal(model.cstDutchAuctionBeginningTimeStamp);
+	expect(await game_.ethDutchAuctionOpeningPrice(), "ethDutchAuctionOpeningPrice vs model").to.equal(model.ethDutchAuctionOpeningPrice);
+	expect(await game_.cstDutchAuctionOpeningTimeStamp(), "cstDutchAuctionOpeningTimeStamp vs model").to.equal(model.cstDutchAuctionOpeningTimeStamp);
 	if (model.version === 2) {
 		expect(await game_.cstDutchAuctionDuration(), "cstDutchAuctionDuration vs model").to.equal(model.cstDutchAuctionDuration);
 		expect(await game_.cstDutchAuctionDurationChangeDivisor(), "cstDutchAuctionDurationChangeDivisor vs model").to.equal(model.cstDutchAuctionDurationChangeDivisor);
@@ -119,7 +119,7 @@ async function runInvariants(ctx_) {
 		const [cstDutchAuctionDuration_, cstDutchAuctionElapsedDuration_] = await game_.getCstDutchAuctionDurations();
 		expect(cstDutchAuctionDuration_, "getCstDutchAuctionDurations duration vs model").to.equal(model.getCstDutchAuctionDuration());
 		expect(cstDutchAuctionElapsedDuration_, "getCstDutchAuctionDurations elapsed vs model")
-			.to.equal(BigInt(ts_) - model.cstDutchAuctionBeginningTimeStamp);
+			.to.equal(BigInt(ts_) - model.cstDutchAuctionOpeningTimeStamp);
 
 		expect(await game_.numEthDonationWithInfoRecords(), "numEthDonationWithInfoRecords vs ledger")
 			.to.equal(ledger.ethDonationWithInfoRecordCount);
@@ -136,7 +136,7 @@ async function runInvariants(ctx_) {
 		await checkCfg_("ethDutchAuctionEndingBidPriceDivisor", model.ethDutchAuctionEndingBidPriceDivisor);
 		await checkCfg_("ethBidPriceIncreaseDivisor", model.ethBidPriceIncreaseDivisor);
 		await checkCfg_("ethBidRefundAmountInGasToSwallowMaxLimit", model.ethBidRefundAmountInGasToSwallowMaxLimit);
-		await checkCfg_("cstDutchAuctionBeginningBidPriceMinLimit", model.cstDutchAuctionBeginningBidPriceMinLimit);
+		await checkCfg_("cstDutchAuctionOpeningPriceMinLimit", model.cstDutchAuctionOpeningPriceMinLimit);
 		await checkCfg_("bidMessageLengthMaxLimit", model.bidMessageLengthMaxLimit);
 		await checkCfg_("cstPrizeAmount", model.cstPrizeAmount);
 		await checkCfg_("chronoWarriorEthPrizeAmountPercentage", model.chronoWarriorEthPrizeAmountPercentage);

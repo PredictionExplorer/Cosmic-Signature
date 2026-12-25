@@ -13,31 +13,31 @@ const { MAX_UINT256 } = require("../../../../src/BigIntMathHelpers.js");
 // #region Bid planning helpers
 
 /**
-Chooses a bid timestamp respecting round activation for first bids.
+Chooses a bid time respecting round activation for first bids.
 
-For the FIRST bid of a round, the timestamp is spread across (and sometimes beyond) the ETH Dutch
-auction duration rather than always landing right at activation. This matters: the first bid sets
-`ethDutchAuctionBeginningBidPrice = ethBidPrice * 2`, so if every round's first bid lands at
-activation (no decay), the beginning price ratchets up ~2x per round and explodes exponentially
+For the FIRST bid of a round, the bid time is spread across (and sometimes beyond) the ETH
+Dutch auction duration rather than always landing right at activation. This matters: the first bid sets
+`ethDutchAuctionOpeningPrice = ethBidPrice * 2`, so if every round's first bid lands at
+activation (no decay), the opening price ratchets up ~2x per round and explodes exponentially
 over hundreds of rounds — eventually overflowing the contract's `unchecked` ETH-price arithmetic
 (an unrealistic regime). Spreading the first bid lets the Dutch auction decay, so the long-run
 price mean-reverts and stays in a realistic, bug-finding range. It is also closer to real usage.
 
 @returns {bigint | null} `null` if bidding is impossible in a sane time frame (round frozen).
 */
-function planBidTs(ctx_) {
+function planBidTime(ctx_) {
 	const { engine, model } = ctx_;
 	if (model.lastBidderAddress !== ZERO_ADDRESS) {
 		return engine.planTs(engine.boundaryCandidates());
 	}
 
-	// First bid of the round: choose an offset after activation, usually within the auction window.
-	const ethAuctionDuration_ = model.getEthDutchAuctionDuration();
-	const span_ = (ethAuctionDuration_ > 0n) ? ethAuctionDuration_ : 600n;
+	// First bid of the round: choose an offset after activation, usually within the Dutch auction window.
+	const ethDutchAuctionDuration_ = model.getEthDutchAuctionDuration();
+	const span_ = (ethDutchAuctionDuration_ > 0n) ? ethDutchAuctionDuration_ : 600n;
 	let offset_;
 	if (engine.profile.earlyBidMode) {
 		// Early bid mode: always bid the first bid right at activation (no Dutch decay), so the
-		// beginning price ratchets up ~2x each round and the ETH price climbs into the high / `unchecked`
+		// opening price ratchets up ~2x each round and the ETH price climbs into the high / `unchecked`
 		// uint256-wraparound regime that the default spreading deliberately avoids. The model mirrors the
 		// wraparound exactly via `u256(...)`; finite actor budgets bound how far it actually climbs.
 		offset_ = 0n;
@@ -46,9 +46,9 @@ function planBidTs(ctx_) {
 		if (roll_ < 20) {
 			offset_ = engine.randomBigIntRange(0n, 600n); // quick bid (exercises the high-price path)
 		} else if (roll_ < 85) {
-			offset_ = engine.randomBigIntRange(0n, span_); // spread across the auction (decays the price)
+			offset_ = engine.randomBigIntRange(0n, span_); // spread across the Dutch auction (decays the price)
 		} else {
-			offset_ = span_ + engine.randomBigIntRange(0n, span_); // past the auction end (price at floor)
+			offset_ = span_ + engine.randomBigIntRange(0n, span_); // past the Dutch auction end (price at floor)
 		}
 	}
 	let ts_ = engine.clampTs(model.roundActivationTime + offset_);
@@ -229,7 +229,7 @@ async function executeEthBid(ctx_, actor_, options_) {
 		await ensureMockErc20For(ctx_, actor_, donationTokenAmount_);
 	}
 
-	const ts_ = planBidTs(ctx_);
+	const ts_ = planBidTime(ctx_);
 	if (ts_ === null) {
 		return "skip";
 	}
@@ -554,7 +554,7 @@ function verifyClaimReceipt(ctx_, { claimerAddress, receipt, breakdown, rwNftSta
 // #region
 
 module.exports = {
-	planBidTs,
+	planBidTime,
 	chooseEthBidValue,
 	pickBiddableRandomWalkNft,
 	pickStakeableRandomWalkNft,

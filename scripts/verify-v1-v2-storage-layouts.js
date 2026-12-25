@@ -39,13 +39,24 @@ const V2_RENAMES = new Map([
 	["bidCstRewardAmount", "bidCstRewardAmountMultiplier"],
 ]);
 
-// The deployed mainnet V1 used the older CST reward variable name.
+// Both snapshot implementations use these names for fields in the deployed V1 layout.
+const SNAPSHOT_RENAMES = [
+	["bidderAddresses", "roundStats"],
+	["ethDutchAuctionBeginningBidPrice", "ethDutchAuctionOpeningPrice"],
+	["cstDutchAuctionBeginningTimeStamp", "cstDutchAuctionOpeningTimeStamp"],
+	["cstDutchAuctionBeginningBidPrice", "cstDutchAuctionOpeningPrice"],
+	["nextRoundFirstCstDutchAuctionBeginningBidPrice", "nextRoundFirstCstDutchAuctionOpeningPrice"],
+	["cstDutchAuctionBeginningBidPriceMinLimit", "cstDutchAuctionOpeningPriceMinLimit"],
+];
+
 const DEPLOYED_TO_V2_RENAMES = new Map([
+	...SNAPSHOT_RENAMES,
 	["cstDutchAuctionDurationDivisor", "cstDutchAuctionDuration"],
 	["cstRewardAmountForBidding", "bidCstRewardAmountMultiplier"],
 ]);
 
 const DEPLOYED_TO_REFACTORED_V1_RENAMES = new Map([
+	...SNAPSHOT_RENAMES,
 	["cstRewardAmountForBidding", "bidCstRewardAmount"],
 ]);
 
@@ -162,7 +173,7 @@ function main() {
 		note(`Deployed-V1 comparison skipped: no main worktree at ${MAIN_WORKTREE}.`);
 	}
 
-	// 1. Deployed V1 (live proxy layout) vs refactored V1: must be identical except the one rename.
+	// 1. Deployed V1 (live proxy layout) vs refactored V1: must be identical except for the documented renames.
 	if (deployedV1) {
 		compareLayouts("deployedV1", deployedV1, "refactoredV1", refactoredV1, DEPLOYED_TO_REFACTORED_V1_RENAMES);
 	}

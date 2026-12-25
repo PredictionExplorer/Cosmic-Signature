@@ -63,7 +63,7 @@ const adminActions = [
 			ctx_.isRoundInactiveNow() &&
 			ctx_.model.roundNum > 0n &&
 			ctx_.model.lastBidderAddress === "0x0000000000000000000000000000000000000000" &&
-			ctx_.model.ethDutchAuctionBeginningBidPrice > 0n,
+			ctx_.model.ethDutchAuctionOpeningPrice > 0n,
 		run: async (ctx_) => {
 			const { engine, model, contracts, ledger } = ctx_;
 			// Needs the ETH Dutch auction to have fully elapsed at the action timestamp.
@@ -83,7 +83,7 @@ const adminActions = [
 			});
 			if ( ! result_.ok ) {
 				// Acceptable owner-action reverts (atomic, no state change), so the model is left untouched:
-				//  - "Too early" (InvalidOperationInCurrentState) if the auction had not fully elapsed in this block.
+				//  - "Too early" (InvalidOperationInCurrentState) if the Dutch auction had not fully elapsed in this block.
 				//  - An arithmetic overflow / division-by-zero panic: the contract itself documents that the
 				//    `ethDutchAuctionEndingBidPriceDivisor *= 2` and the divisor recomputation can overflow in
 				//    extreme parameter states (Comment-202508192). The owner is trusted, so this is a known,
@@ -140,12 +140,12 @@ function buildSafeMutations(ctx_) {
 	add_("setEthDutchAuctionEndingBidPriceDivisor", BigInt(engine.randomIntRange(50, 400)), (m_, v_) => { m_.ethDutchAuctionEndingBidPriceDivisor = v_; });
 	add_("setEthDutchAuctionDurationDivisor", BigInt(engine.randomIntRange(2, 100)), (m_, v_) => { m_.ethDutchAuctionDurationDivisor = v_; });
 	add_("setEthBidRefundAmountInGasToSwallowMaxLimit", BigInt(engine.randomIntRange(0, 20000)), (m_, v_) => { m_.ethBidRefundAmountInGasToSwallowMaxLimit = v_; });
-	add_("setCstDutchAuctionBeginningBidPriceMinLimit", BigInt(engine.randomIntRange(1, 500)) * 10n ** 18n, (m_, v_) => {
-		m_.cstDutchAuctionBeginningBidPriceMinLimit = v_;
+	add_("setCstDutchAuctionOpeningPriceMinLimit", BigInt(engine.randomIntRange(1, 500)) * 10n ** 18n, (m_, v_) => {
+		m_.cstDutchAuctionOpeningPriceMinLimit = v_;
 
 		// // Comment-202607016 applies.
-		// if (v_ > m_.nextRoundFirstCstDutchAuctionBeginningBidPrice) {
-		// 	m_.nextRoundFirstCstDutchAuctionBeginningBidPrice = v_;
+		// if (v_ > m_.nextRoundFirstCstDutchAuctionOpeningPrice) {
+		// 	m_.nextRoundFirstCstDutchAuctionOpeningPrice = v_;
 		// }
 	});
 	add_("setBidMessageLengthMaxLimit", BigInt(engine.randomIntRange(64, 400)), (m_, v_) => { m_.bidMessageLengthMaxLimit = v_; });

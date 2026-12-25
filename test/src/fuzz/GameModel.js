@@ -46,7 +46,7 @@ class GameModel {
 		this.cstDutchAuctionDurationDivisor = 0n; // V1 only
 		this.cstDutchAuctionDuration = 0n; // V2 only (stored duration)
 		this.cstDutchAuctionDurationChangeDivisor = 0n; // V2 only
-		this.cstDutchAuctionBeginningBidPriceMinLimit = 0n;
+		this.cstDutchAuctionOpeningPriceMinLimit = 0n;
 		this.bidMessageLengthMaxLimit = 0n;
 		this.bidCstRewardAmount = 0n; // V1 only
 		this.bidCstRewardAmountMultiplier = 0n; // V2 only
@@ -73,11 +73,11 @@ class GameModel {
 		this.roundActivationTime = 0n;
 		this.mainPrizeTime = 0n;
 		this.mainPrizeTimeIncrementInMicroSeconds = 0n;
-		this.ethDutchAuctionBeginningBidPrice = 0n;
+		this.ethDutchAuctionOpeningPrice = 0n;
 		this.nextEthBidPrice = 0n;
-		this.cstDutchAuctionBeginningTimeStamp = 0n;
-		this.cstDutchAuctionBeginningBidPrice = 0n;
-		this.nextRoundFirstCstDutchAuctionBeginningBidPrice = 0n;
+		this.cstDutchAuctionOpeningTimeStamp = 0n;
+		this.cstDutchAuctionOpeningPrice = 0n;
+		this.nextRoundFirstCstDutchAuctionOpeningPrice = 0n;
 		/** @type {string} */
 		this.lastBidderAddress = ZERO_ADDRESS;
 		/** @type {string} */
@@ -122,7 +122,7 @@ class GameModel {
 			this.cstDutchAuctionDurationChangeDivisor = await game_.cstDutchAuctionDurationChangeDivisor();
 			this.bidCstRewardAmountMultiplier = await game_.bidCstRewardAmountMultiplier();
 		}
-		this.cstDutchAuctionBeginningBidPriceMinLimit = await game_.cstDutchAuctionBeginningBidPriceMinLimit();
+		this.cstDutchAuctionOpeningPriceMinLimit = await game_.cstDutchAuctionOpeningPriceMinLimit();
 		this.bidMessageLengthMaxLimit = await game_.bidMessageLengthMaxLimit();
 		this.cstPrizeAmount = await game_.cstPrizeAmount();
 		this.chronoWarriorEthPrizeAmountPercentage = await game_.chronoWarriorEthPrizeAmountPercentage();
@@ -144,11 +144,11 @@ class GameModel {
 		this.roundActivationTime = await game_.roundActivationTime();
 		this.mainPrizeTime = await game_.mainPrizeTime();
 		this.mainPrizeTimeIncrementInMicroSeconds = await game_.mainPrizeTimeIncrementInMicroSeconds();
-		this.ethDutchAuctionBeginningBidPrice = await game_.ethDutchAuctionBeginningBidPrice();
+		this.ethDutchAuctionOpeningPrice = await game_.ethDutchAuctionOpeningPrice();
 		this.nextEthBidPrice = await game_.nextEthBidPrice();
-		this.cstDutchAuctionBeginningTimeStamp = await game_.cstDutchAuctionBeginningTimeStamp();
-		this.cstDutchAuctionBeginningBidPrice = await game_.cstDutchAuctionBeginningBidPrice();
-		this.nextRoundFirstCstDutchAuctionBeginningBidPrice = await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice();
+		this.cstDutchAuctionOpeningTimeStamp = await game_.cstDutchAuctionOpeningTimeStamp();
+		this.cstDutchAuctionOpeningPrice = await game_.cstDutchAuctionOpeningPrice();
+		this.nextRoundFirstCstDutchAuctionOpeningPrice = await game_.nextRoundFirstCstDutchAuctionOpeningPrice();
 		this.lastBidderAddress = (await game_.lastBidderAddress()).toLowerCase();
 		this.lastCstBidderAddress = (await game_.lastCstBidderAddress()).toLowerCase();
 		this.enduranceChampionAddress = (await game_.enduranceChampionAddress()).toLowerCase();
@@ -243,7 +243,7 @@ class GameModel {
 		if (this.lastBidderAddress !== ZERO_ADDRESS) {
 			return this.nextEthBidPrice;
 		}
-		let price_ = this.ethDutchAuctionBeginningBidPrice;
+		let price_ = this.ethDutchAuctionOpeningPrice;
 		if (price_ === 0n) {
 			// First round only; V2 never runs in this state.
 			return c.FIRST_ROUND_INITIAL_ETH_BID_PRICE;
@@ -276,17 +276,17 @@ class GameModel {
 	/** Mirrors `getNextCstBidPriceAdvanced(0)` evaluated at block timestamp `ts_`. */
 	getNextCstBidPrice(ts_) {
 		const duration_ = this.getCstDutchAuctionDuration();
-		const elapsed_ = ts_ - this.cstDutchAuctionBeginningTimeStamp;
+		const elapsed_ = ts_ - this.cstDutchAuctionOpeningTimeStamp;
 		const remaining_ = duration_ - elapsed_;
 		if (remaining_ <= 0n) {
 			return 0n;
 		}
-		const beginningPrice_ =
+		const openingPrice_ =
 			(this.lastCstBidderAddress === ZERO_ADDRESS) ?
-			this.nextRoundFirstCstDutchAuctionBeginningBidPrice :
-			this.cstDutchAuctionBeginningBidPrice;
+			this.nextRoundFirstCstDutchAuctionOpeningPrice :
+			this.cstDutchAuctionOpeningPrice;
 		// Contract body is `unchecked`: the product wraps mod 2^256 before the division.
-		return u256(beginningPrice_ * remaining_) / duration_;
+		return u256(openingPrice_ * remaining_) / duration_;
 	}
 
 	/** Mirrors V2 `getBidCstRewardAmountAdvanced(0)` evaluated at block timestamp `ts_`. */
@@ -410,7 +410,7 @@ class GameModel {
 	_bidCommon(bidderAddress_, ts_) {
 		const isFirstBid_ = this.lastBidderAddress === ZERO_ADDRESS;
 		if (isFirstBid_) {
-			this.cstDutchAuctionBeginningTimeStamp = ts_;
+			this.cstDutchAuctionOpeningTimeStamp = ts_;
 			this.mainPrizeTime = ts_ + this.getInitialDurationUntilMainPrize();
 		} else {
 			this._updateChampionsIfNeeded(ts_);
@@ -425,7 +425,7 @@ class GameModel {
 
 	/**
 	Plans an ETH bid without mutating state.
-	@param {bigint} ts_ Planned block timestamp.
+	@param {bigint} ts_ Planned block time.
 	@param {bigint} msgValue_
 	@param {bigint} gasPrice_ Exact tx gas price (the engine sends bids with an explicit legacy gas price).
 	@param {bigint | null} randomWalkNftId_ `null` for a plain ETH bid.
@@ -474,7 +474,7 @@ class GameModel {
 		}
 		this._bidderInfoForUpdate(bidderAddress_).totalSpentEthAmount += plan_.paidEthPrice;
 		if (this.lastBidderAddress === ZERO_ADDRESS) {
-			this.ethDutchAuctionBeginningBidPrice = plan_.ethBidPrice * c.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
+			this.ethDutchAuctionOpeningPrice = plan_.ethBidPrice * c.ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER;
 		}
 		this.nextEthBidPrice = plan_.ethBidPrice + plan_.ethBidPrice / this.ethBidPriceIncreaseDivisor + 1n;
 		let newCstDutchAuctionDuration_ = null;
@@ -495,12 +495,12 @@ class GameModel {
 		const paidCstPrice_ = this.getNextCstBidPrice(ts_);
 		const reward_ = this.getBidCstRewardAmount(ts_);
 		this._bidderInfoForUpdate(bidderAddress_).totalSpentCstAmount += paidCstPrice_;
-		this.cstDutchAuctionBeginningTimeStamp = ts_;
-		const newBeginningBidPrice_ =
-			maxBigInt(paidCstPrice_ * c.CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER, this.cstDutchAuctionBeginningBidPriceMinLimit);
-		this.cstDutchAuctionBeginningBidPrice = newBeginningBidPrice_;
+		this.cstDutchAuctionOpeningTimeStamp = ts_;
+		const newOpeningPrice_ =
+			maxBigInt(paidCstPrice_ * c.CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER, this.cstDutchAuctionOpeningPriceMinLimit);
+		this.cstDutchAuctionOpeningPrice = newOpeningPrice_;
 		if (this.lastCstBidderAddress === ZERO_ADDRESS) {
-			this.nextRoundFirstCstDutchAuctionBeginningBidPrice = newBeginningBidPrice_;
+			this.nextRoundFirstCstDutchAuctionOpeningPrice = newOpeningPrice_;
 		}
 		this.lastCstBidderAddress = bidderAddress_.toLowerCase();
 		let newCstDutchAuctionDuration_ = null;
@@ -619,11 +619,11 @@ class GameModel {
 		const duration_ = this.getEthDutchAuctionDuration();
 		expect(elapsed_ > duration_, "model: halveEthDutchAuctionEndingBidPrice called too early").to.equal(true);
 		let newEndingBidPriceDivisor_ = this.ethDutchAuctionEndingBidPriceDivisor;
-		const currentEthBidPrice_ = this.ethDutchAuctionBeginningBidPrice / newEndingBidPriceDivisor_ + 1n;
+		const currentEthBidPrice_ = this.ethDutchAuctionOpeningPrice / newEndingBidPriceDivisor_ + 1n;
 		newEndingBidPriceDivisor_ *= 2n;
-		const endingBidPrice_ = this.ethDutchAuctionBeginningBidPrice / newEndingBidPriceDivisor_ + 1n;
-		const numerator_ = (this.ethDutchAuctionBeginningBidPrice - currentEthBidPrice_) * this.mainPrizeTimeIncrementInMicroSeconds;
-		const denominator_ = (this.ethDutchAuctionBeginningBidPrice - endingBidPrice_) * elapsed_;
+		const endingBidPrice_ = this.ethDutchAuctionOpeningPrice / newEndingBidPriceDivisor_ + 1n;
+		const numerator_ = (this.ethDutchAuctionOpeningPrice - currentEthBidPrice_) * this.mainPrizeTimeIncrementInMicroSeconds;
+		const denominator_ = (this.ethDutchAuctionOpeningPrice - endingBidPrice_) * elapsed_;
 		const newDurationDivisor_ = numerator_ / denominator_ + 1n;
 		this.ethDutchAuctionDurationDivisor = newDurationDivisor_;
 		this.ethDutchAuctionEndingBidPriceDivisor = newEndingBidPriceDivisor_;

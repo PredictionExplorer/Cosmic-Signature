@@ -30,7 +30,7 @@ Recommended implementation:
    - `roundStats`
    - `biddersInfo`
    - champion fields
-   - round and auction fields not intentionally repurposed
+   - round and Dutch auction fields not intentionally repurposed
    - prize parameters
    - token / NFT / wallet addresses
    - charity and marketing fields
@@ -152,7 +152,7 @@ Goal: run broad randomized gameplay after upgrading to V2.
 Implemented approach:
 
 - By default a 20-minute wall-clock soak of repeated independent bounded campaigns. Each campaign deploys V1, fuzzes several complete rounds, performs the real `upgradeProxy` + `reinitialize`, then fuzzes several more V2 rounds, with rounds split ~50/50 between V1 and V2. `GameAbiAdapter` routes every bid to the V1 or V2 signature automatically. (`LONG_TEST_MODE_CODE=1` runs a single quick bounded campaign for CI; `FUZZ_MAX_SECONDS` tunes the budget.)
-- Realistic human behavior: each actor is funded once with a finite, varied (whale/minnow) budget and is never auto-refilled. Actors skip actions they cannot afford and replenish only by winning prizes, so ETH/CST/price values stay in a realistic, non-astronomical range (reinforced by spreading first bids across the ETH Dutch-auction decay so the per-round beginning price mean-reverts instead of compounding).
+- Realistic human behavior: each actor is funded once with a finite, varied (whale/minnow) budget and is never auto-refilled. Actors skip actions they cannot afford and replenish only by winning prizes, so ETH/CST/price values stay in a realistic, non-astronomical range (reinforced by spreading first bids across the ETH Dutch auction decay so the per-round opening price mean-reverts instead of compounding).
 - The campaign is model-based and EVM-exact: a JS `GameModel` reimplements the deterministic on-chain math exactly (ETH/CST Dutch prices, the V2 sqrt CST reward, the V2 `cstDutchAuctionDuration` shrink/grow formulas, V1-clamp-vs-V2 `mainPrizeTime`, the endurance/chrono champion automaton, and round-advance values), including `uint256` wraparound inside the contracts' `unchecked` price/reward arithmetic. Every action asserts its exact event fields and exact ledger deltas; an end-of-soak coverage report requires every supported user action (bids with ETH/Random Walk NFT/CST, staking/unstaking, ETH and NFT/ERC-20 donations with the winner claiming them, prize withdrawals, token/NFT transfers and EIP-712 signatures, RW NFT mint/withdraw, DAO governance, and the upgrade path) to have succeeded at least once. For Solidity line/branch coverage, run `npx hardhat coverage`.
 
 Required V2 action updates:
@@ -208,7 +208,7 @@ Tests to add:
    - This test may start as a reporting test until a hard bound is agreed.
 
 3. ETH-bids-to-zero test:
-   - Start with a positive CST price and elapsed CST auction time near the duration boundary.
+   - Start with a positive CST price and elapsed CST Dutch auction time near the duration boundary.
    - Place sequential ETH bids.
    - Assert CST price is nonincreasing after each ETH bid.
    - Record how many ETH bids are required to reach zero under default parameters.
@@ -332,7 +332,7 @@ Suggested invariants:
 - `cstDutchAuctionDuration` never becomes zero under valid owner parameters.
 - ETH bids monotonically reduce or preserve `cstDutchAuctionDuration`.
 - CST bids monotonically increase or preserve `cstDutchAuctionDuration`.
-- `getNextCstBidPrice()` never exceeds the relevant CST auction beginning price.
+- `getNextCstBidPrice()` never exceeds the relevant CST Dutch auction opening price.
 - CST total supply equals initial supply plus all mints minus all burns.
 - No sequence of public calls causes `claimMainPrize` to become permanently unavailable.
 - No unprivileged caller can transfer ETH out except through documented prize/refund paths.

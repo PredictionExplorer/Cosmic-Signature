@@ -13,8 +13,8 @@ const {
 	mineAtOrAfter,
 } = require("../src/V2UpgradeTestHelpers.js");
 
-async function bidWithEthAt(game_, bidder_, timeStamp_) {
-	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(timeStamp_),]);
+async function bidWithEthAt(game_, bidder_, bidTime_) {
+	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 	await waitForTransactionReceipt(game_.connect(bidder_).bidWithEth(-1n, "", 0n, {value: 10n ** 18n,}));
 }
 
@@ -157,11 +157,11 @@ describe("BidStatistics", function () {
 		await activateCurrentRound(game_, contracts_.ownerSigner);
 		await mineAtOrAfter(await game_.roundActivationTime());
 
-		const baseTimeStamp_ = (await getLatestBlockTimestamp()) + 100n;
-		await bidWithEthAt(game_, contracts_.signers[1], baseTimeStamp_);
-		await bidWithEthAt(game_, contracts_.signers[2], baseTimeStamp_ + 100n);
-		await bidWithEthAt(game_, contracts_.signers[3], baseTimeStamp_ + 10_100n);
-		await bidWithEthAt(game_, contracts_.signers[4], baseTimeStamp_ + 20_200n);
+		const baseTime_ = (await getLatestBlockTimestamp()) + 100n;
+		await bidWithEthAt(game_, contracts_.signers[1], baseTime_);
+		await bidWithEthAt(game_, contracts_.signers[2], baseTime_ + 100n);
+		await bidWithEthAt(game_, contracts_.signers[3], baseTime_ + 10_100n);
+		await bidWithEthAt(game_, contracts_.signers[4], baseTime_ + 20_200n);
 
 		const roundNum_ = await game_.roundNum();
 		const [signer2EthSpent_, signer2CstSpent_,] =
@@ -172,7 +172,7 @@ describe("BidStatistics", function () {
 		expect(await game_.chronoWarriorAddress()).equal(contracts_.signers[2].address);
 		expect(await game_.chronoWarriorDuration()).equal(19_900n);
 
-		await mineAtOrAfter(baseTimeStamp_ + 30_301n);
+		await mineAtOrAfter(baseTime_ + 30_301n);
 		const champions_ = await game_.tryGetCurrentChampions();
 		expect(champions_[0]).equal(contracts_.signers[4].address);
 		expect(champions_[1]).equal(10_101n);

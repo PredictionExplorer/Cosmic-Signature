@@ -85,15 +85,15 @@ The `CosmicSignatureGame` contract dictates bid prices. Bidders have no control 
 
 Round zero **ETH bid price** equals a hardcoded constant. It does not change.\
 In any round, ETH bid price of the second and further bids increases exponentially as the previous bid paid price plus a configurable fraction of it. (The price does not change over time.)\
-Starting with round 1, the first bid beginning ETH bid price equals 2x of the first bid paid price in the previous round. Beginning at `roundActivationTime` and over a configurable duration, the price declines linearly from the maximum to the minimum. The minimum is a configurable fraction of the first bid paid price in the previous round. If bid price reaches its minimum and nobody bid yet it will stay at its minimum indefinitely (but the `halveEthDutchAuctionEndingBidPrice` method gives the contract owner an option to lower it further). That's a Dutch auction.
+Starting with round 1, the ETH Dutch auction opens at twice the undiscounted price of the previous round's first ETH bid. Beginning at `roundActivationTime` and over a configurable duration, the price declines linearly from the maximum to the minimum. The minimum is the opening price divided by a configurable divisor, rounded down, plus 1 wei. If bid price reaches its minimum and nobody bid yet it will stay at its minimum indefinitely (but the `halveEthDutchAuctionEndingBidPrice` method gives the contract owner an option to lower it further). That's a Dutch auction.
 
 If an ETH bid is accompanied by a Random Walk NFT, the bid price becomes a half of its normal value.
 
-Every **CST bid price** is formed using a Dutch auction. The first CST Dutch auction in a given round begins when a user places the first ETH bid.\
-The beginning CST bid price of round zero equals a configurable beginning minimum. Then over a configurable duration it declines lineraly down to zero. As soon as someone places a bid, the new beginning price is calculated as 2x of the paid price, but no lower than the same configurable beginning minimum. After each CST bid the Dutch auction repeats.\
-The beginning CST bid price of the first bid in a nonzero round equals beginning price of the second bid in the previous round.
+Every **CST bid price** is formed using a Dutch auction. The first CST Dutch auction of a round opens with the first ETH bid.\
+In round zero, the CST Dutch auction opens at the configured minimum. The price declines linearly to zero over a configurable duration. Each CST bid restarts the Dutch auction at twice the price paid, subject to the configured minimum.\
+The first CST bid sets the opening price for the next round's first CST Dutch auction. Without a CST bid, that price carries over unchanged.
 
-Again, a Dutch auction is used for: (1) the first ETH bid price in a nonzero round; (2) each CST bid price, but with at least a floor beginning price. Round zero first ETH bid price is a constant. Any round non-first ETH bid price increases exponentially.
+The first ETH bid of round zero has a fixed price. After the first ETH bid of each round, the ETH bid price increases exponentially.
 
 ### Bid Monetary Effects
 

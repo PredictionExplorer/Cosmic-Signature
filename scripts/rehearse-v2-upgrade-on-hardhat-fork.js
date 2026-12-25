@@ -8,8 +8,9 @@ const TIMESTAMP_9000_01_01 = 221845392000n;
 const BIG_BALANCE = "0x100000000000000000000000000";
 
 // Storage slots from `solc --storage-layout` (see scripts/verify-v1-v2-storage-layouts.js).
-// These are the slots the V2 upgrade repurposes; raw-slot reads here cross-check the compiler
+// Raw slot reads here cross-check the compiler
 // layout against the real migrated proxy state, independently of `unsafeSkipStorageCheck`.
+const SLOT_ETH_DUTCH_AUCTION_OPENING_PRICE = 271n;
 const SLOT_CST_DUTCH_AUCTION_DURATION = 277n;       // V1 cstDutchAuctionDurationDivisor -> V2 cstDutchAuctionDuration
 const SLOT_BID_CST_REWARD = 283n;                   // V1 (cst)RewardAmountForBidding -> V2 bidCstRewardAmountMultiplier
 const SLOT_CST_DURATION_CHANGE_DIVISOR = 307n;      // old persistent gap slot -> V2 cstDutchAuctionDurationChangeDivisor
@@ -56,9 +57,11 @@ async function main() {
 	const tokenAddressBefore_ = await gameV1_.token();
 	const nftAddressBefore_ = await gameV1_.nft();
 	const prizesWalletAddressBefore_ = await gameV1_.prizesWallet();
-	const ethDutchAuctionBeginningBidPriceBefore_ = await gameV1_.ethDutchAuctionBeginningBidPrice();
-	if (ethDutchAuctionBeginningBidPriceBefore_ <= 0n) {
-		throw new Error("ethDutchAuctionBeginningBidPrice is zero; V2 must not be activated in this state.");
+
+	// The deployed V1 getter still has its original name.
+	const ethDutchAuctionOpeningPriceBefore_ = await readSlot(GAME_PROXY_ADDRESS, SLOT_ETH_DUTCH_AUCTION_OPENING_PRICE);
+	if (ethDutchAuctionOpeningPriceBefore_ <= 0n) {
+		throw new Error("ethDutchAuctionOpeningPrice is zero; V2 must not be activated in this state.");
 	}
 
 	if ((await gameV1_.roundNum()) == 0n) {
@@ -144,7 +147,7 @@ async function main() {
 	if ((await gameV2_.token()).toLowerCase() != tokenAddressBefore_.toLowerCase()) throw new Error("Token address changed.");
 	if ((await gameV2_.nft()).toLowerCase() != nftAddressBefore_.toLowerCase()) throw new Error("NFT address changed.");
 	if ((await gameV2_.prizesWallet()).toLowerCase() != prizesWalletAddressBefore_.toLowerCase()) throw new Error("PrizesWallet address changed.");
-	if ((await gameV2_.ethDutchAuctionBeginningBidPrice()) != ethDutchAuctionBeginningBidPriceBefore_) throw new Error("ETH Dutch auction beginning price changed.");
+	if ((await gameV2_.ethDutchAuctionOpeningPrice()) != ethDutchAuctionOpeningPriceBefore_) throw new Error("ETH Dutch auction opening price changed.");
 
 	console.info("round after upgrade", (await gameV2_.roundNum()).toString());
 	console.info("cstDutchAuctionDuration", (await gameV2_.cstDutchAuctionDuration()).toString());
@@ -183,9 +186,9 @@ async function main() {
 	await waitForTransactionReceipt(gameV2_.connect(bidder2_).bidWithEth(-1n, "fork v2 round 2", 0n, { value: ethPrice2_, gasLimit: 30_000_000n }));
 	console.info("placed 2 V2 ETH bids; last bidder", await gameV2_.lastBidderAddress());
 
-	// Advance past the CST auction so a CST bid is cheap, then place one if affordable.
+	// Advance past the CST Dutch auction so a CST bid is cheap, then place one if affordable.
 	const cstDuration_ = await gameV2_.cstDutchAuctionDuration();
-	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number((await gameV2_.cstDutchAuctionBeginningTimeStamp()) + cstDuration_ + 1n)]);
+	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number((await gameV2_.cstDutchAuctionOpeningTimeStamp()) + cstDuration_ + 1n)]);
 	await hre.ethers.provider.send("evm_mine");
 	const cstPrice_ = await gameV2_.getNextCstBidPrice();
 	const bidder2CstBalance_ = await (await hre.ethers.getContractAt("CosmicSignatureToken", await gameV2_.token())).balanceOf(bidder2_.address);
