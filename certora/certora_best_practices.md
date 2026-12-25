@@ -121,13 +121,13 @@ rule noReentrancy(method f, env e, calldataarg data) {
     <https://www.certora.com/blog/securing-sushiswap-trident>
 
 ## 9 · Cosmic Signature Project-Specific Play-Book
-The **Cosmic Signature** protocol contains more than 30 on-chain modules covering auctions, tokenomics, staking, NFT minting, and DAO governance. The diversity of components means that *generic* CVL templates often miss subtle cross-contract interactions. This section distils lessons learned while reading the Solidity sources under `contracts/production/*` and curates invariants that will matter most for **our** verification campaign.
+The **Cosmic Signature** protocol contains more than 30 on-chain modules covering Dutch auctions, tokenomics, staking, NFT minting, and DAO governance. The diversity of components means that *generic* CVL templates often miss subtle cross-contract interactions. This section distils lessons learned while reading the Solidity sources under `contracts/production/*` and curates invariants that will matter most for **our** verification campaign.
 
 ### 9.1 Core Modules & High-Impact Properties
 
 | Area | Contract(s) | What *must* hold | Why it matters |
 |------|-------------|------------------|----------------|
-| **Auctions** | `Bidding.sol`, `BiddingCommon.sol`, `BidStatistics.sol` | • Highest bid never decreases  \\ • Bidder ETH/CST balance ≥ committed amount  \\ • Sum(all item highestBids) ≤ `PrizesWallet` balance | Prevents phantom bids & insolvency;
+| **Bidding** | `Bidding.sol`, `BiddingCommon.sol`, `BidStatistics.sol` | • Highest bid never decreases  \\ • Bidder ETH/CST balance ≥ committed amount  \\ • Sum(all item highestBids) ≤ `PrizesWallet` balance | Prevents phantom bids & insolvency;
 market integrity. |
 | **Game State** | `CosmicSignatureGame*.sol`, `SystemManagement.sol` | • `currentRoundId` monotonically increases  \\ • Only *one* main-prize winner per round  \\ • Phase transitions follow enum order | Detect logic bugs that skip rounds or
 award multiple prizes. |
@@ -141,7 +141,7 @@ bugs slip on. |
 ### 9.2 Sample CVL Templates
 Below are *ready-to-adapt* snippets that target high-risk behaviours we saw in the codebase.
 
-#### 9.2.1 Auction Cannot Lose Money
+#### 9.2.1 Generic Highest Bid Example
 ```cvl
 rule highestBidNondecreasing(method f, env e, calldataarg data) {
     uint prevHighest = highestBid();
@@ -187,7 +187,7 @@ rule oneMainPrizePerRound(method f, env e, calldataarg data) {
 | Milestone | Target Contracts | Deliverable |
 |-----------|-----------------|-------------|
 | **Phase 1** | Token + NFT + Staking trio | Supply & ownership invariants proven |
-| **Phase 2** | Auction & Game logic | Economic invariants; no-loss proofs |
+| **Phase 2** | Bidding & Game logic | Economic invariants; no-loss proofs |
 | **Phase 3** | Treasury wallets | Solvency, access control, withdrawal limits |
 | **Phase 4** | Upgradeability | Storage compatibility & invariant carry-over |
 | **Continuous** | Fuzz-ingesting CVL `method f` harness | Detect new public functions automatically |

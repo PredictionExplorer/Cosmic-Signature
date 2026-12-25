@@ -40,19 +40,19 @@ describe("CosmicSignatureGame-All-Versions-BidStatistics", function () {
 			await waitForTransactionReceipt(gameForOwner_.setMainPrizeTimeIncrementInMicroSeconds(100n * MICROSECONDS_PER_SECOND));
 			await waitForTransactionReceipt(gameForOwner_.setInitialDurationUntilMainPrizeDivisor(MICROSECONDS_PER_SECOND));
 			await activateCurrentRound(game_, contracts_.ownerSigner);
-			const startTimeStamp_ = await getLatestBlockTimestamp() + 10n;
+			const startTime_ = await getLatestBlockTimestamp() + 10n;
 			const spentAmountsByBidder_ = new Map();
 			for (let bidIndex_ = 0; bidIndex_ < scenario_.bidderIndices.length; ++ bidIndex_) {
 				const bidder_ = contracts_.signers[scenario_.bidderIndices[bidIndex_]];
-				const bidTimeStamp_ = startTimeStamp_ + scenario_.bidTimeOffsets[bidIndex_];
-				const receipt_ = await bidWithEthAt(game_, bidder_, bidTimeStamp_);
+				const bidTime_ = startTime_ + scenario_.bidTimeOffsets[bidIndex_];
+				const receipt_ = await bidWithEthAt(game_, bidder_, bidTime_);
 				const paidEthPrice_ = findParsedEvent(receipt_, game_, "BidPlaced").args.paidEthPrice;
 				const spentEthAmount_ = (spentAmountsByBidder_.get(bidder_.address) ?? 0n) + paidEthPrice_;
 				spentAmountsByBidder_.set(bidder_.address, spentEthAmount_);
 				const bidderInfo_ = await game_.biddersInfo(roundNum_, bidder_.address);
 				expect(bidderInfo_.totalSpentEthAmount).equal(spentEthAmount_);
 				expect(bidderInfo_.totalSpentCstAmount).equal(0n);
-				expect(bidderInfo_.lastBidTimeStamp).equal(bidTimeStamp_);
+				expect(bidderInfo_.lastBidTimeStamp).equal(bidTime_);
 				expect(await getBidderAddressAt(game_, version_, roundNum_, bidIndex_)).equal(bidder_.address);
 				const stats_ = await game_.roundStats(roundNum_);
 				if (version_ < 3) {
@@ -66,9 +66,9 @@ describe("CosmicSignatureGame-All-Versions-BidStatistics", function () {
 			}
 
 			const lastBidder_ = contracts_.signers[scenario_.bidderIndices.at(-1)];
-			const claimTimeStamp_ = startTimeStamp_ + scenario_.claimOffset;
-			expect(claimTimeStamp_).greaterThanOrEqual(await game_.mainPrizeTime());
-			await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(claimTimeStamp_)]);
+			const claimTime_ = startTime_ + scenario_.claimOffset;
+			expect(claimTime_).greaterThanOrEqual(await game_.mainPrizeTime());
+			await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(claimTime_)]);
 			const receipt_ = await waitForTransactionReceipt(game_.connect(lastBidder_).claimMainPrize());
 			expect(findParsedEvent(receipt_, game_, "EnduranceChampionPrizePaid").args.enduranceChampionAddress)
 				.equal(lastBidder_.address);

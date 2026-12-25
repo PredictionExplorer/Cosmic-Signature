@@ -117,19 +117,6 @@
           "type": "uint256"
         }
       ],
-      "name": "CstDutchAuctionBeginningBidPriceMinLimitChanged",
-      "type": "event"
-    },
-    {
-      "anonymous": false,
-      "inputs": [
-        {
-          "indexed": false,
-          "internalType": "uint256",
-          "name": "newValue",
-          "type": "uint256"
-        }
-      ],
       "name": "CstDutchAuctionDurationChangeDivisorChanged",
       "type": "event"
     },
@@ -144,6 +131,19 @@
         }
       ],
       "name": "CstDutchAuctionDurationChanged",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "newValue",
+          "type": "uint256"
+        }
+      ],
+      "name": "CstDutchAuctionOpeningPriceMinLimitChanged",
       "type": "event"
     },
     {
@@ -572,45 +572,6 @@
     },
     {
       "inputs": [],
-      "name": "cstDutchAuctionBeginningBidPrice",
-      "outputs": [
-        {
-          "internalType": "uint256",
-          "name": "",
-          "type": "uint256"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [],
-      "name": "cstDutchAuctionBeginningBidPriceMinLimit",
-      "outputs": [
-        {
-          "internalType": "uint256",
-          "name": "",
-          "type": "uint256"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [],
-      "name": "cstDutchAuctionBeginningTimeStamp",
-      "outputs": [
-        {
-          "internalType": "uint256",
-          "name": "",
-          "type": "uint256"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [],
       "name": "cstDutchAuctionDuration",
       "outputs": [
         {
@@ -625,6 +586,45 @@
     {
       "inputs": [],
       "name": "cstDutchAuctionDurationChangeDivisor",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "cstDutchAuctionOpeningPrice",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "cstDutchAuctionOpeningPriceMinLimit",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "cstDutchAuctionOpeningTimeStamp",
       "outputs": [
         {
           "internalType": "uint256",
@@ -762,19 +762,6 @@
     },
     {
       "inputs": [],
-      "name": "ethDutchAuctionBeginningBidPrice",
-      "outputs": [
-        {
-          "internalType": "uint256",
-          "name": "",
-          "type": "uint256"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [],
       "name": "ethDutchAuctionDurationDivisor",
       "outputs": [
         {
@@ -789,6 +776,19 @@
     {
       "inputs": [],
       "name": "ethDutchAuctionEndingBidPriceDivisor",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "ethDutchAuctionOpeningPrice",
       "outputs": [
         {
           "internalType": "uint256",
@@ -957,7 +957,7 @@
     },
     {
       "inputs": [],
-      "name": "nextRoundFirstCstDutchAuctionBeginningBidPrice",
+      "name": "nextRoundFirstCstDutchAuctionOpeningPrice",
       "outputs": [
         {
           "internalType": "uint256",

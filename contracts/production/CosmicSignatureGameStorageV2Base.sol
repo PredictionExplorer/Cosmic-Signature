@@ -108,7 +108,9 @@ abstract contract CosmicSignatureGameStorageV2Base is ICosmicSignatureGameStorag
 	/// @notice Comment-202503084 applies.
 	/// Comment-202605192 applies.
 	/// Comment-202501063 relates.
-	uint256 public ethDutchAuctionBeginningBidPrice;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from ethDutchAuctionBeginningBidPrice
+	uint256 public ethDutchAuctionOpeningPrice;
 
 	/// @notice Comment-202501063 applies.
 	/// Comment-202411064 applies.
@@ -129,7 +131,9 @@ abstract contract CosmicSignatureGameStorageV2Base is ICosmicSignatureGameStorag
 
 	/// @notice Comment-202605194 applies.
 	/// Comment-202501022 applies.
-	uint256 public cstDutchAuctionBeginningTimeStamp;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from cstDutchAuctionBeginningTimeStamp
+	uint256 public cstDutchAuctionOpeningTimeStamp;
 
 	/// @notice Comment-202608317 applies.
 	/// [Comment-202606101]
@@ -162,16 +166,22 @@ abstract contract CosmicSignatureGameStorageV2Base is ICosmicSignatureGameStorag
 	/// In V3+, Comment-202611053 relates and/or applies.
 	/// Comment-202605197 applies.
 	/// @dev Comment-202605199 applies.
-	uint256 public cstDutchAuctionBeginningBidPrice;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from cstDutchAuctionBeginningBidPrice
+	uint256 public cstDutchAuctionOpeningPrice;
 
 	/// @notice Comment-202605201 applies.
 	/// Comment-202504212 applies.
-	uint256 public nextRoundFirstCstDutchAuctionBeginningBidPrice;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from nextRoundFirstCstDutchAuctionBeginningBidPrice
+	uint256 public nextRoundFirstCstDutchAuctionOpeningPrice;
 
 	/// @notice Comment-202411066 relates.
 	/// Comment-202411064 applies.
 	/// Comment-202504212 relates.
-	uint256 public cstDutchAuctionBeginningBidPriceMinLimit;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from cstDutchAuctionBeginningBidPriceMinLimit
+	uint256 public cstDutchAuctionOpeningPriceMinLimit;
 
 	/// @notice Comment-202605202 applies.
 	/// See also: `StakingWalletNftBase.usedNfts`.

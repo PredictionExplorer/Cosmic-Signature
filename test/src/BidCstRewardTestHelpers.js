@@ -5,29 +5,29 @@ const hre = require("hardhat");
 const { waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { getLatestBlockTimestamp, blockTimestampOfReceipt } = require("./GameV2UpgradeTestHelpers.js");
 
-/** Executes an ETH bid at exactly the given block timestamp, paying the exact bid price. */
-async function getPriceAndBidWithEthAt(game_, bidderSigner_, timeStamp_, bidCstRewardAmountMinLimit_ = 0n) {
+/** Executes an ETH bid at the scheduled time, paying the exact bid price. */
+async function getPriceAndBidWithEthAt(game_, bidderSigner_, bidTime_, bidCstRewardAmountMinLimit_ = 0n) {
 	const latestTimeStamp_ = await getLatestBlockTimestamp();
-	expect(timeStamp_).greaterThan(latestTimeStamp_);
-	const ethBidPrice_ = await game_.getNextEthBidPriceAdvanced(timeStamp_ - latestTimeStamp_);
-	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(timeStamp_),]);
+	expect(bidTime_).greaterThan(latestTimeStamp_);
+	const ethBidPrice_ = await game_.getNextEthBidPriceAdvanced(bidTime_ - latestTimeStamp_);
+	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 	const receipt_ = await waitForTransactionReceipt(
 		game_.connect(bidderSigner_).bidWithEth(-1n, "", bidCstRewardAmountMinLimit_, {value: ethBidPrice_,})
 	);
-	expect(await blockTimestampOfReceipt(receipt_)).equal(timeStamp_);
+	expect(await blockTimestampOfReceipt(receipt_)).equal(bidTime_);
 	return { receipt_, ethBidPrice_ };
 }
 
-/** Executes a CST bid at exactly the given block timestamp, with `cstPriceMaxLimit_` equal the exact bid price. */
-async function getPriceAndBidWithCstAt(game_, bidderSigner_, timeStamp_) {
+/** Executes a CST bid at the scheduled time, with `cstPriceMaxLimit_` equal the exact bid price. */
+async function getPriceAndBidWithCstAt(game_, bidderSigner_, bidTime_) {
 	const latestTimeStamp_ = await getLatestBlockTimestamp();
-	expect(timeStamp_).greaterThan(latestTimeStamp_);
-	const cstBidPrice_ = await game_.getNextCstBidPriceAdvanced(timeStamp_ - latestTimeStamp_);
-	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(timeStamp_),]);
+	expect(bidTime_).greaterThan(latestTimeStamp_);
+	const cstBidPrice_ = await game_.getNextCstBidPriceAdvanced(bidTime_ - latestTimeStamp_);
+	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 	const receipt_ = await waitForTransactionReceipt(
 		game_.connect(bidderSigner_).bidWithCst(cstBidPrice_, "", 0n)
 	);
-	expect(await blockTimestampOfReceipt(receipt_)).equal(timeStamp_);
+	expect(await blockTimestampOfReceipt(receipt_)).equal(bidTime_);
 	return { receipt_, cstBidPrice_ };
 }
 

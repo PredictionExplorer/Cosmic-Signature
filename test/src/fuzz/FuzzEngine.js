@@ -193,9 +193,9 @@ class FuzzEngine {
 	// #region Time engine
 
 	/**
-	Plans the next block timestamp using weighted strategies with boundary snapping.
+	Plans the next block time using weighted strategies with boundary snapping.
 	@param {bigint[]} boundaryCandidates_ Interesting absolute timestamps (may be in the past).
-	@returns {bigint} A timestamp strictly greater than `lastTs`.
+	@returns {bigint} A time strictly greater than `lastTs`.
 	*/
 	planTs(boundaryCandidates_ = []) {
 		const roll_ = this.randomIntRange(0, 99);
@@ -242,7 +242,7 @@ class FuzzEngine {
 				out_.push(model_.mainPrizeTime - roundLateBidDuration_ / 2n);
 				out_.push(model_.mainPrizeTime - roundLateBidDuration_ / 8n);
 			}
-			out_.push(model_.cstDutchAuctionBeginningTimeStamp + model_.getCstDutchAuctionDuration());
+			out_.push(model_.cstDutchAuctionOpeningTimeStamp + model_.getCstDutchAuctionDuration());
 		}
 
 		out_.push(model_.roundActivationTime + model_.getEthDutchAuctionDuration());
@@ -255,12 +255,12 @@ class FuzzEngine {
 		return out_;
 	}
 
-	/** Smallest valid next timestamp. */
+	/** Earliest possible time for the next block. */
 	nextTs() {
 		return this.lastTs + 1n;
 	}
 
-	/** Clamps a desired timestamp to be strictly after the latest block. */
+	/** Clamps a requested time to be strictly after the latest block. */
 	clampTs(ts_) {
 		return (ts_ > this.lastTs) ? ts_ : this.lastTs + 1n;
 	}
@@ -290,12 +290,12 @@ class FuzzEngine {
 	// #region Transaction execution
 
 	/**
-	Executes one transaction at an exactly planned block timestamp.
+	Executes one transaction at the scheduled block time.
 
 	@param {object} args_
 	@param {{address: string, reset: () => void}} args_.signer The sending `MyNonceManager`.
 	@param {(overrides: {gasPrice: bigint}) => Promise<import("ethers").TransactionResponse>} args_.buildTx
-	@param {bigint} [args_.ts] Planned block timestamp; defaults to `lastTs + 1`.
+	@param {bigint} [args_.ts] Planned block time; defaults to `lastTs + 1`.
 	@param {bigint} [args_.gasPrice] Explicit legacy gas price; defaults to a random one.
 	@param {bigint} [args_.valueNeeded] ETH the signer must afford in addition to the gas reserve.
 	@returns {Promise<{ok: true, receipt: import("ethers").TransactionReceipt, ts: bigint, gasPrice: bigint}
@@ -365,7 +365,7 @@ class FuzzEngine {
 	Executes several transactions inside one block (same timestamp), via automine toggling.
 	Transactions are submitted sequentially; Comment-202611021 applies.
 	Results are returned in submission order for sequential model updates; the ledger is updated here.
-	@param {bigint} ts_ Planned block timestamp.
+	@param {bigint} ts_ Planned block time.
 	@param {Array<{signer: any, buildTx: (overrides: {gasPrice: bigint}) => Promise<any>, gasPrice?: bigint, valueNeeded?: bigint}>} items_
 	@returns {Promise<Array<{status: number, receipt: import("ethers").TransactionReceipt}>>}
 	*/
@@ -417,7 +417,7 @@ class FuzzEngine {
 		return results_;
 	}
 
-	/** Mines an empty block at the given timestamp (rarely needed; prefer `execTx`). */
+	/** Mines an empty block at the given time (rarely needed; prefer `execTx`). */
 	async mineAt(ts_) {
 		const plannedTs_ = this.clampTs(ts_);
 		await this.provider.send("evm_setNextBlockTimestamp", [Number(plannedTs_)]);

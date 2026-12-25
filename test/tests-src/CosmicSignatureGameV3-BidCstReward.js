@@ -15,7 +15,7 @@ const { activateCurrentRound, findParsedEvent, getLatestBlockTimestamp, blockTim
 const {
 	deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3,
 	assertDefaultGameV3Initialization,
-	findTimeStampWithAffordableCstBidPrice,
+	findTimeWithAffordableCstBidPrice,
 	getV3BidCstRewardAmount,
 	getV3CstBidPriceDeclineMultiplierAfterEthBid,
 } = require("../src/GameV3UpgradeTestHelpers.js");
@@ -72,13 +72,13 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 			// );
 
 			// Place the first bid at a known timestamp.
-			const firstBidTimeStamp_ = (await getLatestBlockTimestamp()) + 10n;
-			await getPriceAndBidWithEthAt(game_, contracts_.signers[1], firstBidTimeStamp_);
+			const firstBidTime_ = (await getLatestBlockTimestamp()) + 10n;
+			await getPriceAndBidWithEthAt(game_, contracts_.signers[1], firstBidTime_);
 
 			// After a bid, the reward accrues since that bid.
 			{
 				const latestTimeStamp_ = await getLatestBlockTimestamp();
-				expect(latestTimeStamp_).equal(firstBidTimeStamp_);
+				expect(latestTimeStamp_).equal(firstBidTime_);
 				for (const currentTimeOffset_ of [-11n, -1n, 0n, 1n, 59n, 60n, 61n, 89n, 90n, SECONDS_PER_HOUR, 100n * SECONDS_PER_HOUR,]) {
 					const expectedRewardAmount_ = getV3BidCstRewardAmount(
 						currentTimeOffset_,
@@ -110,11 +110,11 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 			// #region The first bid in the round mints nothing at all.
 
 			const roundActivationTime_ = await game_.roundActivationTime();
-			const firstBidTimeStamp_ = roundActivationTime_ + 100n;
+			const firstBidTime_ = roundActivationTime_ + 100n;
 			{
 				const bidder1CstBalanceBefore_ = await token_.balanceOf(bidder1_.address);
 				const totalSupplyBefore_ = await token_.totalSupply();
-				const { receipt_ } = await getPriceAndBidWithEthAt(game_, bidder1_, firstBidTimeStamp_);
+				const { receipt_ } = await getPriceAndBidWithEthAt(game_, bidder1_, firstBidTime_);
 
 				// `BidPlaced` reports a zero reward; nothing got minted; no `Transfer` events at all.
 				const bidPlaced_ = findParsedEvent(receipt_, game_, "BidPlaced");
@@ -131,8 +131,8 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 				const bidder1CstBalanceBefore_ = await token_.balanceOf(bidder1_.address);
 				const bidder2CstBalanceBefore_ = await token_.balanceOf(bidder2_.address);
 				const totalSupplyBefore_ = await token_.totalSupply();
-				const secondBidTimeStamp_ = firstBidTimeStamp_ + 61n;
-				const { receipt_ } = await getPriceAndBidWithEthAt(game_, bidder2_, secondBidTimeStamp_);
+				const secondBidTime_ = firstBidTime_ + 61n;
+				const { receipt_ } = await getPriceAndBidWithEthAt(game_, bidder2_, secondBidTime_);
 				const totalRewardAmount_ = getV3BidCstRewardAmount(61n, DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER, mainPrizeTimeIncrementInMicroSeconds_);
 				expect(totalRewardAmount_).greaterThan(0n);
 
@@ -155,8 +155,8 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 
 			{
 				const bidder2CstBalanceBefore_ = await token_.balanceOf(bidder2_.address);
-				const thirdBidTimeStamp_ = (await getLatestBlockTimestamp()) + 200n;
-				await getPriceAndBidWithEthAt(game_, bidder2_, thirdBidTimeStamp_);
+				const thirdBidTime_ = (await getLatestBlockTimestamp()) + 200n;
+				await getPriceAndBidWithEthAt(game_, bidder2_, thirdBidTime_);
 				const totalRewardAmount_ = getV3BidCstRewardAmount(200n, DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER, mainPrizeTimeIncrementInMicroSeconds_);
 				expect(await token_.balanceOf(bidder2_.address) - bidder2CstBalanceBefore_).equal(totalRewardAmount_);
 			}
@@ -195,7 +195,7 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 			]) {
 				const { receipt_ } = await getPriceAndBidWithEthAt(game_, bidder_, (await getLatestBlockTimestamp()) + elapsedDuration_);
 				expectedCstBidPriceDeclineMultiplier_ = getV3CstBidPriceDeclineMultiplierAfterEthBid(
-					await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice(),
+					await game_.nextRoundFirstCstDutchAuctionOpeningPrice(),
 					expectedCstBidPriceDeclineMultiplier_,
 					cstBidPriceDeclineMultiplierChangeDivisor_
 				);
@@ -208,12 +208,12 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 			const bidder2CstBalanceBefore_ = await token_.balanceOf(bidder2_.address);
 			const totalSupplyBefore_ = await token_.totalSupply();
 			const lastBidTimeStamp_ = await getLatestBlockTimestamp();
-			const cstBidTimeStamp_ = lastBidTimeStamp_ + 300n;
+			const cstBidTime_ = lastBidTimeStamp_ + 300n;
 
 			// Make sure bidder2 can afford the CST bid price.
-			expect(await game_.getNextCstBidPriceAdvanced(cstBidTimeStamp_ - lastBidTimeStamp_)).lessThanOrEqual(bidder2CstBalanceBefore_);
+			expect(await game_.getNextCstBidPriceAdvanced(cstBidTime_ - lastBidTimeStamp_)).lessThanOrEqual(bidder2CstBalanceBefore_);
 
-			const { receipt_, cstBidPrice_ } = await getPriceAndBidWithCstAt(game_, bidder2_, cstBidTimeStamp_);
+			const { receipt_, cstBidPrice_ } = await getPriceAndBidWithCstAt(game_, bidder2_, cstBidTime_);
 			expect(cstBidPrice_).greaterThan(0n);
 			expectedCstBidPriceDeclineMultiplier_ = tryReduceValueExponentially(
 				expectedCstBidPriceDeclineMultiplier_,
@@ -247,10 +247,10 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 			// A CST bid by the same bidder again nets `totalReward - paidCstPrice` to that bidder.
 			{
 				const bidder2CstBalanceBefore2_ = await token_.balanceOf(bidder2_.address);
-				const { timeStamp: cstBidTimeStamp2_ } =
-					await findTimeStampWithAffordableCstBidPrice(game_, bidder2CstBalanceBefore2_, cstBidTimeStamp_ + 123n);
-				const { receipt_: receipt2_, cstBidPrice_: cstBidPrice2_ } = await getPriceAndBidWithCstAt(game_, bidder2_, cstBidTimeStamp2_);
-				const totalRewardAmount2_ = rewardAt_(cstBidTimeStamp2_ - cstBidTimeStamp_);
+				const { time: cstBidTime2_ } =
+					await findTimeWithAffordableCstBidPrice(game_, bidder2CstBalanceBefore2_, cstBidTime_ + 123n);
+				const { receipt_: receipt2_, cstBidPrice_: cstBidPrice2_ } = await getPriceAndBidWithCstAt(game_, bidder2_, cstBidTime2_);
+				const totalRewardAmount2_ = rewardAt_(cstBidTime2_ - cstBidTime_);
 				expect(await token_.balanceOf(bidder2_.address) - bidder2CstBalanceBefore2_).equal(totalRewardAmount2_ - cstBidPrice2_);
 				expectedCstBidPriceDeclineMultiplier_ = tryReduceValueExponentially(
 					expectedCstBidPriceDeclineMultiplier_,
@@ -277,11 +277,11 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 
 			// A min limit above the whole reward reverts, even though the bidder would personally receive nothing anyway.
 			{
-				const bidTimeStamp_ = lastBidTimeStamp_ + 60n;
+				const bidTime_ = lastBidTimeStamp_ + 60n;
 				const totalRewardAmount_ = getV3BidCstRewardAmount(60n, DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER, mainPrizeTimeIncrementInMicroSeconds_);
 				expect(totalRewardAmount_).greaterThan(0n);
-				const ethBidPrice_ = await game_.getNextEthBidPriceAdvanced(bidTimeStamp_ - lastBidTimeStamp_);
-				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTimeStamp_),]);
+				const ethBidPrice_ = await game_.getNextEthBidPriceAdvanced(bidTime_ - lastBidTimeStamp_);
+				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 
 				// Note: this reverted transaction still gets mined, in a block with the pinned timestamp.
 				await expect(
@@ -291,9 +291,9 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 
 			// A min limit equal the whole reward succeeds, even though the reward goes to the outbid bidder.
 			{
-				const bidTimeStamp_ = lastBidTimeStamp_ + 120n;
+				const bidTime_ = lastBidTimeStamp_ + 120n;
 				const totalRewardAmount_ = getV3BidCstRewardAmount(120n, DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER, mainPrizeTimeIncrementInMicroSeconds_);
-				const { receipt_ } = await getPriceAndBidWithEthAt(game_, bidder2_, bidTimeStamp_, totalRewardAmount_);
+				const { receipt_ } = await getPriceAndBidWithEthAt(game_, bidder2_, bidTime_, totalRewardAmount_);
 				const bidPlaced_ = findParsedEvent(receipt_, game_, "BidPlaced");
 				expect(bidPlaced_.args.bidCstRewardAmount).equal(totalRewardAmount_);
 			}
@@ -348,8 +348,8 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 
 				// While already hostile, the contract places a bid (paying the exact price, so no ETH refund is attempted),
 				// which makes it the last bidder, whom the next bidder's whole CST reward must be paid to.
-				let lastBidTimeStamp_ = (await getLatestBlockTimestamp()) + 30n;
-				await hostileBidWithEthAt(game_, hostileBidder_, deployerOfHostileContract_, lastBidTimeStamp_);
+				let hostileBidTime_ = (await getLatestBlockTimestamp()) + 30n;
+				await hostileBidWithEthAt(game_, hostileBidder_, deployerOfHostileContract_, hostileBidTime_);
 				expect(await game_.lastBidderAddress()).equal(hostileBidderAddress_);
 
 				// Sanity check: the hostile contract really is hostile - a plain ETH transfer to it fails.
@@ -362,9 +362,9 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 				// to the hostile contract.
 				{
 					const hostileCstBalanceBefore_ = await token_.balanceOf(hostileBidderAddress_);
-					const bidTimeStamp_ = (await getLatestBlockTimestamp()) + 60n;
-					const receipt_ = await bidWithEthAt(game_, eoaBidder2_, bidTimeStamp_);
-					const totalRewardAmount_ = await rewardAt_(bidTimeStamp_ - lastBidTimeStamp_);
+					const bidTime_ = (await getLatestBlockTimestamp()) + 60n;
+					const receipt_ = await bidWithEthAt(game_, eoaBidder2_, bidTime_);
+					const totalRewardAmount_ = await rewardAt_(bidTime_ - hostileBidTime_);
 					expect(totalRewardAmount_).greaterThan(0n);
 					const bidPlaced_ = findParsedEvent(receipt_, game_, "BidPlaced");
 					expect(bidPlaced_.args.bidCstRewardAmount).equal(totalRewardAmount_);
@@ -376,18 +376,18 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 
 				// The hostile contract becomes the last bidder again, and an EOA outbids it with a CST bid this time.
 				{
-					lastBidTimeStamp_ = (await getLatestBlockTimestamp()) + 30n;
-					await hostileBidWithEthAt(game_, hostileBidder_, deployerOfHostileContract_, lastBidTimeStamp_);
+					hostileBidTime_ = (await getLatestBlockTimestamp()) + 30n;
+					await hostileBidWithEthAt(game_, hostileBidder_, deployerOfHostileContract_, hostileBidTime_);
 					const hostileCstBalanceBefore_ = await token_.balanceOf(hostileBidderAddress_);
-					const { timeStamp: bidTimeStamp_, price: cstBidPrice_ } = await findTimeStampWithAffordableCstBidPrice(
+					const { time: bidTime_, price: cstBidPrice_ } = await findTimeWithAffordableCstBidPrice(
 						game_,
 						await token_.balanceOf(eoaBidder2_.address),
 						(await getLatestBlockTimestamp()) + 90n
 					);
-					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTimeStamp_),]);
+					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 					const receipt_ = await waitForTransactionReceipt(game_.connect(eoaBidder2_).bidWithCst(cstBidPrice_, "", 0n));
-					expect(await blockTimestampOfReceipt(receipt_)).equal(bidTimeStamp_);
-					const totalRewardAmount_ = await rewardAt_(bidTimeStamp_ - lastBidTimeStamp_);
+					expect(await blockTimestampOfReceipt(receipt_)).equal(bidTime_);
+					const totalRewardAmount_ = await rewardAt_(bidTime_ - hostileBidTime_);
 					expect(totalRewardAmount_).greaterThan(0n);
 					expect(await token_.balanceOf(hostileBidderAddress_) - hostileCstBalanceBefore_).equal(totalRewardAmount_);
 				}
@@ -396,22 +396,22 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 			// While hostile, the contract can even place a CST bid itself (its own CST gets burned and the reward
 			// minted to the bidder it outbids; no ETH or callback touches it).
 			{
-				const lastBidTimeStamp_ = (await getLatestBlockTimestamp()) + 30n;
-				await hostileBidWithEthAt(game_, hostileBidder_, deployerOfHostileContract_, lastBidTimeStamp_);
+				const hostileBidTime_ = (await getLatestBlockTimestamp()) + 30n;
+				await hostileBidWithEthAt(game_, hostileBidder_, deployerOfHostileContract_, hostileBidTime_);
 				const hostileCstBalanceBefore_ = await token_.balanceOf(hostileBidderAddress_);
-				const { timeStamp: bidTimeStamp_, price: cstBidPrice_ } = await findTimeStampWithAffordableCstBidPrice(
+				const { time: bidTime_, price: cstBidPrice_ } = await findTimeWithAffordableCstBidPrice(
 					game_,
 					hostileCstBalanceBefore_,
 					(await getLatestBlockTimestamp()) + 60n
 				);
-				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTimeStamp_),]);
+				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 				const receipt_ = await waitForTransactionReceipt(
 					hostileBidder_.connect(deployerOfHostileContract_).doBidWithCst((1n << 255n), "hostile CST bid", 0n)
 				);
-				expect(await blockTimestampOfReceipt(receipt_)).equal(bidTimeStamp_);
+				expect(await blockTimestampOfReceipt(receipt_)).equal(bidTime_);
 
 				// The hostile contract outbids itself: it receives its own whole reward, minus the burned price.
-				const totalRewardAmount_ = await rewardAt_(bidTimeStamp_ - lastBidTimeStamp_);
+				const totalRewardAmount_ = await rewardAt_(bidTime_ - hostileBidTime_);
 				expect(await token_.balanceOf(hostileBidderAddress_) - hostileCstBalanceBefore_).equal(totalRewardAmount_ - cstBidPrice_);
 			}
 
@@ -470,29 +470,29 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 				const actorSigner_ = actorSigners_[Number(nextRandomRange_(0n, BigInt(actorSigners_.length - 1)))];
 				const gapDuration_ = nextRandomRange_(1n, 5_400n);
 				const latestTimeStamp_ = await getLatestBlockTimestamp();
-				const bidTimeStamp_ = (latestTimeStamp_ > lastBidTimeStamp_ ? latestTimeStamp_ : lastBidTimeStamp_) + gapDuration_;
+				const bidTime_ = (latestTimeStamp_ > lastBidTimeStamp_ ? latestTimeStamp_ : lastBidTimeStamp_) + gapDuration_;
 				const totalRewardAmount_ =
 					(lastBidderAddress_ === null) ?
 					0n :
-					getV3BidCstRewardAmount(bidTimeStamp_ - lastBidTimeStamp_, bidCstRewardAmountMultiplier_, mainPrizeTimeIncrementInMicroSeconds_);
+					getV3BidCstRewardAmount(bidTime_ - lastBidTimeStamp_, bidCstRewardAmountMultiplier_, mainPrizeTimeIncrementInMicroSeconds_);
 
 				// A CST bid is possible if this is not the first bid of the round and the actor can afford the price.
 				let receipt_ = null;
 				let paidCstPrice_ = 0n;
 				if (lastBidderAddress_ !== null && nextRandom_() % 3n === 0n) {
-					const cstBidPrice_ = await game_.getNextCstBidPriceAdvanced(bidTimeStamp_ - latestTimeStamp_);
+					const cstBidPrice_ = await game_.getNextCstBidPriceAdvanced(bidTime_ - latestTimeStamp_);
 					if (expectedCstBalances_.get(actorSigner_.address) >= cstBidPrice_) {
-						await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTimeStamp_),]);
+						await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 						receipt_ = await waitForTransactionReceipt(game_.connect(actorSigner_).bidWithCst(cstBidPrice_, "", 0n));
 						paidCstPrice_ = cstBidPrice_;
 					}
 				}
 				if (receipt_ === null) {
-					const ethBidPrice_ = await game_.getNextEthBidPriceAdvanced(bidTimeStamp_ - latestTimeStamp_);
-					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTimeStamp_),]);
+					const ethBidPrice_ = await game_.getNextEthBidPriceAdvanced(bidTime_ - latestTimeStamp_);
+					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 					receipt_ = await waitForTransactionReceipt(game_.connect(actorSigner_).bidWithEth(-1n, "", 0n, {value: ethBidPrice_,}));
 				}
-				expect(await blockTimestampOfReceipt(receipt_)).equal(bidTimeStamp_);
+				expect(await blockTimestampOfReceipt(receipt_)).equal(bidTime_);
 
 				// Apply the model: the whole reward goes to the bidder being outbid; nothing on the first bid.
 				const bidPlaced_ = findParsedEvent(receipt_, game_, "BidPlaced");
@@ -504,7 +504,7 @@ describe("CosmicSignatureGameV3-BidCstReward", function () {
 				expectedCstBalances_.set(actorSigner_.address, expectedCstBalances_.get(actorSigner_.address) - paidCstPrice_);
 				expectedTotalSupplyChange_ -= paidCstPrice_;
 				lastBidderAddress_ = actorSigner_.address;
-				lastBidTimeStamp_ = bidTimeStamp_;
+				lastBidTimeStamp_ = bidTime_;
 			}
 
 			// The chain state must exactly match the model.

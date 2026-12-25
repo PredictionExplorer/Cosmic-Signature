@@ -61,14 +61,14 @@ async function finishGameRound(contracts_, game_) {
 }
 
 /** Pays the exact quoted price at the specified timestamp, using the current implementation's ABI. */
-async function bidWithEthAt(game_, bidder_, timeStamp_) {
-	expect(timeStamp_).greaterThan(await getLatestBlockTimestamp());
-	const price_ = await game_.getNextEthBidPriceAdvanced(timeStamp_ - await getLatestBlockTimestamp());
+async function bidWithEthAt(game_, bidder_, bidTime_) {
+	expect(bidTime_).greaterThan(await getLatestBlockTimestamp());
+	const price_ = await game_.getNextEthBidPriceAdvanced(bidTime_ - await getLatestBlockTimestamp());
 	const args_ = [-1n, ""];
 	if (game_.interface.getFunction("bidWithEth").inputs.length === 3) args_.push(0n);
-	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(timeStamp_)]);
+	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_)]);
 	const receipt_ = await waitForTransactionReceipt(game_.connect(bidder_).bidWithEth(...args_, { value: price_ }));
-	expect(await blockTimestampOfReceipt(receipt_)).equal(timeStamp_);
+	expect(await blockTimestampOfReceipt(receipt_)).equal(bidTime_);
 	return receipt_;
 }
 

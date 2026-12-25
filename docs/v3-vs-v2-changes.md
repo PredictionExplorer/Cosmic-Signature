@@ -2,6 +2,8 @@
 
 #### Introduction
 
+Note that the snapshots use `OpeningPrice` and `OpeningTimeStamp` in Dutch auction names. The deployed contracts use `BeginningBidPrice` and `BeginningTimeStamp` instead, including in the ABI.
+
 This document records the protocol, ABI, storage, and operational changes from the previously deployed Arbitrum One V2 Game to V3 in this branch. V3 has been deployed from `v3-deployment`; see the [deployment record](white-paper/cosmic-signature-white-paper-v1.3.md#103-what-v3-changes-from-v2). The historical V2 baseline and deployment observations used for this comparison are pinned below.
 
 - "Live V2" below means the verified `CosmicSignatureGameV2` implementation used before V3. Its 48 project source files match `main` commit `3f52eaaf2258ec30f61fad07bb07cb2e3b4ca8a6` and `v2` commit `a73aed1d5146efd600711aa4faaf4b1ae9681d49`. The proxy was deployed on April 24, 2026 and upgraded to V2 on June 21, 2026. References to `main` below mean this pinned baseline, not a future branch head.
@@ -22,7 +24,7 @@ Each change is attributed to the lowest version whose source shows it. A change 
 #### Summary
 
 - With the default premium parameters, the late-bid premium makes ETH and CST bids up to about 5x more expensive near `mainPrizeTime`. It is a one-time toll on the applicable base price. See [ETH Bidding](#eth-bidding).
-- The CST Dutch auction now declines at a fixed rate of `cstBidPriceDeclineMultiplier` wei per second instead of over a fixed `cstDutchAuctionDuration`. The configurable minimum beginning price drops from 200 to 1 CST. After each CST bid, an additional price floor gives the restarted auction at least 3 minutes at the updated decline rate. The price itself can still reach 0. See [CST Bidding](#cst-bidding-and-the-cst-dutch-auction).
+- The CST Dutch auction now declines at a fixed rate of `cstBidPriceDeclineMultiplier` wei per second instead of over a fixed `cstDutchAuctionDuration`. The configurable minimum opening price drops from 200 to 1 CST. After each CST bid, an additional price floor gives the restarted Dutch auction at least 3 minutes at the updated decline rate. The price itself can still reach 0. See [CST Bidding](#cst-bidding-and-the-cst-dutch-auction).
 - The bid CST reward is linear in the time since the previous bid. 100% of it goes to the previous bidder, and nothing is minted on the first bid. See [Bid CST Reward](#bid-cst-reward).
 - Bidder raffles are weighted by each bid's ETH price instead of one ticket per bid. See [Bidder Raffle Weights](#bidder-raffle-weights).
 - V3 initialization sets the main prize to 3 Cosmic Signature NFTs and changes the configured ETH split from 25/8/7/6/4 to 20/15/5/5/5 (main, Chrono-Warrior, charity, staking, raffle). These settings remain owner-configurable. See [Main Prize Claim](#main-prize-claim-and-prize-distribution).
@@ -46,7 +48,7 @@ The "V2 rehearsal" column preserves observations reported by an earlier review o
 
 | Variable | Constant | V2 rehearsal | V3 initialization |
 | --- | --- | --- | --- |
-| `cstDutchAuctionBeginningBidPriceMinLimit` | `DEFAULT_CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MIN_LIMIT_V3` | 200e18 (200 CST) | 1e18 (1 CST) |
+| `cstDutchAuctionOpeningPriceMinLimit` | `DEFAULT_CST_DUTCH_AUCTION_OPENING_PRICE_MIN_LIMIT_V3` | 200e18 (200 CST) | 1e18 (1 CST) |
 | `cstBidPriceDeclineMultiplier` (new, slot 308) | `INITIAL_CST_BID_PRICE_DECLINE_MULTIPLIER` | 0 | 16,666,666,666,666,667 (about 1 CST per minute) |
 | `cstBidPriceDeclineMultiplierChangeDivisor` (new, 309) | `DEFAULT_CST_BID_PRICE_DECLINE_MULTIPLIER_CHANGE_DIVISOR` | 0 | 100 |
 | `roundLateBidDurationDivisor` (new, 310) | `DEFAULT_ROUND_LATE_BID_DURATION_DIVISOR` | 0 | 3,000,000 |
@@ -61,7 +63,7 @@ The "V2 rehearsal" column preserves observations reported by an earlier review o
 | `charityEthDonationAmountPercentage` | `DEFAULT_CHARITY_ETH_DONATION_AMOUNT_PERCENTAGE_V3` | 7 | 5 |
 
 - `reinitialize()` overwrites the listed values unconditionally, including any custom V2 values for those parameters. It does not reset other configuration.
-- `reinitialize()` does not touch `nextRoundFirstCstDutchAuctionBeginningBidPrice` (rehearsal: 200 CST), `cstDutchAuctionDuration` (rehearsal: 30198), `cstDutchAuctionDurationChangeDivisor` (rehearsal: 250), `mainPrizeTimeIncrementInMicroSeconds` (rehearsal: 3,709,083,600), timeouts, or any address variable.
+- `reinitialize()` does not touch `nextRoundFirstCstDutchAuctionOpeningPrice` (rehearsal: 200 CST), `cstDutchAuctionDuration` (rehearsal: 30198), `cstDutchAuctionDurationChangeDivisor` (rehearsal: 250), `mainPrizeTimeIncrementInMicroSeconds` (rehearsal: 3,709,083,600), timeouts, or any address variable.
 - After the upgrade, the rehearsal observed `getRoundLateBidDuration() == 1236` and `getCstDutchAuctionDurations()` first value 12000 (200 CST at the initial multiplier). `getDurationUntilMainPrize()` changed from 0 to -160103 because V2 clamped negative durations to 0, while V3 returns the signed raw value (the former `getDurationUntilMainPrizeRaw`). `getBidCstRewardAmount()` returned about 2.9e25, which is meaningless before the first bid of a round (Comment-202501022).
 
 ##### `PrizesWallet` Replacement
@@ -141,12 +143,12 @@ There is no `bidCstRewardAmountPerMinute` variable. The bid CST reward still use
 
 ##### Layout Changes in the V1 and V2 Sources
 
-- New V1 vs old V1: the slot-259 change only. Every other slot, type, and gap is identical.
-- New V2 vs old V2: the slot-259 change only. `CosmicSignatureGameStorageV2` was split into `CosmicSignatureGameStorageV2Base` (variables, shared with V3) and `CosmicSignatureGameStorageV2` (the gap only). No slot moved.
+- New V1 vs old V1: the slot-259 change and five Dutch auction field renames. Every other slot, type, and gap is identical.
+- New V2 vs old V2: the slot-259 change and five Dutch auction field renames. `CosmicSignatureGameStorageV2` was split into `CosmicSignatureGameStorageV2Base` (variables, shared with V3) and `CosmicSignatureGameStorageV2` (the gap only). No slot moved.
 
 #### ABI Changes
 
-These tables compare live V2 with V3. "Silently wrong?" means that a client still using the live V2 ABI gets wrong data without any error, either because a type changed under the same selector or because a value keeps its type but has a new meaning. A changed selector or topic is not silent: the call reverts, the error decodes as unknown, or the event is missed.
+These tables compare the deployed V2 and V3 ABIs. They use the snapshot names for Dutch auctions and exclude the snapshot-only renames of five getters, one setter and one event. "Silently wrong?" means that a client still using the live V2 ABI gets wrong data without any error, either because a type changed under the same selector or because a value keeps its type but has a new meaning. A changed selector or topic is not silent: the call reverts, the error decodes as unknown, or the event is missed.
 
 The Game must be called through the `CosmicSignatureGameV3` contract ABI. The interface hierarchy was flattened (`V1+`): `ICosmicSignatureGame` now declares only `initialize(address)`, `ICosmicSignatureGameV2` only `reinitialize()`, and `IBidding`, `IMainPrize`, `ISystemManagement*`, `IEthDonations` and the others no longer inherit `ICosmicSignatureGameStorage`, `ISystemEvents` or each other. So no interface artifact carries the whole Game ABI, and there is no `ICosmicSignatureGameV3` aggregate.
 
@@ -156,7 +158,7 @@ The Game must be called through the `CosmicSignatureGameV3` contract ABI. The in
 | --- | --- | --- | --- | --- |
 | `getDurationUntilMainPrize() returns (uint256)`, clamped at 0 | `getDurationUntilMainPrize() returns (int256)`, negative after `mainPrizeTime` | `V1+` | Same, `0x36750d2c` | Yes: a negative value decodes as about 2^256 |
 | `getDurationUntilMainPrizeRaw() returns (int256)` | Removed. Use `getDurationUntilMainPrize()`. | `V1+` | `0x37b99cc7` removed | No (reverts) |
-| `getCstDutchAuctionDurations() returns (uint256, int256)` | `returns (uint256, uint256)` | Types `V1+`, meaning `V3` | Same, `0xb700db5f` | Elapsed value: no, it is never negative. First value: decodes correctly but has a new meaning, `ceil(beginningPrice / cstBidPriceDeclineMultiplier)` instead of the `cstDutchAuctionDuration` variable ([details](#cst-bidding-and-the-cst-dutch-auction)) |
+| `getCstDutchAuctionDurations() returns (uint256, int256)` | `returns (uint256, uint256)` | Types `V1+`, meaning `V3` | Same, `0xb700db5f` | Elapsed value: no, it is never negative. First value: decodes correctly but has a new meaning, `ceil(openingPrice / cstBidPriceDeclineMultiplier)` instead of the `cstDutchAuctionDuration` variable ([details](#cst-bidding-and-the-cst-dutch-auction)) |
 | `getTotalNumBids(uint256)` | Removed. Use `roundStats(r)` value 0 (`numBids`). | `V1+` | `0xfd77310f` removed | No (reverts) |
 | `getBidderAddressAt(uint256, uint256)` | Removed. Use `getBidInfoAt(r, i).bidderAddress`. | `V1+` | `0x000ac9f1` removed | No (reverts) |
 | `getBidderTotalSpentAmounts(uint256, address)` | Removed. Use `biddersInfo(r, a)` (`totalSpentEthAmount`, `totalSpentCstAmount`, `lastBidTimeStamp`). | `V1+` | `0xfd9b3747` removed | No (reverts) |
@@ -178,7 +180,7 @@ Functions that keep their selector but change meaning (`V3`, see [Behavior Chang
 - `getBidCstRewardAmount[Advanced]` is linear and is paid to the previous bidder.
 - `bidCstRewardAmountMultiplier()` is a linear multiplier, no longer a square-root radicand multiplier, and `reinitialize()` resets it.
 - `nextEthBidPrice()` is the premium-free base, so inside the late window it is not the price to pay.
-- `cstDutchAuctionBeginningBidPrice()` is `max(2 * base, minLimit, updatedDeclineMultiplier * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT)`, no longer based on the paid price.
+- `cstDutchAuctionOpeningPrice()` is `max(2 * base, minLimit, updatedDeclineMultiplier * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT)`, no longer based on the paid price.
 - `biddersInfo()` and `roundStats()` spent totals and maximum prices include the premium.
 - `cstDutchAuctionDuration()` and `cstDutchAuctionDurationChangeDivisor()` are frozen at their last V2 values, because V3 neither reads nor writes them (Comment-202608317).
 
@@ -231,7 +233,7 @@ All items in this section are `V3` unless labeled otherwise. The section describ
   - `d = getDurationUntilMainPrize() - currentTimeOffset_`. Then `e = L - d`, and if `d < 0`, `e = L`. There is no premium when `e <= 0`.
   - `premium = ((e * roundLateBidPricePremiumAmountBaseMultiplier / mainPrizeTimeIncrementInMicroSeconds) ** roundLateBidPricePremiumAmountExponent * basePrice) >> (roundLateBidPricePremiumAmountExponent * ROUND_LATE_BID_PRICE_PREMIUM_AMOUNT_RESOLUTION_EXPONENT)`. `ROUND_LATE_BID_PRICE_PREMIUM_AMOUNT_RESOLUTION_EXPONENT` is 13.
   - With the defaults, `L` is 1200 s at the initial 1-hour increment, 1236 s at the rehearsal's increment, and grows approximately 1% per round, subject to integer rounding. This is an eighth-power curve in elapsed window time, not exponential growth in time. The premium is about 1.6% of the base price halfway through the window, 40% at 3/4, 172% at 90%, and about 4x from `mainPrizeTime` on, for a total price of about 5x the base. The premium never applies to the first bid of a round.
-- **Toll semantics.** The premium is charged once and recorded as paid: in `BidPlaced.paidEthPrice` / `paidCstPrice`, `biddersInfo.totalSpentEthAmount` / `totalSpentCstAmount`, and `roundStats.totalSpentEthAmount`, `maxEthBidPrice`, `totalSpentCstAmount`, `maxCstBidPrice`. Everything else uses the premium-free base price: `nextEthBidPrice = base + base / ethBidPriceIncreaseDivisor + 1`, the raffle weight, on the first bid `ethDutchAuctionBeginningBidPrice = base * 2`, and after a CST bid the new CST beginning price (`2 * base`, subject to the floors below). The `nextEthBidPrice()` storage getter therefore no longer equals the price to pay inside the window.
+- **Toll semantics.** The premium is charged once and recorded as paid: in `BidPlaced.paidEthPrice` / `paidCstPrice`, `biddersInfo.totalSpentEthAmount` / `totalSpentCstAmount`, and `roundStats.totalSpentEthAmount`, `maxEthBidPrice`, `totalSpentCstAmount`, `maxCstBidPrice`. Everything else uses the premium-free base price: `nextEthBidPrice = base + base / ethBidPriceIncreaseDivisor + 1`, the raffle weight, on the first bid `ethDutchAuctionOpeningPrice = base * 2`, and after a CST bid the new CST opening price (`2 * base`, subject to the floors below). The `nextEthBidPrice()` storage getter therefore no longer equals the price to pay inside the window.
 - **Price getters.** `getNextEthBidPrice[Advanced]` and `getNextCstBidPrice[Advanced]` now return the base plus the premium. Between bids, the ETH price can rise as time advances inside the window, subject to integer rounding, and stays at about 5x after `mainPrizeTime` with the default premium parameters; in live V2 it was constant between bids. The CST price can also rise inside the window, not only fall. A bid that sends exactly the quoted price can revert with `InsufficientReceivedBidAmount` if it is mined later.
 - **Random Walk NFT discount.** `paidEthPrice = ceil((base + premium) / 2)`, so the 50% discount also applies to the premium. The raffle weight is the full undiscounted base. `getEthPlusRandomWalkNftBidPrice` is unchanged.
 - **Overpayment** handling is unchanged. An excess above `ethBidRefundAmountInGasToSwallowMaxLimit * tx.gasprice` is refunded. An excess at or below that threshold is swallowed and counted as paid. A failed refund now reverts with the bidder's raw revert data (`V1+`).
@@ -241,21 +243,21 @@ All items in this section are `V3` unless labeled otherwise. The section describ
 ##### CST Bidding and the CST Dutch Auction
 
 - **Decline multiplier model** (`BiddingV3._getNextCstBidPriceBaseAdvanced`, near Comment-202611052):
-  - `base = max(0, beginningPrice - (now + offset - cstDutchAuctionBeginningTimeStamp) * cstBidPriceDeclineMultiplier)`.
-  - `beginningPrice` is `nextRoundFirstCstDutchAuctionBeginningBidPrice` until the round's first CST bid, then `cstDutchAuctionBeginningBidPrice`.
+  - `base = max(0, openingPrice - (now + offset - cstDutchAuctionOpeningTimeStamp) * cstBidPriceDeclineMultiplier)`.
+  - `openingPrice` is `nextRoundFirstCstDutchAuctionOpeningPrice` until the round's first CST bid, then `cstDutchAuctionOpeningPrice`.
   - The price to pay is `base + premium`.
-  - Live V2 used `beginningPrice * remaining / cstDutchAuctionDuration` instead.
-- **Multiplier updates.** An ETH bid proposes `candidate = m + m / div` and adopts it only if `candidate * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT <= beginningPrice`; otherwise, `m` stays unchanged. A CST bid sets `m -= m / (div + 1)` (Comment-202606059; Comment-202611053).
+  - Live V2 used `openingPrice * remaining / cstDutchAuctionDuration` instead.
+- **Multiplier updates.** An ETH bid proposes `candidate = m + m / div` and adopts it only if `candidate * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT <= openingPrice`; otherwise, `m` stays unchanged. A CST bid sets `m -= m / (div + 1)` (Comment-202606059; Comment-202611053).
   - `div = cstBidPriceDeclineMultiplierChangeDivisor` defaults to 100, so an allowed adjustment changes `m` by about 1%. Live V2 adjusted `cstDutchAuctionDuration` with divisor 250 instead.
   - `m` is never reset between rounds. `BidPlaced` field 8 always reports the resulting value, including when it stays unchanged; automatic adjustments emit no `*Changed` event.
-  - Because the base price is `max(0, B - elapsed * m)`, an adopted increase can instantly lower it, until it reaches zero. There is no reduction when the guard rejects the increase, when elapsed time is zero, or when the base price is already zero. The CST auction timestamp is not restarted by an ETH bid after the round's first bid.
-- **Beginning price after a CST bid** is `max(2 * base, cstDutchAuctionBeginningBidPriceMinLimit, m * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT)`, using the newly reduced `m`. Live V2 used `2 * paidPrice`, which had no premium to exclude. The first CST bid of a round also stores this value in `nextRoundFirstCstDutchAuctionBeginningBidPrice`. The configurable minimum drops from 200 CST to 1 CST.
+  - Because the base price is `max(0, B - elapsed * m)`, an adopted increase can instantly lower it, until it reaches zero. There is no reduction when the guard rejects the increase, when elapsed time is zero, or when the base price is already zero. The CST Dutch auction opening timestamp is not restarted by an ETH bid after the round's first bid.
+- **Opening price after a CST bid** is `max(2 * base, cstDutchAuctionOpeningPriceMinLimit, m * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT)`, using the newly reduced `m`. Live V2 used `2 * paidPrice`, which had no premium to exclude. The first CST bid of a round also stores this value in `nextRoundFirstCstDutchAuctionOpeningPrice`. The configurable minimum drops from 200 CST to 1 CST.
   - `CST_DUTCH_AUCTION_DURATION_MIN_LIMIT` is a fixed 3 minutes. This additional floor and the conditional ETH-bid adjustment mitigate rapid free-bid bursts without prohibiting zero-price bids after sufficient waiting (Comment-202611053).
-  - The guard constrains the auction's total duration from its beginning price, not the time remaining when an ETH bid arrives. It does not restart a three-minute waiting period on every bid. The first CST auction of a later round uses the saved `nextRoundFirstCstDutchAuctionBeginningBidPrice`, which can have been set at a lower decline rate and can therefore imply a shorter duration. Changing the configurable minimum also does not rewrite this saved value.
-- **First V3 round, using the rehearsal state.** `nextRoundFirstCstDutchAuctionBeginningBidPrice` retains 200 CST because initialization does not reset it. Its first CST auction therefore starts at 200 CST when the round's first ETH bid is placed. That bid has already raised `m` to 16,833,333,333,333,333 (`_tryIncreaseCstBidPriceDeclineMultiplier` runs before `_bidCommon` starts the auction), so the price reaches 0 after about 11,882 s (3.3 hours), or sooner if further ETH bids increase the rate. The value 12000 that `getCstDutchAuctionDurations()` reports before that bid uses the initial multiplier. These are historical rehearsal values, not current price quotes.
+  - The guard constrains the Dutch auction's total duration from its opening price, not the time remaining when an ETH bid arrives. It does not restart a three-minute waiting period on every bid. The first CST Dutch auction of a later round uses the saved `nextRoundFirstCstDutchAuctionOpeningPrice`, which can have been set at a lower decline rate and can therefore imply a shorter duration. Changing the configurable minimum also does not rewrite this saved value.
+- **First V3 round, using the rehearsal state.** `nextRoundFirstCstDutchAuctionOpeningPrice` retains 200 CST because initialization does not reset it. Its first CST Dutch auction therefore starts at 200 CST when the round's first ETH bid is placed. That bid has already raised `m` to 16,833,333,333,333,333 (`_tryIncreaseCstBidPriceDeclineMultiplier` runs before `_bidCommon` starts the Dutch auction), so the price reaches 0 after about 11,882 s (3.3 hours), or sooner if further ETH bids increase the rate. The value 12000 that `getCstDutchAuctionDurations()` reports before that bid uses the initial multiplier. These are historical rehearsal values, not current price quotes.
 - **Zero price.** The base price can reach 0, and a CST bid at price 0 is valid. It still mints the bid CST reward to the previous bidder. If the reward is nonzero, the zero burn is executed as a zero mint to the bidder (Comment-202606074, unchanged).
   - This is accepted by design: competing bidders are expected to bid before the price approaches zero. Near `mainPrizeTime`, premium growth is expected to outweigh the base-price decline. These are market assumptions, not contract guarantees; a zero base price still has zero premium and receives the usual raffle weight.
-- **`getCstDutchAuctionDurations()`** now returns `(ceil(beginningPrice / cstBidPriceDeclineMultiplier), now - cstDutchAuctionBeginningTimeStamp)`. The first value is the number of seconds from the auction start until the base price reaches 0. It can change on a bid when `m` or the beginning price changes, or on main prize claim, when `lastCstBidderAddress` is reset. It panics with a division by zero if `cstBidPriceDeclineMultiplier == 0`. The elapsed value is meaningless before the round's first bid (Comment-202501022).
+- **`getCstDutchAuctionDurations()`** now returns `(ceil(openingPrice / cstBidPriceDeclineMultiplier), now - cstDutchAuctionOpeningTimeStamp)`. The first value is the number of seconds from the Dutch auction start until the base price reaches 0. It can change on a bid when `m` or the opening price changes, or on main prize claim, when `lastCstBidderAddress` is reset. It panics with a division by zero if `cstBidPriceDeclineMultiplier == 0`. The elapsed value is meaningless before the round's first bid (Comment-202501022).
 - **Frozen getters.** `cstDutchAuctionDuration()` and `cstDutchAuctionDurationChangeDivisor()` keep their last V2 values while this V3 implementation remains in use. V3 neither uses them in calculations nor writes them (Comment-202608317).
 - **Independent rate adjustments.** The bid CST reward rate falls about 1% per round as `mainPrizeTimeIncrementInMicroSeconds` grows. The CST decline multiplier instead adjusts on bids and can vary substantially within a round. Omitting another once-per-round adjustment is deliberate; competition is expected to compensate through the decline rate or CST prices, without an enforced relationship between the rates. At the rehearsal's increment, the reward was about 0.97 CST per minute and the initial decline rate about 1 CST per minute.
 
@@ -366,7 +368,7 @@ Each pick selects the first bid whose `raffleCumulativeWeight` exceeds `random %
 - **New setters** (`V3`): the 6 setters listed in [Functions](#functions). Each is `onlyOwner` and `_onlyRoundIsInactive`, and emits its `*Changed(uint256)` event. As with existing setters, the owner is trusted to choose valid parameters; argument validation is deliberately omitted. Misconfigured behavior is unsupported. In particular, `mainPrizeNumCosmicSignatureNfts` must be nonzero, which an assert-enabled build checks; its behavior at zero is otherwise undefined.
 - **Arithmetic assumptions.** Comment-202607119 describes the premium calculation with the default parameters. It does not guarantee overflow safety for arbitrary owner-supplied parameters.
 - **Disabled setters** (`V3`). `setCstDutchAuctionDuration` and `setCstDutchAuctionDurationChangeDivisor` revert with `NotImplemented()` for any caller, before any ownership check. Their events can no longer be emitted (Comment-202608014).
-- **Changed meaning.** `setBidCstRewardAmountMultiplier` now takes a linear multiplier. `setCstDutchAuctionBeginningBidPriceMinLimit` now bounds `2 * base` instead of `2 * paidPrice`; it cannot disable the additional duration-based floor.
+- **Changed meaning.** `setBidCstRewardAmountMultiplier` now takes a linear multiplier. `setCstDutchAuctionOpeningPriceMinLimit` now bounds `2 * base` instead of `2 * paidPrice`; it cannot disable the additional duration-based floor.
 - **`mainPrizeTimeIncrementInMicroSeconds`** now also scales the late-bid window (`getRoundLateBidDuration`) and the premium curve. It already scaled the bid CST reward in live V2, inside the square root, and now scales it linearly. It does not scale `cstBidPriceDeclineMultiplier`.
 
 #### Changes in V1 and V2 Sources
@@ -397,7 +399,7 @@ In this section, "old V1" means the V1 source in the pinned `main` baseline. It 
   - `IBiddingV2` is now `IBidding1V2` plus `IBidding2V2` (the V2 `BidPlaced`). `IBiddingBaseV2`, `IMainPrizeBaseV2`, and `IMainPrizeV2` were deleted, so V2 and V3 implement the shared V1-named `IBiddingCommon`, `IMainPrizeCommon`, and `IMainPrize`.
 - `initializeV2()` became `reinitialize()` and sets the same 4 values. The constant `DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER` was renamed to `DEFAULT_BID_CST_REWARD_AMOUNT_RADICAND_MULTIPLIER` with the same value. The name `DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER` now holds the V3 value.
 - `setCstDutchAuctionDuration` and `setCstDutchAuctionDurationChangeDivisor` became `virtual` (V3 overrides them as `public`; the ABI is unaffected). `_checkIfPrevVersionWasInitialized` changed from `private` to `internal virtual`, and its modifier moved to `CosmicSignatureGameV2Base`. The champion-update return value and the round-statistics hook are described in [Round Statistics](#round-statistics).
-- V2 economics are unchanged: the square-root reward to the caller, the duration-based CST auction, uniform raffles, `BidPlaced` field 8 as `cstDutchAuctionDuration`, the 6-field `MainPrizeClaimed` emitted after all `*PrizePaid` events (followed only by the `_prepareNextRound` events), and the beneficiary NFT at `F`.
+- V2 economics are unchanged: the square-root reward to the caller, the duration-based CST Dutch auction, uniform raffles, `BidPlaced` field 8 as `cstDutchAuctionDuration`, the 6-field `MainPrizeClaimed` emitted after all `*PrizePaid` events (followed only by the `_prepareNextRound` events), and the beneficiary NFT at `F`.
 
 ##### Consequence for Tests
 
@@ -501,7 +503,7 @@ Checklist for Nick. The version boundary is the `Upgraded` event on the proxy, o
   - `getBidderAddressAt(r, i)` -> `getBidInfoAt(r, i).bidderAddress`
   - `getBidderTotalSpentAmounts(r, a)` -> `biddersInfo(r, a)`
   - `bidderAddresses(r)` -> `roundStats(r)`
-- [ ] `getCstDutchAuctionDurations()` now returns `(uint256, uint256)`. The first value is the total time for the CST base price to fall to 0 from the auction start; it can change when a bid changes the rate or beginning price, or when a claim resets the first-CST-bid flag. A guarded ETH bid need not change it.
+- [ ] `getCstDutchAuctionDurations()` now returns `(uint256, uint256)`. The first value is the total time for the CST base price to fall to 0 from the Dutch auction opening; it can change when a bid changes the rate or opening price, or when a claim resets the first-CST-bid flag. A guarded ETH bid need not change it.
 - [ ] Stop reading `cstDutchAuctionDuration()` and `cstDutchAuctionDurationChangeDivisor()`, which are frozen.
 - [ ] Decode errors with the new selectors. Map error names to messages client-side, because revert data has no string.
   - A failed refund or ETH prize transfer to a contract wallet returns raw or empty revert data.
@@ -520,7 +522,7 @@ Checklist for Nick. The version boundary is the `Upgraded` event on the proxy, o
   - For ETH bids, quote with `getNextEthBidPriceAdvanced(+N seconds)` and send a margin. For ETH plus Random Walk NFT bids, quote `getEthPlusRandomWalkNftBidPrice(getNextEthBidPriceAdvanced(+N))`, because the discount also applies to the premium. The excess is refunded above `ethBidRefundAmountInGasToSwallowMaxLimit * gasprice`.
   - For CST bids, set `cstPriceMaxLimit_` with headroom.
 - [ ] Never derive the next ETH price from the last paid price.
-- [ ] Update CST auction charts and progress bars for the fixed-rate decline. The price can reach 0; the configured minimum restart price is 1 CST, with an additional floor of `180 * updatedDeclineMultiplier`. Inside the late window the premium can make the CST price rise. Hide the CST price and progress before the round's first bid.
+- [ ] Update CST Dutch auction charts and progress bars for the fixed-rate decline. The price can reach 0; the configured minimum restart price is 1 CST, with an additional floor of `180 * updatedDeclineMultiplier`. Inside the late window the premium can make the CST price rise. Hide the CST price and progress before the round's first bid.
 - [ ] Raffle odds for V3 rounds: a bid's weight is `raffleCumulativeWeight[i] - raffleCumulativeWeight[i-1]` (from `getBidInfoAt(r, i)`), the total is `raffleCumulativeWeight[numBids-1]`, and a bidder's odds per pick are their summed weights divided by the total. For rounds before the first V3 round the weights read 0, so keep the old formula: bid count divided by `numBids`.
 - [ ] Prize text: 3 NFTs for the main prize, and the ETH split 20/15/5/5/5. Read percentages and `mainPrizeNumCosmicSignatureNfts()` from the chain instead of hard-coding them.
 

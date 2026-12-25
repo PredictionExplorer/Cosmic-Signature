@@ -176,10 +176,10 @@ const negativeProbes = [
 		run: (ctx_, actor_) => {
 			// Sometimes bid immediately, including before activation; otherwise sample up to
 			// one CST Dutch auction duration after activation, without using an indeterminate price.
-			const earliestTimeStamp_ = ctx_.engine.lastTs + 1n;
-			const latestTimeStamp_ = ctx_.engine.clampTs(ctx_.model.roundActivationTime + ctx_.model.getCstDutchAuctionDuration());
-			const ts_ = ctx_.engine.randomIntRange(0, 1) === 0 ? earliestTimeStamp_ :
-				ctx_.engine.randomBigIntRange(earliestTimeStamp_, latestTimeStamp_);
+			const earliestTime_ = ctx_.engine.lastTs + 1n;
+			const latestTime_ = ctx_.engine.clampTs(ctx_.model.roundActivationTime + ctx_.model.getCstDutchAuctionDuration());
+			const ts_ = ctx_.engine.randomIntRange(0, 1) === 0 ? earliestTime_ :
+				ctx_.engine.randomBigIntRange(earliestTime_, latestTime_);
 
 			// Comment-202501045 allows different revert reasons; only rejection is guaranteed.
 			return runProbe(ctx_, {

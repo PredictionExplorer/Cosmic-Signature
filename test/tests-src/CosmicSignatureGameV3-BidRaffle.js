@@ -6,15 +6,15 @@ const hre = require("hardhat");
 const { SECONDS_PER_HOUR } = require("../../src/CosmicSignatureConstants.js");
 const { waitForTransactionReceipt } = require("../../src/Helpers.js");
 const { activateCurrentRound, findParsedEvent, getLatestBlockTimestamp } = require("../src/GameV2UpgradeTestHelpers.js");
-const { findTimeStampWithAffordableCstBidPrice } = require("../src/GameV3UpgradeTestHelpers.js");
+const { findTimeWithAffordableCstBidPrice } = require("../src/GameV3UpgradeTestHelpers.js");
 const { verifyBidRaffleClaimDraws, readBidRaffleData } = require("../src/BidRaffleTestHelpers.js");
 const { testAcrossGameVersions, finishGameRound } = require("../src/GameRoundTestHelpers.js");
 
 /** Quotes the posted ETH bid price one second from now and pins the next block to that timestamp. */
 async function quoteAndPinNextBid_(game_) {
-	const nextBlockTimeStamp_ = (await getLatestBlockTimestamp()) + 1n;
+	const nextBlockTime_ = (await getLatestBlockTimestamp()) + 1n;
 	const postedEthBidPrice_ = await game_.getNextEthBidPriceAdvanced(1n);
-	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(nextBlockTimeStamp_),]);
+	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(nextBlockTime_),]);
 	return postedEthBidPrice_;
 }
 
@@ -77,9 +77,9 @@ describe("CosmicSignatureGameV3-BidRaffle", function () {
 				game_.connect(bidder1_).bidWithEth(-1n, "", 0n, { value: postedEthBidPrice3_, })
 			);
 			{
-				const bidTimeStamp_ = (await getLatestBlockTimestamp()) + SECONDS_PER_HOUR;
+				const bidTime_ = (await getLatestBlockTimestamp()) + SECONDS_PER_HOUR;
 				const postedEthBidPrice4_ = await game_.getNextEthBidPriceAdvanced(SECONDS_PER_HOUR);
-				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTimeStamp_),]);
+				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 				await waitForTransactionReceipt(
 					game_.connect(bidder2_).bidWithEth(-1n, "", 0n, { value: postedEthBidPrice4_, })
 				);
@@ -92,13 +92,13 @@ describe("CosmicSignatureGameV3-BidRaffle", function () {
 			{
 				const bidder1CstBalance_ = await contracts_.cosmicSignatureToken.balanceOf(bidder1_.address);
 				expect(bidder1CstBalance_).greaterThan(0n);
-				const affordableCstBid_ = await findTimeStampWithAffordableCstBidPrice(
+				const affordableCstBid_ = await findTimeWithAffordableCstBidPrice(
 					game_,
 					bidder1CstBalance_,
 					(await getLatestBlockTimestamp()) + 1n
 				);
 				const concurrentEthBidPrice_ = await game_.nextEthBidPrice();
-				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(affordableCstBid_.timeStamp),]);
+				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(affordableCstBid_.time),]);
 				const receipt_ = await waitForTransactionReceipt(
 					game_.connect(bidder1_).bidWithCst(1n << 255n, "", 0n)
 				);
@@ -132,13 +132,13 @@ describe("CosmicSignatureGameV3-BidRaffle", function () {
 				let postedEthBidPrice_;
 				let expectedBidRaffleWeight_;
 				if (bidIndex_ === bidders_.length - 1) {
-					const bidTimeStamp_ = (await game_.mainPrizeTime()) - 10n;
+					const bidTime_ = (await game_.mainPrizeTime()) - 10n;
 					postedEthBidPrice_ = await game_.getNextEthBidPriceAdvanced(
-						bidTimeStamp_ - (await getLatestBlockTimestamp())
+						bidTime_ - (await getLatestBlockTimestamp())
 					);
 					expectedBidRaffleWeight_ = await game_.nextEthBidPrice();
 					expect(postedEthBidPrice_).greaterThan(expectedBidRaffleWeight_);
-					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTimeStamp_),]);
+					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 				} else {
 					postedEthBidPrice_ = await quoteAndPinNextBid_(game_);
 					expectedBidRaffleWeight_ = postedEthBidPrice_;

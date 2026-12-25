@@ -142,7 +142,7 @@ abstract contract BiddingV3 is
 			}
 			biddersInfo[roundNum][_msgSender()].totalSpentEthAmount += paidEthPrice_;
 			if (lastBidderAddress == address(0)) {
-				ethDutchAuctionBeginningBidPrice = ethBidPriceBase_ * CosmicSignatureConstants.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
+				ethDutchAuctionOpeningPrice = ethBidPriceBase_ * CosmicSignatureConstants.ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER;
 			} else {
 				_mintBidCstRewardAmountIfNeeded(lastBidderAddress, bidCstRewardAmount_);
 			}
@@ -231,7 +231,7 @@ abstract contract BiddingV3 is
 				}
 			}
 			biddersInfo[roundNum][_msgSender()].totalSpentCstAmount += paidCstPrice_;
-			cstDutchAuctionBeginningTimeStamp = block.timestamp;
+			cstDutchAuctionOpeningTimeStamp = block.timestamp;
 			uint256 newCstBidPriceDeclineMultiplier_ = _tryReduceCstBidPriceDeclineMultiplier();
 
 			// // [Comment-202609292]
@@ -256,25 +256,25 @@ abstract contract BiddingV3 is
 			// // on next CST bid `cstBidPriceBase_` is lower, so CST bids get an instant priority boost,
 			// // which, in turn, goes away as soon as people stop bidding with ETH.
 			// // [/Comment-202609292]
-			// uint256 newCstDutchAuctionBeginningBidPrice_ =
+			// uint256 newCstDutchAuctionOpeningPrice_ =
 			// 	uint256(
 			// 		CosmicSignatureHelpers.max(
-			// 			(int256(cstBidPriceBase_) - int256(bidCstRewardAmount_)) * int256(CosmicSignatureConstants.CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER),
-			// 			int256(Math.max(cstDutchAuctionBeginningBidPriceMinLimit, newCstBidPriceDeclineMultiplier_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_DURATION_MIN_LIMIT))
+			// 			(int256(cstBidPriceBase_) - int256(bidCstRewardAmount_)) * int256(CosmicSignatureConstants.CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER),
+			// 			int256(Math.max(cstDutchAuctionOpeningPriceMinLimit, newCstBidPriceDeclineMultiplier_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_DURATION_MIN_LIMIT))
 			// 		)
 			// 	);
 
-			uint256 newCstDutchAuctionBeginningBidPrice_ =
+			uint256 newCstDutchAuctionOpeningPrice_ =
 				Math.max(
-					cstBidPriceBase_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER,
-					Math.max(cstDutchAuctionBeginningBidPriceMinLimit, newCstBidPriceDeclineMultiplier_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_DURATION_MIN_LIMIT)
+					cstBidPriceBase_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER,
+					Math.max(cstDutchAuctionOpeningPriceMinLimit, newCstBidPriceDeclineMultiplier_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_DURATION_MIN_LIMIT)
 				);
-			cstDutchAuctionBeginningBidPrice = newCstDutchAuctionBeginningBidPrice_;
+			cstDutchAuctionOpeningPrice = newCstDutchAuctionOpeningPrice_;
 			if (lastCstBidderAddress == address(0)) {
 				// Comment-202501045 applies.
 
 				// Comment-202504212 applies.
-				nextRoundFirstCstDutchAuctionBeginningBidPrice = newCstDutchAuctionBeginningBidPrice_;
+				nextRoundFirstCstDutchAuctionOpeningPrice = newCstDutchAuctionOpeningPrice_;
 			}
 			lastCstBidderAddress = _msgSender();
 			_bidCommon(/*BidType.CST,*/ message_);
@@ -315,12 +315,12 @@ abstract contract BiddingV3 is
 			int256 cstDutchAuctionElapsedDuration_ = int256(_getCstDutchAuctionElapsedDuration()) + currentTimeOffset_;
 
 			// Comment-202501307 relates and/or applies.
-			uint256 cstDutchAuctionBeginningBidPrice_ =
-				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionBeginningBidPrice : cstDutchAuctionBeginningBidPrice;
+			uint256 cstDutchAuctionOpeningPrice_ =
+				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionOpeningPrice : cstDutchAuctionOpeningPrice;
 
 			// Comment-202611052 applies.
 			int256 nextCstBidPrice_ =
-				int256(cstDutchAuctionBeginningBidPrice_) - cstDutchAuctionElapsedDuration_ * int256(cstBidPriceDeclineMultiplier);
+				int256(cstDutchAuctionOpeningPrice_) - cstDutchAuctionElapsedDuration_ * int256(cstBidPriceDeclineMultiplier);
 
 			return (nextCstBidPrice_ > int256(0)) ? uint256(nextCstBidPrice_) : 0;
 		}
@@ -353,10 +353,10 @@ abstract contract BiddingV3 is
 				CosmicSignatureHelpers.tryIncreaseValueExponentially(cstBidPriceDeclineMultiplier, cstBidPriceDeclineMultiplierChangeDivisor);
 
 			// Comment-202501307 relates and/or applies.
-			uint256 cstDutchAuctionBeginningBidPrice_ =
-				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionBeginningBidPrice : cstDutchAuctionBeginningBidPrice;
+			uint256 cstDutchAuctionOpeningPrice_ =
+				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionOpeningPrice : cstDutchAuctionOpeningPrice;
 
-			if (newCstBidPriceDeclineMultiplier_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_DURATION_MIN_LIMIT <= cstDutchAuctionBeginningBidPrice_) {
+			if (newCstBidPriceDeclineMultiplier_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_DURATION_MIN_LIMIT <= cstDutchAuctionOpeningPrice_) {
 				cstBidPriceDeclineMultiplier = newCstBidPriceDeclineMultiplier_;
 				return newCstBidPriceDeclineMultiplier_;
 			}
@@ -411,10 +411,10 @@ abstract contract BiddingV3 is
 		// #enable_smtchecker */
 		{
 			// Comment-202501307 relates and/or applies.
-			uint256 cstDutchAuctionBeginningBidPrice_ =
-				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionBeginningBidPrice : cstDutchAuctionBeginningBidPrice;
+			uint256 cstDutchAuctionOpeningPrice_ =
+				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionOpeningPrice : cstDutchAuctionOpeningPrice;
 
-			uint256 cstDutchAuctionDuration_ = (cstDutchAuctionBeginningBidPrice_ + (cstBidPriceDeclineMultiplier - 1)) / cstBidPriceDeclineMultiplier;
+			uint256 cstDutchAuctionDuration_ = (cstDutchAuctionOpeningPrice_ + (cstBidPriceDeclineMultiplier - 1)) / cstBidPriceDeclineMultiplier;
 			return cstDutchAuctionDuration_;
 		}
 	}

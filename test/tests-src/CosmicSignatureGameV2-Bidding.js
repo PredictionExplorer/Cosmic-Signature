@@ -156,7 +156,7 @@ describe("CosmicSignatureGameV2-Bidding", function () {
 			// // Before the first bid, Comment-202501022 applies to `mainPrizeTime`, `nextEthBidPrice`,
 			// // CST Dutch auction elapsed duration, next CST bid price, and V3+ bid CST reward getters.
 			// // The next ETH bid price getters remain valid before the first bid and round activation.
-			// // CST Dutch auction beginning bid price and raw champion durations have their own validity conditions.
+			// // CST Dutch auction opening price and raw champion durations have their own validity conditions.
 			// // That said, contract/model equality and upgrade storage-preservation checks may compare these values.
 			// // [/Comment-202610021]
 			// expect(await game_.getDurationUntilMainPrize()).lessThan(0n);
@@ -358,9 +358,9 @@ describe("CosmicSignatureGameV2-Bidding", function () {
 	// 	const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2();
 	// 	const game_ = contracts_.cosmicSignatureGameV2Proxy;
 	// 	const newMinLimit_ = 300n * 10n ** 18n;
-	// 	await waitForTransactionReceipt(game_.connect(contracts_.ownerSigner).setCstDutchAuctionBeginningBidPriceMinLimit(newMinLimit_));
-	// 	expect(await game_.cstDutchAuctionBeginningBidPriceMinLimit()).equal(newMinLimit_);
-	// 	expect(await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice()).equal(newMinLimit_);
+	// 	await waitForTransactionReceipt(game_.connect(contracts_.ownerSigner).setCstDutchAuctionOpeningPriceMinLimit(newMinLimit_));
+	// 	expect(await game_.cstDutchAuctionOpeningPriceMinLimit()).equal(newMinLimit_);
+	// 	expect(await game_.nextRoundFirstCstDutchAuctionOpeningPrice()).equal(newMinLimit_);
 	// 	
 	// 	await activateCurrentRound(game_, contracts_.ownerSigner);
 	// 	const bidder_ = contracts_.signers[2];

@@ -13,22 +13,22 @@ const { MAX_UINT256 } = require("../../../../src/BigIntMathHelpers.js");
 // #region Bid planning helpers
 
 /**
-Chooses a bid timestamp respecting round activation for first bids.
+Chooses a bid time respecting round activation for first bids.
 
 First bids normally sample early, late, and expired ETH Dutch auctions.
 The optional earlyBidMode instead bids at activation; finite actor balances still limit prices.
 
 @returns {bigint | null} `null` if bidding is impossible in a sane time frame (round frozen).
 */
-function planBidTs(ctx_) {
+function planBidTime(ctx_) {
 	const { engine, model } = ctx_;
 	if (model.lastBidderAddress !== hre.ethers.ZeroAddress) {
 		return engine.planTs(engine.boundaryCandidates());
 	}
 
-	// First bid of the round: choose an offset after activation, usually within the auction window.
-	const ethAuctionDuration_ = model.getEthDutchAuctionDuration();
-	const span_ = (ethAuctionDuration_ > 0n) ? ethAuctionDuration_ : 600n;
+	// First bid of the round: choose an offset after activation, usually within the Dutch auction window.
+	const ethDutchAuctionDuration_ = model.getEthDutchAuctionDuration();
+	const span_ = (ethDutchAuctionDuration_ > 0n) ? ethDutchAuctionDuration_ : 600n;
 	let offset_;
 	if (engine.profile.earlyBidMode) {
 		// Exercise repeated early bids while the actors can afford them.
@@ -38,9 +38,9 @@ function planBidTs(ctx_) {
 		if (roll_ < 20) {
 			offset_ = engine.randomBigIntRange(0n, 600n); // quick bid (exercises the high-price path)
 		} else if (roll_ < 85) {
-			offset_ = engine.randomBigIntRange(0n, span_); // spread across the auction (decays the price)
+			offset_ = engine.randomBigIntRange(0n, span_); // spread across the Dutch auction (decays the price)
 		} else {
-			offset_ = span_ + engine.randomBigIntRange(0n, span_); // past the auction end (price at floor)
+			offset_ = span_ + engine.randomBigIntRange(0n, span_); // past the Dutch auction end (price at floor)
 		}
 	}
 	let ts_ = engine.clampTs(model.roundActivationTime + offset_);
@@ -221,7 +221,7 @@ async function executeEthBid(ctx_, actor_, options_) {
 		await ensureMockErc20For(ctx_, actor_, donationTokenAmount_);
 	}
 
-	const ts_ = planBidTs(ctx_);
+	const ts_ = planBidTime(ctx_);
 	if (ts_ === null) {
 		return "skip";
 	}
@@ -623,7 +623,7 @@ function verifyClaimReceipt(ctx_, { claimerAddress, receipt, breakdown, rwNftSta
 // #region
 
 module.exports = {
-	planBidTs,
+	planBidTime,
 	chooseEthBidValue,
 	pickBiddableRandomWalkNft,
 	pickStakeableRandomWalkNft,

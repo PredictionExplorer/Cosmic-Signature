@@ -110,13 +110,13 @@ describe("CosmicSignatureGame-All-Versions-SystemManagement", function () {
 			}
 
 			{
-				const prevValue_ = await cosmicSignatureGameProxyForOwner_.cstDutchAuctionBeginningBidPriceMinLimit();
+				const prevValue_ = await cosmicSignatureGameProxyForOwner_.cstDutchAuctionOpeningPriceMinLimit();
 				const newValue_ = 9n + generateRandomUInt256() % 3n;
-				await expect(cosmicSignatureGameProxyForOwner_.setCstDutchAuctionBeginningBidPriceMinLimit(newValue_))
-					.emit(cosmicSignatureGameProxyForOwner_, "CstDutchAuctionBeginningBidPriceMinLimitChanged")
+				await expect(cosmicSignatureGameProxyForOwner_.setCstDutchAuctionOpeningPriceMinLimit(newValue_))
+					.emit(cosmicSignatureGameProxyForOwner_, "CstDutchAuctionOpeningPriceMinLimitChanged")
 					.withArgs(newValue_);
-				expect(await cosmicSignatureGameProxyForOwner_.cstDutchAuctionBeginningBidPriceMinLimit()).equal(newValue_);
-				await waitForTransactionReceipt(cosmicSignatureGameProxyForOwner_.setCstDutchAuctionBeginningBidPriceMinLimit(prevValue_));
+				expect(await cosmicSignatureGameProxyForOwner_.cstDutchAuctionOpeningPriceMinLimit()).equal(newValue_);
+				await waitForTransactionReceipt(cosmicSignatureGameProxyForOwner_.setCstDutchAuctionOpeningPriceMinLimit(prevValue_));
 			}
 
 			{
@@ -500,7 +500,7 @@ describe("CosmicSignatureGame-All-Versions-SystemManagement", function () {
 				await expect(cosmicSignatureGameProxyForOwner_.setCstDutchAuctionDuration(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "NotImplemented");
 				await expect(cosmicSignatureGameProxyForOwner_.setCstDutchAuctionDurationChangeDivisor(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "NotImplemented");
 			}
-			await expect(cosmicSignatureGameProxyForOwner_.setCstDutchAuctionBeginningBidPriceMinLimit(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "RoundIsActive");
+			await expect(cosmicSignatureGameProxyForOwner_.setCstDutchAuctionOpeningPriceMinLimit(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "RoundIsActive");
 			await expect(cosmicSignatureGameProxyForOwner_.setBidMessageLengthMaxLimit(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "RoundIsActive");
 			if (contractVersionNumber_ <= 1) {
 				await expect(cosmicSignatureGameProxyForOwner_.setBidCstRewardAmount(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "RoundIsActive");
@@ -572,7 +572,7 @@ describe("CosmicSignatureGame-All-Versions-SystemManagement", function () {
 				await expect(cosmicSignatureGameProxyForSigner_.setCstDutchAuctionDuration(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "NotImplemented");
 				await expect(cosmicSignatureGameProxyForSigner_.setCstDutchAuctionDurationChangeDivisor(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "NotImplemented");
 			}
-			await expect(cosmicSignatureGameProxyForSigner_.setCstDutchAuctionBeginningBidPriceMinLimit(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "OwnableUnauthorizedAccount");
+			await expect(cosmicSignatureGameProxyForSigner_.setCstDutchAuctionOpeningPriceMinLimit(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "OwnableUnauthorizedAccount");
 			await expect(cosmicSignatureGameProxyForSigner_.setBidMessageLengthMaxLimit(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "OwnableUnauthorizedAccount");
 			if (contractVersionNumber_ <= 1) {
 				await expect(cosmicSignatureGameProxyForSigner_.setBidCstRewardAmount(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "OwnableUnauthorizedAccount");

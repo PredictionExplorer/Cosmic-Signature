@@ -187,21 +187,23 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 
 	/// @notice
 	/// [Comment-202503084]
-	/// ETH Dutch auction beginning bid price.
-	/// We calculate this based on `CosmicSignatureConstants.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER`.
+	/// ETH Dutch auction opening price.
+	/// We calculate this based on `CosmicSignatureConstants.ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER`.
 	/// [/Comment-202503084]
 	/// [Comment-202605192]
 	/// After contract deployment, this variable remains zero until we assign a valid value to it.
 	/// On the first bid of each bidding round (which is required to be ETH), we assign a valid value to this variable.
 	/// [/Comment-202605192]
 	/// Comment-202501063 relates.
-	uint256 public ethDutchAuctionBeginningBidPrice;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from ethDutchAuctionBeginningBidPrice
+	uint256 public ethDutchAuctionOpeningPrice;
 
 	/// @notice
 	/// [Comment-202501063]
-	/// We calculate ETH Dutch auction ending bid price by dividing `ethDutchAuctionBeginningBidPrice` by this.
-	/// Note that, according to Comment-202503084, `ethDutchAuctionBeginningBidPrice` has already been multiplied by
-	/// `CosmicSignatureConstants.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER`.
+	/// We calculate ETH Dutch auction ending bid price by dividing `ethDutchAuctionOpeningPrice` by this.
+	/// Note that, according to Comment-202503084, `ethDutchAuctionOpeningPrice` has already been multiplied by
+	/// `CosmicSignatureConstants.ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER`.
 	/// [/Comment-202501063]
 	/// Comment-202411064 applies.
 	/// See also: `halveEthDutchAuctionEndingBidPrice`.
@@ -227,10 +229,12 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 
 	/// @notice
 	/// [Comment-202605194]
-	/// When the current CST Dutch auction began.
+	/// When the current CST Dutch auction opened.
 	/// [/Comment-202605194]
 	/// Comment-202501022 applies.
-	uint256 public cstDutchAuctionBeginningTimeStamp;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from cstDutchAuctionBeginningTimeStamp
+	uint256 public cstDutchAuctionOpeningTimeStamp;
 
 	/// @notice In V1.
 	/// [Comment-202501025]
@@ -243,9 +247,9 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 
 	/// @notice
 	/// [Comment-202411066]
-	/// CST Dutch auction beginning bid price.
-	/// We calculate this based on `CosmicSignatureConstants.CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER`.
-	/// We don't let this fall below `cstDutchAuctionBeginningBidPriceMinLimit`,
+	/// CST Dutch auction opening price.
+	/// We calculate this based on `CosmicSignatureConstants.CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER`.
+	/// We don't let this fall below `cstDutchAuctionOpeningPriceMinLimit`,
 	/// which relieves us from the annoyance of possible marginal cases, such as a bidding round lasting forever.
 	/// [/Comment-202411066]
 	/// In V3+, Comment-202611053 relates and/or applies.
@@ -259,19 +263,25 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// In V3+, Comment-202611052 relates.
 	/// Comment-202412033 relates.
 	/// [/Comment-202605199]
-	uint256 public cstDutchAuctionBeginningBidPrice;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from cstDutchAuctionBeginningBidPrice
+	uint256 public cstDutchAuctionOpeningPrice;
 
 	/// @notice
 	/// [Comment-202605201]
-	/// Next bidding round first CST Dutch auction beginning bid price.
+	/// Opening price of the next round's first CST Dutch auction.
 	/// [/Comment-202605201]
 	/// Comment-202504212 applies.
-	uint256 public nextRoundFirstCstDutchAuctionBeginningBidPrice;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from nextRoundFirstCstDutchAuctionBeginningBidPrice
+	uint256 public nextRoundFirstCstDutchAuctionOpeningPrice;
 
 	/// @notice Comment-202411066 relates.
 	/// Comment-202411064 applies.
 	/// Comment-202504212 relates.
-	uint256 public cstDutchAuctionBeginningBidPriceMinLimit;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from cstDutchAuctionBeginningBidPriceMinLimit
+	uint256 public cstDutchAuctionOpeningPriceMinLimit;
 
 	/// @notice
 	/// [Comment-202605202]

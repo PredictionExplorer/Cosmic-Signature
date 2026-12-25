@@ -31,16 +31,16 @@ const CARRIED_OVER_GETTERS = [
 	"prevEnduranceChampionDuration",
 	"chronoWarriorAddress",
 	"chronoWarriorDuration",
-	"ethDutchAuctionBeginningBidPrice",
+	"ethDutchAuctionOpeningPrice",
 	"ethDutchAuctionEndingBidPriceDivisor",
 	"ethDutchAuctionDurationDivisor",
 	"nextEthBidPrice",
 	"ethBidPriceIncreaseDivisor",
 	"ethBidRefundAmountInGasToSwallowMaxLimit",
-	"cstDutchAuctionBeginningTimeStamp",
-	"cstDutchAuctionBeginningBidPrice",
-	"nextRoundFirstCstDutchAuctionBeginningBidPrice",
-	"cstDutchAuctionBeginningBidPriceMinLimit",
+	"cstDutchAuctionOpeningTimeStamp",
+	"cstDutchAuctionOpeningPrice",
+	"nextRoundFirstCstDutchAuctionOpeningPrice",
+	"cstDutchAuctionOpeningPriceMinLimit",
 	"bidMessageLengthMaxLimit",
 	"cstPrizeAmount",
 	"chronoWarriorEthPrizeAmountPercentage",
@@ -63,12 +63,12 @@ const CARRIED_OVER_GETTERS = [
 ];
 
 /**
-Getters that must survive the V2 -> V3 upgrade unchanged. V3 reinitializes the CST beginning-price
-minimum and reward multiplier and overwrites the five ETH prize percentages, while leaving the
+Getters that must survive the V2 -> V3 upgrade unchanged. V3 reinitializes the minimum CST Dutch auction
+opening price and reward multiplier and overwrites the five ETH prize percentages, while leaving the
 vestigial V2 duration fields untouched.
 */
 const OVERWRITTEN_GETTERS_ACROSS_V3 = new Set([
-	"cstDutchAuctionBeginningBidPriceMinLimit",
+	"cstDutchAuctionOpeningPriceMinLimit",
 	"chronoWarriorEthPrizeAmountPercentage",
 	"raffleTotalEthPrizeAmountForBiddersPercentage",
 	"cosmicSignatureNftStakingTotalEthRewardAmountPercentage",

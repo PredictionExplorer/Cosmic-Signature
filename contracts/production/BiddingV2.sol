@@ -125,7 +125,7 @@ abstract contract BiddingV2 is
 
 			biddersInfo[roundNum][_msgSender()].totalSpentEthAmount += paidEthPrice_;
 			if (lastBidderAddress == address(0)) {
-				ethDutchAuctionBeginningBidPrice = ethBidPrice_ * CosmicSignatureConstants.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
+				ethDutchAuctionOpeningPrice = ethBidPrice_ * CosmicSignatureConstants.ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER;
 			}
 
 			// Comment-202501061 applies.
@@ -193,15 +193,15 @@ abstract contract BiddingV2 is
 
 			_burnCstBidPriceAndMintBidCstRewardAmountIfNeeded(_msgSender(), paidCstPrice_, bidCstRewardAmount_);
 			biddersInfo[roundNum][_msgSender()].totalSpentCstAmount += paidCstPrice_;
-			cstDutchAuctionBeginningTimeStamp = block.timestamp;
-			uint256 newCstDutchAuctionBeginningBidPrice_ =
-				Math.max(paidCstPrice_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER, cstDutchAuctionBeginningBidPriceMinLimit);
-			cstDutchAuctionBeginningBidPrice = newCstDutchAuctionBeginningBidPrice_;
+			cstDutchAuctionOpeningTimeStamp = block.timestamp;
+			uint256 newCstDutchAuctionOpeningPrice_ =
+				Math.max(paidCstPrice_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER, cstDutchAuctionOpeningPriceMinLimit);
+			cstDutchAuctionOpeningPrice = newCstDutchAuctionOpeningPrice_;
 			if (lastCstBidderAddress == address(0)) {
 				// Comment-202501045 applies.
 
 				// Comment-202504212 applies.
-				nextRoundFirstCstDutchAuctionBeginningBidPrice = newCstDutchAuctionBeginningBidPrice_;
+				nextRoundFirstCstDutchAuctionOpeningPrice = newCstDutchAuctionOpeningPrice_;
 			}
 			lastCstBidderAddress = _msgSender();
 
@@ -241,10 +241,10 @@ abstract contract BiddingV2 is
 			}
 
 			// Comment-202501307 relates and/or applies.
-			uint256 cstDutchAuctionBeginningBidPrice_ =
-				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionBeginningBidPrice : cstDutchAuctionBeginningBidPrice;
+			uint256 cstDutchAuctionOpeningPrice_ =
+				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionOpeningPrice : cstDutchAuctionOpeningPrice;
 
-			uint256 nextCstBidPrice_ = cstDutchAuctionBeginningBidPrice_ * uint256(cstDutchAuctionRemainingDuration_) / cstDutchAuctionDuration;
+			uint256 nextCstBidPrice_ = cstDutchAuctionOpeningPrice_ * uint256(cstDutchAuctionRemainingDuration_) / cstDutchAuctionDuration;
 			return nextCstBidPrice_;
 		}
 	}

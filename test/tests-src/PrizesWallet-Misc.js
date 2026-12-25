@@ -292,9 +292,9 @@ describe("PrizesWallet-Misc", function () {
 			if (withdrawalModeCode_ === 1n) {
 				await bidWithEthAt(game_, contracts_.signers[1], (await getLatestBlockTimestamp()) + 1n);
 			} else {
-				const bidTimeStamp_ = (await getLatestBlockTimestamp()) + 1n;
+				const bidTime_ = (await getLatestBlockTimestamp()) + 1n;
 				const bidPrice_ = await game_.getNextEthBidPriceAdvanced(1n);
-				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTimeStamp_)]);
+				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_)]);
 				await waitForTransactionReceipt(bidderContract_.connect(contracts_.signers[4]).doBidWithEth({ value: bidPrice_ }));
 			}
 			let durationUntilMainPrize_ = await game_.getDurationUntilMainPrize();

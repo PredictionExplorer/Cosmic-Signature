@@ -19,14 +19,14 @@ async function configureRewardAndDeployHostileBidder(contracts_, game_) {
 	return { contracts_, game_, hostileBidder_, rewardAt_ };
 }
 
-/** Makes the hostile contract place an ETH bid at exactly the given block timestamp, paying the exact bid price. */
-async function hostileBidWithEthAt(game_, hostileBidder_, callerSigner_, timeStamp_) {
-	const ethBidPrice_ = await game_.getNextEthBidPriceAdvanced(timeStamp_ - await getLatestBlockTimestamp());
-	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(timeStamp_),]);
+/** Makes the hostile contract place an ETH bid at the scheduled time, paying the exact bid price. */
+async function hostileBidWithEthAt(game_, hostileBidder_, callerSigner_, bidTime_) {
+	const ethBidPrice_ = await game_.getNextEthBidPriceAdvanced(bidTime_ - await getLatestBlockTimestamp());
+	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 	const receipt_ = await waitForTransactionReceipt(
 		hostileBidder_.connect(callerSigner_).doBidWithEth(-1n, "hostile bid", 0n, {value: ethBidPrice_,})
 	);
-	expect(await blockTimestampOfReceipt(receipt_)).equal(timeStamp_);
+	expect(await blockTimestampOfReceipt(receipt_)).equal(bidTime_);
 	return receipt_;
 }
 

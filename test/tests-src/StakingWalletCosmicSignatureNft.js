@@ -297,8 +297,8 @@ describe("StakingWalletCosmicSignatureNft", function () {
 				}
 			}
 
-			// const ethDutchAuctionBeginningBidPrice_ = await contracts_.cosmicSignatureGameProxy.ethDutchAuctionBeginningBidPrice();
-			// console.info("%s", `202507207 ${stakeActions_.length} ${remainderEthAmount_} ${hre.ethers.formatEther(ethDutchAuctionBeginningBidPrice_)}`);
+			// const ethDutchAuctionOpeningPrice_ = await contracts_.cosmicSignatureGameProxy.ethDutchAuctionOpeningPrice();
+			// console.info("%s", `202507207 ${stakeActions_.length} ${remainderEthAmount_} ${hre.ethers.formatEther(ethDutchAuctionOpeningPrice_)}`);
 
 			await expect(contracts_.stakingWalletCosmicSignatureNft.connect(contracts_.ownerSigner).tryPerformMaintenance(brokenEthReceiverAddress_))
 				.revertedWithCustomError(contracts_.stakingWalletCosmicSignatureNft, "ThereAreStakedNfts")

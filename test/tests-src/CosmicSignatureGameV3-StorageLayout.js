@@ -17,12 +17,12 @@ async function snapshotCarriedState(game_) {
 		delayDurationBeforeRoundActivation: await game_.delayDurationBeforeRoundActivation(),
 		roundActivationTime: await game_.roundActivationTime(),
 		ethDutchAuctionDurationDivisor: await game_.ethDutchAuctionDurationDivisor(),
-		ethDutchAuctionBeginningBidPrice: await game_.ethDutchAuctionBeginningBidPrice(),
+		ethDutchAuctionOpeningPrice: await game_.ethDutchAuctionOpeningPrice(),
 		ethDutchAuctionEndingBidPriceDivisor: await game_.ethDutchAuctionEndingBidPriceDivisor(),
 		nextEthBidPrice: await game_.nextEthBidPrice(),
 		ethBidPriceIncreaseDivisor: await game_.ethBidPriceIncreaseDivisor(),
 		ethBidRefundAmountInGasToSwallowMaxLimit: await game_.ethBidRefundAmountInGasToSwallowMaxLimit(),
-		cstDutchAuctionBeginningTimeStamp: await game_.cstDutchAuctionBeginningTimeStamp(),
+		cstDutchAuctionOpeningTimeStamp: await game_.cstDutchAuctionOpeningTimeStamp(),
 
 		// The 2 repurposed V2 slots and the 1 appended V2 slot must survive the V3 upgrade too.
 		// V3 stops using `cstDutchAuctionDuration` and `cstDutchAuctionDurationChangeDivisor`,
@@ -32,8 +32,8 @@ async function snapshotCarriedState(game_) {
 		cstDutchAuctionDuration: await game_.cstDutchAuctionDuration(),
 		cstDutchAuctionDurationChangeDivisor: await game_.cstDutchAuctionDurationChangeDivisor(),
 
-		cstDutchAuctionBeginningBidPrice: await game_.cstDutchAuctionBeginningBidPrice(),
-		nextRoundFirstCstDutchAuctionBeginningBidPrice: await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice(),
+		cstDutchAuctionOpeningPrice: await game_.cstDutchAuctionOpeningPrice(),
+		nextRoundFirstCstDutchAuctionOpeningPrice: await game_.nextRoundFirstCstDutchAuctionOpeningPrice(),
 		bidMessageLengthMaxLimit: await game_.bidMessageLengthMaxLimit(),
 		cstPrizeAmount: await game_.cstPrizeAmount(),
 		numRaffleEthPrizesForBidders: await game_.numRaffleEthPrizesForBidders(),
@@ -102,7 +102,7 @@ describe("CosmicSignatureGameV3-StorageLayout", function () {
 
 		// The V3 `reinitialize` overwrites these values and the five prize percentages configured above.
 		expect(await gameV2_.bidCstRewardAmountMultiplier()).equal(123_456_789n);
-		expect(await gameV2_.cstDutchAuctionBeginningBidPriceMinLimit()).not.equal(10n ** 18n);
+		expect(await gameV2_.cstDutchAuctionOpeningPriceMinLimit()).not.equal(10n ** 18n);
 
 		// The 6 new V3 slots are taken from the gap region, so on V2 their getters must not even exist.
 		// V3 also extends the existing roundStats getter with eight statistics.

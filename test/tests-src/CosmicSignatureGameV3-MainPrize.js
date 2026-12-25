@@ -102,9 +102,9 @@ describe("CosmicSignatureGameV3-MainPrize", function () {
 			await activateCurrentRound(game_, contracts_.ownerSigner);
 			const bidders_ = contracts_.signers.slice(2, 5);
 			for (const bidder_ of bidders_) {
-				const bidTimeStamp_ = (await getLatestBlockTimestamp()) + 1n;
+				const bidTime_ = (await getLatestBlockTimestamp()) + 1n;
 				const bidPrice_ = await game_.getNextEthBidPriceAdvanced(1n);
-				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTimeStamp_),]);
+				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 				await waitForTransactionReceipt(
 					game_.connect(bidder_).bidWithEth(-1n, "", 0n, {value: bidPrice_,})
 				);
@@ -207,7 +207,7 @@ describe("CosmicSignatureGameV3-MainPrize", function () {
 			const placeCstBid_ = roundIndex_ % 2 === 0;
 			if (placeCstBid_) {
 				const cstDutchAuctionEndTime_ =
-					(await game_.cstDutchAuctionBeginningTimeStamp()) + (await game_.getCstDutchAuctionDurations())[0];
+					(await game_.cstDutchAuctionOpeningTimeStamp()) + (await game_.getCstDutchAuctionDurations())[0];
 				if (cstDutchAuctionEndTime_ + 1n > await getLatestBlockTimestamp()) {
 					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(cstDutchAuctionEndTime_ + 1n),]);
 				}
@@ -309,9 +309,9 @@ describe("CosmicSignatureGameV3-MainPrize", function () {
 				await bidWithEthAt(game_, bidder2_, (await getLatestBlockTimestamp()) + 1n);
 				if (hasCstBid_) {
 					// Bid when the CST bid price is zero, so the bidder needs no CST.
-					const cstDutchAuctionEndTimeStamp_ =
-						(await game_.cstDutchAuctionBeginningTimeStamp()) + (await game_.getCstDutchAuctionDurations())[0];
-					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(cstDutchAuctionEndTimeStamp_ + 1n),]);
+					const cstDutchAuctionEndTime_ =
+						(await game_.cstDutchAuctionOpeningTimeStamp()) + (await game_.getCstDutchAuctionDurations())[0];
+					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(cstDutchAuctionEndTime_ + 1n),]);
 					await waitForTransactionReceipt(game_.connect(bidder3_).bidWithCst((1n << 255n), "", 0n));
 				}
 				await bidWithEthAt(game_, bidder1_, (await getLatestBlockTimestamp()) + 1n);
@@ -352,8 +352,8 @@ describe("CosmicSignatureGameV3-MainPrize", function () {
 			// It never claims (its `claimMainPrize` would revert on the main ETH prize transfer anyway),
 			// so after the timeout somebody else claims. Nothing the hostile contract does can prevent that:
 			// its prizes are either minted (CST, CS NFTs) or deposited into `PrizesWallet` (ETH) for pull-withdrawal.
-			const claimTimeStamp_ = (await game_.mainPrizeTime()) + (await game_.timeoutDurationToClaimMainPrize()) + 1n;
-			await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(claimTimeStamp_),]);
+			const claimTime_ = (await game_.mainPrizeTime()) + (await game_.timeoutDurationToClaimMainPrize()) + 1n;
+			await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(claimTime_),]);
 			const hostileCstBalanceBefore_ = await token_.balanceOf(hostileBidderAddress_);
 			const receipt_ = await waitForTransactionReceipt(game_.connect(claimant_).claimMainPrize());
 			expect(receipt_.status).equal(1);

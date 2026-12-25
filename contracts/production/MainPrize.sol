@@ -67,8 +67,8 @@ abstract contract MainPrize is
 	///    `roundNum`.
 	///    `delayDurationBeforeRoundActivation`.
 	///    `roundActivationTime`.
-	///    // `cstDutchAuctionBeginningBidPrice`.
-	///    // `nextRoundFirstCstDutchAuctionBeginningBidPrice`.
+	///    // `cstDutchAuctionOpeningPrice`.
+	///    // `nextRoundFirstCstDutchAuctionOpeningPrice`.
 	///    `cstPrizeAmount`.
 	///    `numRaffleEthPrizesForBidders`.
 	///    `numRaffleCosmicSignatureNftsForBidders`.
@@ -740,9 +740,9 @@ abstract contract MainPrize is
 
 			// // [Comment-202501307]
 			// // Instead of making this assignment, it appears to be more efficient
-			// // to use `nextRoundFirstCstDutchAuctionBeginningBidPrice` for the 1st CST Dutch auction in the next bidding round.
+			// // to use `nextRoundFirstCstDutchAuctionOpeningPrice` for the 1st CST Dutch auction in the next bidding round.
 			// // [/Comment-202501307]
-			// cstDutchAuctionBeginningBidPrice = nextRoundFirstCstDutchAuctionBeginningBidPrice;
+			// cstDutchAuctionOpeningPrice = nextRoundFirstCstDutchAuctionOpeningPrice;
 
 			_setMainPrizeTimeIncrementInMicroSeconds(CosmicSignatureHelpers.tryIncreaseValueExponentially(mainPrizeTimeIncrementInMicroSeconds, mainPrizeTimeIncrementIncreaseDivisor));
 

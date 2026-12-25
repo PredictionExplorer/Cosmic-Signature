@@ -70,7 +70,7 @@ describe("BlockTimeStamps", function () {
 			// if the generated random numbers result in system time running faster than we increase block timestamps.
 			// But it will fail even sooner becuse the loop takes a few ms to execute (besides the sleeping),
 			// which will eventually add up to 1 second, at which point we will reach the beginning of another second,
-			// which will cause an additional incrase of the next block timestamp, which this logic is not prepared for.
+			// which will cause a further increase in the next block time, which this logic is not prepared for.
 			// But given that we execute this loop few times, a failure is highly unlikely.
 			// That likelyhood is higher when the system is under stress.
 			expect(latestBlock_.timestamp).equal(latestBlockExpectedTimeStamp_);

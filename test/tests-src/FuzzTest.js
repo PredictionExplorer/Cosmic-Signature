@@ -15,7 +15,7 @@
 //
 // The campaign is model-based: a JS `GameModel` reimplements the deterministic on-chain math
 // exactly (prices, the V2 square-root CST bid reward and V3 linear reward paid entirely to the outbid bidder,
-// CST Dutch-auction duration drift,
+// CST Dutch auction duration drift,
 // the V3 late-bid price premium, mainPrize timing, champion automaton, round advancement,
 // the V3 multi-NFT main prize), and `ShadowState` ledgers track every ETH/CST/NFT/donation flow.
 // Every action verifies its exact event set and exact ledger deltas; negative probes assert exact

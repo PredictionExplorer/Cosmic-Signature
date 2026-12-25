@@ -31,59 +31,59 @@ const {
 const { configureRewardAndDeployHostileBidder } = require("../src/AdversarialTestHelpers.js");
 const { testAcrossGameVersions, finishGameRound, bidWithEthAt } = require("../src/GameRoundTestHelpers.js");
 
-/** Checks the derived total duration and elapsed time, including the beginning-price selection. */
-async function assertCstAuctionDurations(game_) {
-	const auction_ = await readCstAuctionState(game_);
-	const beginningPrice_ = (await game_.lastCstBidderAddress()) === hre.ethers.ZeroAddress ?
-		auction_.nextRoundBeginningPrice : auction_.beginningPrice;
+/** Checks the derived total duration and elapsed time, including the selection of the opening price. */
+async function assertCstDutchAuctionDurations(game_) {
+	const dutchAuction_ = await readCstDutchAuctionState(game_);
+	const openingPrice_ = (await game_.lastCstBidderAddress()) === hre.ethers.ZeroAddress ?
+		dutchAuction_.nextRoundOpeningPrice : dutchAuction_.openingPrice;
 	const [duration_, elapsed_] = await game_.getCstDutchAuctionDurations();
-	expect(duration_).equal(getV3CstDutchAuctionDuration(beginningPrice_, auction_.declineMultiplier));
+	expect(duration_).equal(getV3CstDutchAuctionDuration(openingPrice_, dutchAuction_.declineMultiplier));
 
 	// Comment-202610021 applies.
 	if ((await game_.lastBidderAddress()) !== hre.ethers.ZeroAddress) {
-		expect(elapsed_).equal((await getLatestBlockTimestamp()) - auction_.beginningTimeStamp);
+		expect(elapsed_).equal((await getLatestBlockTimestamp()) - dutchAuction_.openingTimeStamp);
 	}
 
 	return duration_;
 }
 
-/** Reads only CST auction parameters that are valid in the current state. */
-async function readCstAuctionState(game_) {
-	const auction_ = {
+/** Reads only CST Dutch auction parameters that are valid in the current state. */
+async function readCstDutchAuctionState(game_) {
+	const dutchAuction_ = {
 		declineMultiplier: await game_.cstBidPriceDeclineMultiplier(),
 		changeDivisor: await game_.cstBidPriceDeclineMultiplierChangeDivisor(),
-		nextRoundBeginningPrice: await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice(),
-		beginningPriceMinLimit: await game_.cstDutchAuctionBeginningBidPriceMinLimit(),
+		nextRoundOpeningPrice: await game_.nextRoundFirstCstDutchAuctionOpeningPrice(),
+		openingPriceMinLimit: await game_.cstDutchAuctionOpeningPriceMinLimit(),
 	};
 
 	// Comment-202610021 applies.
 	if ((await game_.lastCstBidderAddress()) !== hre.ethers.ZeroAddress) {
-		auction_.beginningPrice = await game_.cstDutchAuctionBeginningBidPrice();
+		dutchAuction_.openingPrice = await game_.cstDutchAuctionOpeningPrice();
 	}
 
 	// Comment-202610021 applies.
 	if ((await game_.lastBidderAddress()) !== hre.ethers.ZeroAddress) {
-		auction_.beginningTimeStamp = await game_.cstDutchAuctionBeginningTimeStamp();
+		dutchAuction_.openingTimeStamp = await game_.cstDutchAuctionOpeningTimeStamp();
 	}
 
-	return auction_;
+	return dutchAuction_;
 }
 
 /**
 JS mirror of the V2 ETH Dutch auction price at a given elapsed-since-activation duration.
-@param {bigint} beginningBidPrice_
+@param {bigint} openingPrice_
 @param {bigint} elapsedDuration_
-@param {bigint} auctionDuration_
+@param {bigint} dutchAuctionDuration_
 @param {bigint} endingBidPriceDivisor_
 */
-function ethDutchAuctionPrice(beginningBidPrice_, elapsedDuration_, auctionDuration_, endingBidPriceDivisor_) {
+function ethDutchAuctionPrice(openingPrice_, elapsedDuration_, dutchAuctionDuration_, endingBidPriceDivisor_) {
 	if (elapsedDuration_ <= 0n) {
-		return beginningBidPrice_;
+		return openingPrice_;
 	}
-	const endingBidPrice_ = beginningBidPrice_ / endingBidPriceDivisor_ + 1n;
-	if (elapsedDuration_ < auctionDuration_) {
-		const difference_ = beginningBidPrice_ - endingBidPrice_;
-		return beginningBidPrice_ - difference_ * elapsedDuration_ / auctionDuration_;
+	const endingBidPrice_ = openingPrice_ / endingBidPriceDivisor_ + 1n;
+	if (elapsedDuration_ < dutchAuctionDuration_) {
+		const difference_ = openingPrice_ - endingBidPrice_;
+		return openingPrice_ - difference_ * elapsedDuration_ / dutchAuctionDuration_;
 	}
 	return endingBidPrice_;
 }
@@ -105,7 +105,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 			await waitForTransactionReceipt(game_.connect(contracts_.ownerSigner).setCstBidPriceDeclineMultiplierChangeDivisor(changeDivisor_));
 
 			// Exercise the configured price floor when it exceeds the new duration-based floor.
-			await waitForTransactionReceipt(game_.connect(contracts_.ownerSigner).setCstDutchAuctionBeginningBidPriceMinLimit(100n * 10n ** 18n));
+			await waitForTransactionReceipt(game_.connect(contracts_.ownerSigner).setCstDutchAuctionOpeningPriceMinLimit(100n * 10n ** 18n));
 
 			const mockToken_ = await (await hre.ethers.getContractFactory("FuzzTestMockErc20", bidder_)).deploy();
 			await mockToken_.waitForDeployment();
@@ -132,14 +132,14 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 			];
 			for (const submitBid_ of ethBidSubmissions_) {
 				const expectedMultiplier_ = getV3CstBidPriceDeclineMultiplierAfterEthBid(
-					await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice(),
+					await game_.nextRoundFirstCstDutchAuctionOpeningPrice(),
 					await game_.cstBidPriceDeclineMultiplier(),
 					changeDivisor_
 				);
 				const receipt_ = await waitForTransactionReceipt(submitBid_());
 				expect(await game_.cstBidPriceDeclineMultiplier()).equal(expectedMultiplier_);
 				expect(findParsedEvent(receipt_, game_, "BidPlaced").args.cstBidPriceDeclineMultiplier).equal(expectedMultiplier_);
-				await assertCstAuctionDurations(game_);
+				await assertCstDutchAuctionDurations(game_);
 			}
 
 			const cstBidSubmissions_ = [
@@ -149,23 +149,23 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 			];
 			for (const submitBid_ of cstBidSubmissions_) {
 				const statsBefore_ = await game_.roundStats(await game_.roundNum());
-				const auctionBefore_ = await readCstAuctionState(game_);
-				const durationBefore_ = await assertCstAuctionDurations(game_);
+				const dutchAuctionBefore_ = await readCstDutchAuctionState(game_);
+				const durationBefore_ = await assertCstDutchAuctionDurations(game_);
 				const waitDuration_ = (3n + BigInt(generateRandomUInt32() % 19)) * SECONDS_PER_DAY;
-				await mineAtOrAfter(auctionBefore_.beginningTimeStamp + durationBefore_ + waitDuration_);
-				expect(await readCstAuctionState(game_)).deep.equal(auctionBefore_);
-				expect(await assertCstAuctionDurations(game_)).equal(durationBefore_);
+				await mineAtOrAfter(dutchAuctionBefore_.openingTimeStamp + durationBefore_ + waitDuration_);
+				expect(await readCstDutchAuctionState(game_)).deep.equal(dutchAuctionBefore_);
+				expect(await assertCstDutchAuctionDurations(game_)).equal(durationBefore_);
 				expect(await game_.getNextCstBidPrice()).equal(0n);
 
-				const expectedMultiplier_ = tryReduceValueExponentially(auctionBefore_.declineMultiplier, changeDivisor_);
+				const expectedMultiplier_ = tryReduceValueExponentially(dutchAuctionBefore_.declineMultiplier, changeDivisor_);
 				const receipt_ = await waitForTransactionReceipt(submitBid_());
 				const bidPlaced_ = findParsedEvent(receipt_, game_, "BidPlaced");
 				expect(bidPlaced_.args.paidCstPrice).equal(0n);
 				expect(bidPlaced_.args.cstBidPriceDeclineMultiplier).equal(expectedMultiplier_);
 				expect(await game_.cstBidPriceDeclineMultiplier()).equal(expectedMultiplier_);
-				expect(auctionBefore_.beginningPriceMinLimit).greaterThan(expectedMultiplier_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
-				expect(await game_.cstDutchAuctionBeginningBidPrice()).equal(auctionBefore_.beginningPriceMinLimit);
-				expect(await game_.cstDutchAuctionBeginningTimeStamp()).equal(await blockTimestampOfReceipt(receipt_));
+				expect(dutchAuctionBefore_.openingPriceMinLimit).greaterThan(expectedMultiplier_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
+				expect(await game_.cstDutchAuctionOpeningPrice()).equal(dutchAuctionBefore_.openingPriceMinLimit);
+				expect(await game_.cstDutchAuctionOpeningTimeStamp()).equal(await blockTimestampOfReceipt(receipt_));
 				await assertRoundBidStats(game_, await game_.roundNum(), {
 					numBids: statsBefore_.numBids + 1n,
 					numCstBids: statsBefore_.numCstBids + 1n,
@@ -174,7 +174,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 					maxEthBidPrice: statsBefore_.maxEthBidPrice,
 					maxCstBidPrice: 0n,
 				});
-				await assertCstAuctionDurations(game_);
+				await assertCstDutchAuctionDurations(game_);
 			}
 			await finishGameRound(contracts_, game_);
 		}, 3, 3);
@@ -185,26 +185,26 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 			const ownerGame_ = game_.connect(contracts_.ownerSigner);
 			const bidder_ = contracts_.signers[1];
 			const bidderGame_ = game_.connect(bidder_);
-			const initialMultiplier_ = (await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice()) / (2n * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
+			const initialMultiplier_ = (await game_.nextRoundFirstCstDutchAuctionOpeningPrice()) / (2n * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
 			await waitForTransactionReceipt(ownerGame_.setCstBidPriceDeclineMultiplier(initialMultiplier_));
 
 			// The free bid rewards this same bidder, funding the subsequent paid bids without token impersonation.
 			await waitForTransactionReceipt(ownerGame_.setBidCstRewardAmountMultiplier(1000n * DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER));
 			await activateCurrentRound(game_, contracts_.ownerSigner);
 			await bidWithEthAt(game_, bidder_, (await getLatestBlockTimestamp()) + 1n);
-			const initialAuction_ = await readCstAuctionState(game_);
-			const initialDuration_ = await assertCstAuctionDurations(game_);
-			await setNextBlockTimeToAtLeast(initialAuction_.beginningTimeStamp + initialDuration_);
+			const initialDutchAuction_ = await readCstDutchAuctionState(game_);
+			const initialDuration_ = await assertCstDutchAuctionDurations(game_);
+			await setNextBlockTimeToAtLeast(initialDutchAuction_.openingTimeStamp + initialDuration_);
 			const freeBidReceipt_ = await waitForTransactionReceipt(bidderGame_.bidWithCst(0n, "", 0n));
 			expect(findParsedEvent(freeBidReceipt_, game_, "BidPlaced").args.paidCstPrice).equal(0n);
 
-			const reducedMultiplier_ = tryReduceValueExponentially(initialAuction_.declineMultiplier, initialAuction_.changeDivisor);
-			const beginningPrice_ = reducedMultiplier_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT;
-			expect(beginningPrice_).greaterThan(initialAuction_.beginningPriceMinLimit);
+			const reducedMultiplier_ = tryReduceValueExponentially(initialDutchAuction_.declineMultiplier, initialDutchAuction_.changeDivisor);
+			const openingPrice_ = reducedMultiplier_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT;
+			expect(openingPrice_).greaterThan(initialDutchAuction_.openingPriceMinLimit);
 			expect(await game_.cstBidPriceDeclineMultiplier()).equal(reducedMultiplier_);
-			expect(await game_.cstDutchAuctionBeginningBidPrice()).equal(beginningPrice_);
-			expect(await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice()).equal(beginningPrice_);
-			expect(await assertCstAuctionDurations(game_)).equal(CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
+			expect(await game_.cstDutchAuctionOpeningPrice()).equal(openingPrice_);
+			expect(await game_.nextRoundFirstCstDutchAuctionOpeningPrice()).equal(openingPrice_);
+			expect(await assertCstDutchAuctionDurations(game_)).equal(CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
 			const restartTimeStamp_ = await blockTimestampOfReceipt(freeBidReceipt_);
 			const remainingDurationUntilPremium_ = (await game_.mainPrizeTime()) - (await game_.getRoundLateBidDuration()) - restartTimeStamp_;
 			expect(remainingDurationUntilPremium_).greaterThan(CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
@@ -212,93 +212,93 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 			expect(await game_.getNextCstBidPriceAdvanced(CST_DUTCH_AUCTION_DURATION_MIN_LIMIT)).equal(0n);
 
 			await mineAtOrAfter(restartTimeStamp_ + 1n);
-			const priceAfterOneSecond_ = beginningPrice_ - reducedMultiplier_;
+			const priceAfterOneSecond_ = openingPrice_ - reducedMultiplier_;
 			expect(await game_.getNextCstBidPrice()).equal(priceAfterOneSecond_);
 			await expect(bidderGame_.bidWithCst.staticCall(0n, "", 0n))
 				.revertedWithCustomError(game_, "InsufficientReceivedBidAmount").withArgs(priceAfterOneSecond_, 0n);
 
 			// Bid before half the minimum duration, then again sooner: doubling the paid base price now dominates.
 			for (const elapsedDuration_ of [CST_DUTCH_AUCTION_DURATION_MIN_LIMIT / 2n - 1n, 30n, 1n]) {
-				const auctionBefore_ = await readCstAuctionState(game_);
-				const bidTimeStamp_ = auctionBefore_.beginningTimeStamp + elapsedDuration_;
-				const paidCstPrice_ = auctionBefore_.beginningPrice - elapsedDuration_ * auctionBefore_.declineMultiplier;
-				const newMultiplier_ = tryReduceValueExponentially(auctionBefore_.declineMultiplier, auctionBefore_.changeDivisor);
-				const newBeginningPrice_ = paidCstPrice_ * 2n;
-				expect(newBeginningPrice_).greaterThan(auctionBefore_.beginningPrice);
-				expect(newBeginningPrice_).greaterThan(newMultiplier_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
+				const dutchAuctionBefore_ = await readCstDutchAuctionState(game_);
+				const bidTime_ = dutchAuctionBefore_.openingTimeStamp + elapsedDuration_;
+				const paidCstPrice_ = dutchAuctionBefore_.openingPrice - elapsedDuration_ * dutchAuctionBefore_.declineMultiplier;
+				const newMultiplier_ = tryReduceValueExponentially(dutchAuctionBefore_.declineMultiplier, dutchAuctionBefore_.changeDivisor);
+				const newOpeningPrice_ = paidCstPrice_ * 2n;
+				expect(newOpeningPrice_).greaterThan(dutchAuctionBefore_.openingPrice);
+				expect(newOpeningPrice_).greaterThan(newMultiplier_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
 				expect(await contracts_.cosmicSignatureToken.balanceOf(bidder_.address)).at.least(paidCstPrice_);
-				await setNextBlockTimeToAtLeast(bidTimeStamp_);
+				await setNextBlockTimeToAtLeast(bidTime_);
 				const receipt_ = await waitForTransactionReceipt(bidderGame_.bidWithCst(paidCstPrice_, "", 0n));
 				expect(findParsedEvent(receipt_, game_, "BidPlaced").args.paidCstPrice).equal(paidCstPrice_);
 				expect(await game_.cstBidPriceDeclineMultiplier()).equal(newMultiplier_);
-				expect(await game_.cstDutchAuctionBeginningBidPrice()).equal(newBeginningPrice_);
-				expect(await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice()).equal(beginningPrice_);
-				expect(await assertCstAuctionDurations(game_)).greaterThan(CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
+				expect(await game_.cstDutchAuctionOpeningPrice()).equal(newOpeningPrice_);
+				expect(await game_.nextRoundFirstCstDutchAuctionOpeningPrice()).equal(openingPrice_);
+				expect(await assertCstDutchAuctionDurations(game_)).greaterThan(CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
 			}
 			await finishGameRound(contracts_, game_);
-			expect(await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice()).equal(beginningPrice_);
+			expect(await game_.nextRoundFirstCstDutchAuctionOpeningPrice()).equal(openingPrice_);
 		}, 3, 3);
 	});
 
 	it("accepts the exact CST duration boundary, rejects further increases, and selects current or carried-over price anchors", async function () {
-		let previousRoundBeginningPrice_;
+		let previousRoundOpeningPrice_;
 		await testAcrossGameVersions(async (contracts_, game_) => {
 			const ownerGame_ = game_.connect(contracts_.ownerSigner);
 			const bidder_ = contracts_.signers[1];
-			const beginningPriceBeforeFirstCstBid_ = await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice();
+			const openingPriceBeforeFirstCstBid_ = await game_.nextRoundFirstCstDutchAuctionOpeningPrice();
 			const changeDivisor_ = 100n;
-			const multiplier_ = beginningPriceBeforeFirstCstBid_ / (CST_DUTCH_AUCTION_DURATION_MIN_LIMIT * (changeDivisor_ + 1n)) * (changeDivisor_ + 1n);
+			const multiplier_ = openingPriceBeforeFirstCstBid_ / (CST_DUTCH_AUCTION_DURATION_MIN_LIMIT * (changeDivisor_ + 1n)) * (changeDivisor_ + 1n);
 			const boundaryPrice_ = multiplier_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT;
 			await waitForTransactionReceipt(ownerGame_.setCstBidPriceDeclineMultiplier(multiplier_));
 			await waitForTransactionReceipt(ownerGame_.setCstBidPriceDeclineMultiplierChangeDivisor(changeDivisor_));
-			await waitForTransactionReceipt(ownerGame_.setCstDutchAuctionBeginningBidPriceMinLimit(boundaryPrice_));
+			await waitForTransactionReceipt(ownerGame_.setCstDutchAuctionOpeningPriceMinLimit(boundaryPrice_));
 			await waitForTransactionReceipt(ownerGame_.setBidCstRewardAmountMultiplier(1000n * DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER));
 			await activateCurrentRound(game_, contracts_.ownerSigner);
 
 			const rejectedCandidate_ = tryIncreaseValueExponentially(multiplier_, changeDivisor_);
-			expect(rejectedCandidate_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT).greaterThan(beginningPriceBeforeFirstCstBid_);
-			if (previousRoundBeginningPrice_ !== undefined) {
-				// The previous round's current-auction anchor would incorrectly allow this increase.
-				expect(rejectedCandidate_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT).lessThan(previousRoundBeginningPrice_);
+			expect(rejectedCandidate_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT).greaterThan(openingPriceBeforeFirstCstBid_);
+			if (previousRoundOpeningPrice_ !== undefined) {
+				// The previous round's final CST Dutch auction opening price would incorrectly allow this increase.
+				expect(rejectedCandidate_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT).lessThan(previousRoundOpeningPrice_);
 			}
 			const firstReceipt_ = await bidWithEthAt(game_, bidder_, (await getLatestBlockTimestamp()) + 1n);
 			expect(findParsedEvent(firstReceipt_, game_, "BidPlaced").args.cstBidPriceDeclineMultiplier).equal(multiplier_);
 			expect(await game_.cstBidPriceDeclineMultiplier()).equal(multiplier_);
-			expect(await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice()).equal(beginningPriceBeforeFirstCstBid_);
+			expect(await game_.nextRoundFirstCstDutchAuctionOpeningPrice()).equal(openingPriceBeforeFirstCstBid_);
 
 			// Another ETH bid before the first CST bid must use the same carried-over anchor.
 			const secondReceipt_ = await bidWithEthAt(game_, bidder_, (await getLatestBlockTimestamp()) + 1n);
 			expect(findParsedEvent(secondReceipt_, game_, "BidPlaced").args.cstBidPriceDeclineMultiplier).equal(multiplier_);
-			await setNextBlockTimeToAtLeast((await game_.cstDutchAuctionBeginningTimeStamp()) + (await assertCstAuctionDurations(game_)));
+			await setNextBlockTimeToAtLeast((await game_.cstDutchAuctionOpeningTimeStamp()) + (await assertCstDutchAuctionDurations(game_)));
 			await waitForTransactionReceipt(game_.connect(bidder_).bidWithCst(0n, "", 0n));
 			const reducedMultiplier_ = tryReduceValueExponentially(multiplier_, changeDivisor_);
 			expect(await game_.cstBidPriceDeclineMultiplier()).equal(reducedMultiplier_);
-			expect(await game_.cstDutchAuctionBeginningBidPrice()).equal(boundaryPrice_);
-			expect(await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice()).equal(boundaryPrice_);
+			expect(await game_.cstDutchAuctionOpeningPrice()).equal(boundaryPrice_);
+			expect(await game_.nextRoundFirstCstDutchAuctionOpeningPrice()).equal(boundaryPrice_);
 			expect(tryIncreaseValueExponentially(reducedMultiplier_, changeDivisor_) * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT).equal(boundaryPrice_);
 
 			const equalityReceipt_ = await bidWithEthAt(game_, bidder_, (await getLatestBlockTimestamp()) + 1n);
 			expect(findParsedEvent(equalityReceipt_, game_, "BidPlaced").args.cstBidPriceDeclineMultiplier).equal(multiplier_);
 			expect(await game_.cstBidPriceDeclineMultiplier()).equal(multiplier_);
-			expect(await assertCstAuctionDurations(game_)).equal(CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
+			expect(await assertCstDutchAuctionDurations(game_)).equal(CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
 
 			const ethBidPriceBefore_ = await game_.nextEthBidPrice();
 			const rejectionReceipt_ = await bidWithEthAt(game_, bidder_, (await getLatestBlockTimestamp()) + 1n);
 			expect(findParsedEvent(rejectionReceipt_, game_, "BidPlaced").args.cstBidPriceDeclineMultiplier).equal(multiplier_);
 			expect(await game_.cstBidPriceDeclineMultiplier()).equal(multiplier_);
 			expect(await game_.nextEthBidPrice()).equal(tryIncreaseValueExponentially(ethBidPriceBefore_, await game_.ethBidPriceIncreaseDivisor()) + 1n);
-			expect(await game_.cstDutchAuctionBeginningBidPrice()).equal(boundaryPrice_);
-			expect(await assertCstAuctionDurations(game_)).equal(CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
+			expect(await game_.cstDutchAuctionOpeningPrice()).equal(boundaryPrice_);
+			expect(await assertCstDutchAuctionDurations(game_)).equal(CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
 
 			// A prompt paid CST bid doubles the current anchor without changing the next-round anchor.
-			const bidTimeStamp_ = (await getLatestBlockTimestamp()) + 1n;
-			const cstPrice_ = boundaryPrice_ - (bidTimeStamp_ - await game_.cstDutchAuctionBeginningTimeStamp()) * multiplier_;
+			const bidTime_ = (await getLatestBlockTimestamp()) + 1n;
+			const cstPrice_ = boundaryPrice_ - (bidTime_ - await game_.cstDutchAuctionOpeningTimeStamp()) * multiplier_;
 			expect(await contracts_.cosmicSignatureToken.balanceOf(bidder_.address)).at.least(cstPrice_);
-			await setNextBlockTimeToAtLeast(bidTimeStamp_);
+			await setNextBlockTimeToAtLeast(bidTime_);
 			const cstReceipt_ = await waitForTransactionReceipt(game_.connect(bidder_).bidWithCst(cstPrice_, "", 0n));
 			expect(findParsedEvent(cstReceipt_, game_, "BidPlaced").args.paidCstPrice).equal(cstPrice_);
-			expect(await game_.cstDutchAuctionBeginningBidPrice()).equal(cstPrice_ * 2n);
-			expect(await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice()).equal(boundaryPrice_);
+			expect(await game_.cstDutchAuctionOpeningPrice()).equal(cstPrice_ * 2n);
+			expect(await game_.nextRoundFirstCstDutchAuctionOpeningPrice()).equal(boundaryPrice_);
 			await bidWithEthAt(game_, bidder_, (await getLatestBlockTimestamp()) + 1n);
 			expect(await game_.cstBidPriceDeclineMultiplier()).equal(multiplier_);
 			expect(rejectedCandidate_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT).greaterThan(boundaryPrice_);
@@ -306,9 +306,9 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 			const acceptedReceipt_ = await bidWithEthAt(game_, bidder_, (await getLatestBlockTimestamp()) + 1n);
 			expect(findParsedEvent(acceptedReceipt_, game_, "BidPlaced").args.cstBidPriceDeclineMultiplier).equal(rejectedCandidate_);
 			expect(await game_.cstBidPriceDeclineMultiplier()).equal(rejectedCandidate_);
-			previousRoundBeginningPrice_ = await game_.cstDutchAuctionBeginningBidPrice();
+			previousRoundOpeningPrice_ = await game_.cstDutchAuctionOpeningPrice();
 			await finishGameRound(contracts_, game_);
-			expect(await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice()).equal(boundaryPrice_);
+			expect(await game_.nextRoundFirstCstDutchAuctionOpeningPrice()).equal(boundaryPrice_);
 		}, 3, 3);
 	});
 
@@ -317,40 +317,40 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 			const ownerGame_ = game_.connect(contracts_.ownerSigner);
 			const bidder_ = contracts_.signers[1];
 			const changeDivisor_ = 100n;
-			const beginningPriceBeforeFirstCstBid_ = await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice();
-			const initialMultiplier_ = beginningPriceBeforeFirstCstBid_ / (2n * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
+			const openingPriceBeforeFirstCstBid_ = await game_.nextRoundFirstCstDutchAuctionOpeningPrice();
+			const initialMultiplier_ = openingPriceBeforeFirstCstBid_ / (2n * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
 			const multiplierAfterEthBid_ = tryIncreaseValueExponentially(initialMultiplier_, changeDivisor_);
 			const multiplierAfterCstBid_ = tryReduceValueExponentially(multiplierAfterEthBid_, changeDivisor_);
 			const rejectedCandidate_ = tryIncreaseValueExponentially(multiplierAfterCstBid_, changeDivisor_);
 			const minimumPrice_ = rejectedCandidate_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT - 1n;
 			await waitForTransactionReceipt(ownerGame_.setCstBidPriceDeclineMultiplier(initialMultiplier_));
 			await waitForTransactionReceipt(ownerGame_.setCstBidPriceDeclineMultiplierChangeDivisor(changeDivisor_));
-			await waitForTransactionReceipt(ownerGame_.setCstDutchAuctionBeginningBidPriceMinLimit(minimumPrice_));
+			await waitForTransactionReceipt(ownerGame_.setCstDutchAuctionOpeningPriceMinLimit(minimumPrice_));
 			await activateCurrentRound(game_, contracts_.ownerSigner);
-			expect(multiplierAfterEthBid_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT).lessThan(beginningPriceBeforeFirstCstBid_);
+			expect(multiplierAfterEthBid_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT).lessThan(openingPriceBeforeFirstCstBid_);
 			await bidWithEthAt(game_, bidder_, (await getLatestBlockTimestamp()) + 1n);
 			expect(await game_.cstBidPriceDeclineMultiplier()).equal(multiplierAfterEthBid_);
-			await setNextBlockTimeToAtLeast((await game_.cstDutchAuctionBeginningTimeStamp()) + (await assertCstAuctionDurations(game_)));
+			await setNextBlockTimeToAtLeast((await game_.cstDutchAuctionOpeningTimeStamp()) + (await assertCstDutchAuctionDurations(game_)));
 			await waitForTransactionReceipt(game_.connect(bidder_).bidWithCst(0n, "", 0n));
 			expect(await game_.cstBidPriceDeclineMultiplier()).equal(multiplierAfterCstBid_);
-			expect(await game_.cstDutchAuctionBeginningBidPrice()).equal(minimumPrice_);
+			expect(await game_.cstDutchAuctionOpeningPrice()).equal(minimumPrice_);
 			expect(getV3CstDutchAuctionDuration(minimumPrice_, rejectedCandidate_)).equal(CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
 			expect(rejectedCandidate_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT).equal(minimumPrice_ + 1n);
 
 			const receipt_ = await bidWithEthAt(game_, bidder_, (await getLatestBlockTimestamp()) + 1n);
 			expect(findParsedEvent(receipt_, game_, "BidPlaced").args.cstBidPriceDeclineMultiplier).equal(multiplierAfterCstBid_);
 			expect(await game_.cstBidPriceDeclineMultiplier()).equal(multiplierAfterCstBid_);
-			let duration_ = await assertCstAuctionDurations(game_);
+			let duration_ = await assertCstDutchAuctionDurations(game_);
 			expect(duration_).greaterThan(CST_DUTCH_AUCTION_DURATION_MIN_LIMIT);
 
 			// The fixed price floor prevents consecutive free bids from keeping the duration pinned to three minutes.
 			for (let bidIndex_ = 0; bidIndex_ < 3; ++ bidIndex_) {
 				const multiplierBefore_ = await game_.cstBidPriceDeclineMultiplier();
-				await setNextBlockTimeToAtLeast((await game_.cstDutchAuctionBeginningTimeStamp()) + duration_);
+				await setNextBlockTimeToAtLeast((await game_.cstDutchAuctionOpeningTimeStamp()) + duration_);
 				await waitForTransactionReceipt(game_.connect(bidder_).bidWithCst(0n, "", 0n));
 				expect(await game_.cstBidPriceDeclineMultiplier()).equal(tryReduceValueExponentially(multiplierBefore_, changeDivisor_));
-				expect(await game_.cstDutchAuctionBeginningBidPrice()).equal(minimumPrice_);
-				const newDuration_ = await assertCstAuctionDurations(game_);
+				expect(await game_.cstDutchAuctionOpeningPrice()).equal(minimumPrice_);
+				const newDuration_ = await assertCstDutchAuctionDurations(game_);
 				expect(newDuration_).greaterThan(duration_);
 				duration_ = newDuration_;
 			}
@@ -358,21 +358,21 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 		}, 3, 3);
 	});
 
-	it("advances CST auction elapsed duration and price through long bid-free waits without changing its total duration", async function () {
+	it("advances CST Dutch auction elapsed duration and price through long bid-free waits without changing its total duration", async function () {
 		await testAcrossGameVersions(async (contracts_, game_) => {
 			await activateCurrentRound(game_, contracts_.ownerSigner);
 			await bidWithEthAt(game_, contracts_.signers[1], (await getLatestBlockTimestamp()) + 10n);
-			const auction_ = await readCstAuctionState(game_);
-			const duration_ = await assertCstAuctionDurations(game_);
+			const dutchAuction_ = await readCstDutchAuctionState(game_);
+			const duration_ = await assertCstDutchAuctionDurations(game_);
 
 			// The price reaches zero before the premium window, so these quotes equal the premium-free price.
-			expect(auction_.beginningTimeStamp + duration_).lessThan((await game_.mainPrizeTime()) - (await game_.getRoundLateBidDuration()));
+			expect(dutchAuction_.openingTimeStamp + duration_).lessThan((await game_.mainPrizeTime()) - (await game_.getRoundLateBidDuration()));
 			for (const elapsed_ of [1n, duration_ / 2n, duration_ - 1n, duration_, duration_ + (3n + BigInt(generateRandomUInt32() % 19)) * SECONDS_PER_DAY]) {
-				await mineAtOrAfter(auction_.beginningTimeStamp + elapsed_);
-				expect(await readCstAuctionState(game_)).deep.equal(auction_);
-				expect(await assertCstAuctionDurations(game_)).equal(duration_);
+				await mineAtOrAfter(dutchAuction_.openingTimeStamp + elapsed_);
+				expect(await readCstDutchAuctionState(game_)).deep.equal(dutchAuction_);
+				expect(await assertCstDutchAuctionDurations(game_)).equal(duration_);
 				const price_ = await game_.getNextCstBidPrice();
-				expect(price_).equal(getV3CstBidPrice(auction_.nextRoundBeginningPrice, elapsed_, auction_.declineMultiplier));
+				expect(price_).equal(getV3CstBidPrice(dutchAuction_.nextRoundOpeningPrice, elapsed_, dutchAuction_.declineMultiplier));
 				if (elapsed_ < duration_) {
 					expect(price_).greaterThan(0n);
 				} else {
@@ -383,61 +383,61 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 		}, 3, 3);
 	});
 
-	it("preserves CST auction parameters across unrelated actions and claims while selecting the next round's beginning price", async function () {
+	it("preserves CST Dutch auction parameters across unrelated actions and claims while selecting the next round's opening price", async function () {
 		const contracts_ = await deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3();
 		const game_ = contracts_.cosmicSignatureGameV3Proxy;
 		const ownerGame_ = game_.connect(contracts_.ownerSigner);
 		const bidder1_ = contracts_.signers[1];
 		const bidder2_ = contracts_.signers[2];
-		const initialAuction_ = await readCstAuctionState(game_);
+		const initialDutchAuction_ = await readCstDutchAuctionState(game_);
 		await waitForTransactionReceipt(ownerGame_.setBidMessageLengthMaxLimit((await game_.bidMessageLengthMaxLimit()) + 1n));
-		expect(await readCstAuctionState(game_)).deep.equal(initialAuction_);
+		expect(await readCstDutchAuctionState(game_)).deep.equal(initialDutchAuction_);
 		await activateCurrentRound(game_, contracts_.ownerSigner);
-		expect(await readCstAuctionState(game_)).deep.equal(initialAuction_);
+		expect(await readCstDutchAuctionState(game_)).deep.equal(initialDutchAuction_);
 		await bidWithEthAt(game_, bidder1_, (await getLatestBlockTimestamp()) + 10n);
 		await mineAtOrAfter((await getLatestBlockTimestamp()) + 10n * SECONDS_PER_DAY);
 		await waitForTransactionReceipt(game_.connect(bidder2_).bidWithCst(0n, "", 0n));
 
-		// The first CST bid rewards bidder1 and sets the next-round beginning price to the greater floor.
-		// A paid second CST bid makes the current and next-round beginning prices different.
+		// The first CST bid rewards bidder1 and sets the next-round opening price to the greater floor.
+		// A paid second CST bid makes the current and next-round opening prices different.
 		const paidCstPrice_ = await game_.getNextCstBidPriceAdvanced(1n);
 		expect(paidCstPrice_).greaterThan(0n);
 		expect(await contracts_.cosmicSignatureToken.balanceOf(bidder1_.address)).greaterThan(paidCstPrice_);
 		await setNextBlockTimeToAtLeast((await getLatestBlockTimestamp()) + 1n);
 		await waitForTransactionReceipt(game_.connect(bidder1_).bidWithCst(paidCstPrice_, "", 0n));
-		const auction_ = await readCstAuctionState(game_);
-		expect(auction_.beginningPrice).greaterThan(auction_.nextRoundBeginningPrice);
-		const currentDuration_ = await assertCstAuctionDurations(game_);
+		const dutchAuction_ = await readCstDutchAuctionState(game_);
+		expect(dutchAuction_.openingPrice).greaterThan(dutchAuction_.nextRoundOpeningPrice);
+		const currentDuration_ = await assertCstDutchAuctionDurations(game_);
 		for (const donate_ of [
 			() => game_.connect(bidder2_).donateEth({value: 1n,}),
 			() => game_.connect(bidder2_).donateEthWithInfo("{}", {value: 1n,}),
 		]) {
 			await waitForTransactionReceipt(donate_());
-			expect(await readCstAuctionState(game_)).deep.equal(auction_);
-			expect(await assertCstAuctionDurations(game_)).equal(currentDuration_);
+			expect(await readCstDutchAuctionState(game_)).deep.equal(dutchAuction_);
+			expect(await assertCstDutchAuctionDurations(game_)).equal(currentDuration_);
 		}
 		const roundNum_ = await game_.roundNum();
 		await setNextBlockTimeToAtLeast(await game_.mainPrizeTime());
 		await waitForTransactionReceipt(game_.connect(bidder1_).claimMainPrize());
 		expect(await game_.roundNum()).equal(roundNum_ + 1n);
 		expect(await game_.lastCstBidderAddress()).equal(hre.ethers.ZeroAddress);
-		expect(auction_).include(await readCstAuctionState(game_));
-		const nextDuration_ = await assertCstAuctionDurations(game_);
+		expect(dutchAuction_).include(await readCstDutchAuctionState(game_));
+		const nextDuration_ = await assertCstDutchAuctionDurations(game_);
 		expect(nextDuration_).lessThan(currentDuration_);
 		await activateCurrentRound(game_, contracts_.ownerSigner);
-		expect(auction_).include(await readCstAuctionState(game_));
-		expect(await assertCstAuctionDurations(game_)).equal(nextDuration_);
+		expect(dutchAuction_).include(await readCstDutchAuctionState(game_));
+		expect(await assertCstDutchAuctionDurations(game_)).equal(nextDuration_);
 		await mineAtOrAfter((await getLatestBlockTimestamp()) + 7n * SECONDS_PER_DAY);
 		await waitForTransactionReceipt(ownerGame_.halveEthDutchAuctionEndingBidPrice());
-		expect(auction_).include(await readCstAuctionState(game_));
-		expect(await assertCstAuctionDurations(game_)).equal(nextDuration_);
+		expect(dutchAuction_).include(await readCstDutchAuctionState(game_));
+		expect(await assertCstDutchAuctionDurations(game_)).equal(nextDuration_);
 		await bidWithEthAt(game_, bidder2_, (await getLatestBlockTimestamp()) + 10n);
 		expect(await game_.cstBidPriceDeclineMultiplier()).equal(
-		getV3CstBidPriceDeclineMultiplierAfterEthBid(auction_.nextRoundBeginningPrice, auction_.declineMultiplier, auction_.changeDivisor)
+		getV3CstBidPriceDeclineMultiplierAfterEthBid(dutchAuction_.nextRoundOpeningPrice, dutchAuction_.declineMultiplier, dutchAuction_.changeDivisor)
 	);
-		expect(await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice()).equal(auction_.nextRoundBeginningPrice);
-		expect(await game_.cstDutchAuctionBeginningTimeStamp()).equal(await getLatestBlockTimestamp());
-		await assertCstAuctionDurations(game_);
+		expect(await game_.nextRoundFirstCstDutchAuctionOpeningPrice()).equal(dutchAuction_.nextRoundOpeningPrice);
+		expect(await game_.cstDutchAuctionOpeningTimeStamp()).equal(await getLatestBlockTimestamp());
+		await assertCstDutchAuctionDurations(game_);
 	});
 
 	it("allows random combinations of ETH, receive(), and CST bids within one block", async function () {
@@ -445,7 +445,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 			const token_ = contracts_.cosmicSignatureToken;
 
 			// Make all three bidders rich enough in CST for even the worst-case random sequence of 30 CST bids,
-			// whose auction beginning price can double after each bid.
+			// whose Dutch auction opening price can double after each bid.
 			await waitForTransactionReceipt(
 				game_.connect(contracts_.ownerSigner).setBidCstRewardAmountMultiplier(
 					600_000_000_000n * DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER
@@ -463,7 +463,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 			expect(await token_.balanceOf(bidder1_.address)).greaterThan(0n);
 			expect(await token_.balanceOf(bidder2_.address)).greaterThan(0n);
 			expect(await token_.balanceOf(bidder3_.address)).greaterThan(0n);
-			const ethDutchAuctionBeginningBidPrice_ = await game_.ethDutchAuctionBeginningBidPrice();
+			const ethDutchAuctionOpeningPrice_ = await game_.ethDutchAuctionOpeningPrice();
 			const gameAddress_ = await game_.getAddress();
 			const bidders_ = [bidder1_, bidder2_, bidder3_];
 			const bidTypes_ = ["ETH", "receive", "CST"];
@@ -479,7 +479,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 			// [/Comment-202609061]
 			for (let iterationIndex_ = 0; iterationIndex_ < 10; ++ iterationIndex_) {
 				const bidTypeCombination_ = bidders_.map(() => bidTypes_[generateRandomUInt32() % bidTypes_.length]);
-				const timeStamp_ = (await getLatestBlockTimestamp()) + 100n;
+				const bidTime_ = (await getLatestBlockTimestamp()) + 100n;
 
 				/** @type {bigint} */
 				const ethBidPrice_ = await game_.getNextEthBidPriceAdvanced(100n);
@@ -507,7 +507,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 				let transactionResponses_;
 				try {
 					await hre.ethers.provider.send("evm_setAutomine", [false,]);
-					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(timeStamp_),]);
+					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 
 					// Comment-202609061 applies to this combination.
 					transactionResponses_ = [];
@@ -550,7 +550,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 						expectedBidRaffleWeight_ = tryIncreaseValueExponentially(expectedBidRaffleWeight_, ethBidPriceIncreaseDivisor_) + 1n;
 					}
 				}
-				expect(await game_.ethDutchAuctionBeginningBidPrice(), combinationDescription_).equal(ethDutchAuctionBeginningBidPrice_);
+				expect(await game_.ethDutchAuctionOpeningPrice(), combinationDescription_).equal(ethDutchAuctionOpeningPrice_);
 			}
 			await finishGameRound(contracts_, game_);
 		}, 3, 3);
@@ -565,7 +565,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 
 			const bidder_ = contracts_.signers[1];
 
-			// Slow the CST price decline down, so that the 200 CST beginning bid price carried over from V1
+			// Slow the CST price decline down, so that the 200 CST opening price carried over from V1
 			// declines to zero only after ~55 hours. That makes the CST bid price still nonzero within the late bid premium window,
 			// which opens ~24 hours into the round, so the CST premium section below can sample nonzero prices.
 			await waitForTransactionReceipt(game_.connect(contracts_.ownerSigner).setCstBidPriceDeclineMultiplier(10n ** 15n));
@@ -581,7 +581,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 				const [ethDutchAuctionDuration_, elapsed_,] = await game_.getEthDutchAuctionDurations();
 				const expectedPurePrice_ =
 					ethDutchAuctionPrice(
-						await game_.ethDutchAuctionBeginningBidPrice(),
+						await game_.ethDutchAuctionOpeningPrice(),
 						elapsed_,
 						ethDutchAuctionDuration_,
 						await game_.ethDutchAuctionEndingBidPriceDivisor()
@@ -704,16 +704,16 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 
 				// Underpaying with the premium-free price must revert.
 				{
-					const bidTs_ = mainPrizeTime_ - roundLateBidDuration_ / 2n;
-					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTs_),]);
+					const bidTime_ = mainPrizeTime_ - roundLateBidDuration_ / 2n;
+					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 					await expect(game_.connect(bidder_).bidWithEth(-1n, "", 0n, {value: ethBidPriceBase_,}))
 						.revertedWithCustomError(game_, "InsufficientReceivedBidAmount");
 				}
 
-				// Paying the premium-adjusted price at the next timestamp must succeed.
+				// Paying the premium-adjusted price one second later must succeed.
 				{
-					const bidTs_ = mainPrizeTime_ - roundLateBidDuration_ / 2n + 1n;
-					const durationUntilMainPrize_ = mainPrizeTime_ - bidTs_;
+					const bidTime_ = mainPrizeTime_ - roundLateBidDuration_ / 2n + 1n;
+					const durationUntilMainPrize_ = mainPrizeTime_ - bidTime_;
 					const adjustedPrice_ =
 						addRoundLateBidPricePremiumAmountIfNeeded(
 							ethBidPriceBase_,
@@ -724,7 +724,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 							exponent_
 						);
 					expect(adjustedPrice_).greaterThan(ethBidPriceBase_);
-					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTs_),]);
+					await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 					const transactionReceipt_ =
 						await waitForTransactionReceipt(game_.connect(bidder_).bidWithEth(-1n, "", 0n, {value: adjustedPrice_,}));
 					let bidPlacedLog_;
@@ -751,12 +751,12 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 
 			{
 				// No CST bid has been placed in this round, so the CST price declines from
-				// `nextRoundFirstCstDutchAuctionBeginningBidPrice` (200 CST carried over from V1's initialization)
+				// `nextRoundFirstCstDutchAuctionOpeningPrice` (200 CST carried over from V1's initialization)
 				// since the first bid of the round. With the slowed-down decline rate configured above,
 				// that decline covers the whole premium window with nonzero prices.
 				expect(await game_.lastCstBidderAddress()).equal(hre.ethers.ZeroAddress);
-				const cstDutchAuctionBeginningTimeStamp_ = await game_.cstDutchAuctionBeginningTimeStamp();
-				const cstDutchAuctionBeginningBidPrice_ = await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice();
+				const cstDutchAuctionOpeningTimeStamp_ = await game_.cstDutchAuctionOpeningTimeStamp();
+				const cstDutchAuctionOpeningPrice_ = await game_.nextRoundFirstCstDutchAuctionOpeningPrice();
 				const cstBidPriceDeclineMultiplier_ = await game_.cstBidPriceDeclineMultiplier();
 				/** @type {bigint} */
 				const mainPrizeTime_ = await game_.mainPrizeTime();
@@ -766,8 +766,8 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 				// The decline must overlap the whole premium window, and its derived duration getter must agree.
 				{
 					const cstDutchAuctionDerivedDuration_ =
-						(cstDutchAuctionBeginningBidPrice_ + (cstBidPriceDeclineMultiplier_ - 1n)) / cstBidPriceDeclineMultiplier_;
-					expect(cstDutchAuctionBeginningTimeStamp_ + cstDutchAuctionDerivedDuration_).greaterThan(mainPrizeTime_ + 60n);
+						(cstDutchAuctionOpeningPrice_ + (cstBidPriceDeclineMultiplier_ - 1n)) / cstBidPriceDeclineMultiplier_;
+					expect(cstDutchAuctionOpeningTimeStamp_ + cstDutchAuctionDerivedDuration_).greaterThan(mainPrizeTime_ + 60n);
 					expect((await game_.getCstDutchAuctionDurations())[0]).equal(cstDutchAuctionDerivedDuration_);
 				}
 
@@ -780,11 +780,11 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 					0n,
 					-60n,
 				]) {
-					const sampleTs_ = mainPrizeTime_ - durationUntilMainPrize_;
+					const sampleTime_ = mainPrizeTime_ - durationUntilMainPrize_;
 
 					// The V3 premium-free CST bid price declines linearly at `cstBidPriceDeclineMultiplier` per second.
 					const cstBidPriceBase_ =
-						cstDutchAuctionBeginningBidPrice_ - (sampleTs_ - cstDutchAuctionBeginningTimeStamp_) * cstBidPriceDeclineMultiplier_;
+						cstDutchAuctionOpeningPrice_ - (sampleTime_ - cstDutchAuctionOpeningTimeStamp_) * cstBidPriceDeclineMultiplier_;
 					expect(cstBidPriceBase_).greaterThan(0n);
 
 					const adjustedCstPrice_ =
@@ -797,7 +797,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 							exponent_
 						);
 					expect(
-						await game_.getNextCstBidPriceAdvanced(sampleTs_ - ts_),
+						await game_.getNextCstBidPriceAdvanced(sampleTime_ - ts_),
 						`CST premium mismatch at durationUntilMainPrize == ${durationUntilMainPrize_}`
 					).equal(adjustedCstPrice_);
 					if (durationUntilMainPrize_ <= 0n) {
@@ -821,9 +821,9 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 			const token_ = contracts_.cosmicSignatureToken;
 			const [bidder1_, bidder2_] = contracts_.signers.slice(1, 3);
 
-			// Keep the first CST auction open for twice this round's initial duration until main-prize.
+			// Keep the first CST Dutch auction open for twice this round's initial duration until main-prize.
 			const cstBidPriceDeclineMultiplier_ =
-				(await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice()) /
+				(await game_.nextRoundFirstCstDutchAuctionOpeningPrice()) /
 				(2n * (await game_.getInitialDurationUntilMainPrize()));
 			expect(cstBidPriceDeclineMultiplier_).greaterThan(0n);
 			await waitForTransactionReceipt(game_.connect(contracts_.ownerSigner).setCstBidPriceDeclineMultiplier(cstBidPriceDeclineMultiplier_));
@@ -868,7 +868,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 			const mainPrizeTimeIncrement_ = await game_.mainPrizeTimeIncrementInMicroSeconds();
 			const lateDuration_ = await game_.getRoundLateBidDuration();
 			const increaseDivisor_ = await game_.ethBidPriceIncreaseDivisor();
-			const ethAuctionBeginningPrice_ = await game_.ethDutchAuctionBeginningBidPrice();
+			const ethDutchAuctionOpeningPrice_ = await game_.ethDutchAuctionOpeningPrice();
 			let cumulativeWeight_ = (await game_.getBidInfoAt(roundNum_, 0n)).raffleCumulativeWeight;
 
 			// Exercise deep-window ETH and receive bids, then an NFT-assisted bid past the deadline.
@@ -876,9 +876,9 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 				const bidder_ = (bidType_ === "NFT") ? bidder2_ : bidder1_;
 				const ethBidPriceBase_ = await game_.nextEthBidPrice();
 				const mainPrizeTime_ = await game_.mainPrizeTime();
-				const bidTimeStamp_ = mainPrizeTime_ + ((bidType_ === "NFT") ? 123n : -lateDuration_ / 8n);
+				const bidTime_ = mainPrizeTime_ + ((bidType_ === "NFT") ? 123n : -lateDuration_ / 8n);
 				const adjustedPrice_ = addRoundLateBidPricePremiumAmountIfNeeded(
-					ethBidPriceBase_, mainPrizeTime_ - bidTimeStamp_, lateDuration_, mainPrizeTimeIncrement_
+					ethBidPriceBase_, mainPrizeTime_ - bidTime_, lateDuration_, mainPrizeTimeIncrement_
 				);
 				expect(adjustedPrice_).greaterThan(ethBidPriceBase_ * 2n);
 				const quotedPrice_ = (bidType_ === "NFT") ? (adjustedPrice_ + 1n) / 2n : adjustedPrice_;
@@ -895,7 +895,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 				// const spentBefore_ = (await game_.getBidderTotalSpentAmounts(roundNum_, bidder_.address))[0];
 				const spentBefore_ = (await game_.biddersInfo(roundNum_, bidder_.address)).totalSpentEthAmount;
 				const gameBalanceBefore_ = await hre.ethers.provider.getBalance(gameAddress_);
-				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTimeStamp_),]);
+				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 				const receipt_ = await waitForTransactionReceipt(
 					(bidType_ === "receive") ?
 					bidder_.sendTransaction({ to: gameAddress_, value: sentAmount_, maxFeePerGas: gasPrice_, maxPriorityFeePerGas: gasPrice_, }) :
@@ -913,7 +913,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 				const newEthBidPriceBase_ = tryIncreaseValueExponentially(ethBidPriceBase_, increaseDivisor_) + 1n;
 				expect(await game_.nextEthBidPrice()).equal(newEthBidPriceBase_);
 				expect(await game_.getNextEthBidPrice()).equal(newEthBidPriceBase_);
-				expect(await game_.ethDutchAuctionBeginningBidPrice()).equal(ethAuctionBeginningPrice_);
+				expect(await game_.ethDutchAuctionOpeningPrice()).equal(ethDutchAuctionOpeningPrice_);
 				cumulativeWeight_ += ethBidPriceBase_;
 				// expect((await game_.getBidInfoAt(roundNum_, (await game_.getTotalNumBids(roundNum_)) - 1n)).raffleCumulativeWeight)
 				// 	.equal(cumulativeWeight_);
@@ -922,18 +922,18 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 			}
 
 			// Only the first CST bid sets the next round's anchor; neither reset includes a premium.
-			let nextRoundCstBeginningPrice_;
+			let nextRoundCstOpeningPrice_;
 			for (let bidIndex_ = 0; bidIndex_ < 2; ++ bidIndex_) {
 				const ethBidPriceBase_ = await game_.nextEthBidPrice();
 				const mainPrizeTime_ = await game_.mainPrizeTime();
-				const bidTimeStamp_ = mainPrizeTime_ - lateDuration_ / 4n;
-				const beginningPrice_ = (bidIndex_ === 0) ?
-					await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice() : await game_.cstDutchAuctionBeginningBidPrice();
-				const cstBidPriceBase_ = beginningPrice_ -
-					(bidTimeStamp_ - await game_.cstDutchAuctionBeginningTimeStamp()) * (await game_.cstBidPriceDeclineMultiplier());
+				const bidTime_ = mainPrizeTime_ - lateDuration_ / 4n;
+				const openingPrice_ = (bidIndex_ === 0) ?
+					await game_.nextRoundFirstCstDutchAuctionOpeningPrice() : await game_.cstDutchAuctionOpeningPrice();
+				const cstBidPriceBase_ = openingPrice_ -
+					(bidTime_ - await game_.cstDutchAuctionOpeningTimeStamp()) * (await game_.cstBidPriceDeclineMultiplier());
 				expect(cstBidPriceBase_).greaterThan(0n);
 				const adjustedPrice_ = addRoundLateBidPricePremiumAmountIfNeeded(
-					cstBidPriceBase_, mainPrizeTime_ - bidTimeStamp_, lateDuration_, mainPrizeTimeIncrement_
+					cstBidPriceBase_, mainPrizeTime_ - bidTime_, lateDuration_, mainPrizeTimeIncrement_
 				);
 				expect(adjustedPrice_).greaterThan(cstBidPriceBase_);
 				const bidder_ = (bidIndex_ === 0) ? bidder1_ : bidder2_;
@@ -946,7 +946,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 				const balanceBefore_ = await token_.balanceOf(bidder_.address);
 				// const spentBefore_ = (await game_.getBidderTotalSpentAmounts(roundNum_, bidder_.address))[1];
 				const spentBefore_ = (await game_.biddersInfo(roundNum_, bidder_.address)).totalSpentCstAmount;
-				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTimeStamp_),]);
+				await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 				const receipt_ = await waitForTransactionReceipt(game_.connect(bidder_).bidWithCst(adjustedPrice_, "", 0n));
 				expect(findParsedEvent(receipt_, game_, "BidPlaced").args.paidCstPrice).equal(adjustedPrice_);
 				expect(balanceBefore_ - await token_.balanceOf(bidder_.address)).equal(adjustedPrice_);
@@ -958,16 +958,16 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 				if (adjustedPrice_ > expectedStats_.maxCstBidPrice) expectedStats_.maxCstBidPrice = adjustedPrice_;
 				await assertRoundBidStats(game_, roundNum_, expectedStats_);
 				const minLimit_ = maxBigInt(
-					await game_.cstDutchAuctionBeginningBidPriceMinLimit(),
+					await game_.cstDutchAuctionOpeningPriceMinLimit(),
 					(await game_.cstBidPriceDeclineMultiplier()) * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT
 				);
-				const newBeginningPrice_ = maxBigInt(cstBidPriceBase_ * 2n, minLimit_);
-				expect(await game_.cstDutchAuctionBeginningBidPrice()).equal(newBeginningPrice_);
-				expect(await game_.getNextCstBidPrice()).equal(newBeginningPrice_);
+				const newOpeningPrice_ = maxBigInt(cstBidPriceBase_ * 2n, minLimit_);
+				expect(await game_.cstDutchAuctionOpeningPrice()).equal(newOpeningPrice_);
+				expect(await game_.getNextCstBidPrice()).equal(newOpeningPrice_);
 				if (bidIndex_ === 0) {
-					nextRoundCstBeginningPrice_ = newBeginningPrice_;
+					nextRoundCstOpeningPrice_ = newOpeningPrice_;
 				}
-				expect(await game_.nextRoundFirstCstDutchAuctionBeginningBidPrice()).equal(nextRoundCstBeginningPrice_);
+				expect(await game_.nextRoundFirstCstDutchAuctionOpeningPrice()).equal(nextRoundCstOpeningPrice_);
 				expect(await game_.nextEthBidPrice()).equal(ethBidPriceBase_);
 				cumulativeWeight_ += ethBidPriceBase_;
 				// expect((await game_.getBidInfoAt(roundNum_, (await game_.getTotalNumBids(roundNum_)) - 1n)).raffleCumulativeWeight)
@@ -1006,22 +1006,22 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 		// Keep the round inactive while advancing past the derived end of the CST Dutch auction.
 		// At that point the zero CST price cannot mask the attempted reward mint to `address(0)`.
 		let latestTimeStamp_ = await getLatestBlockTimestamp();
-		const cstDutchAuctionEndTimeStamp_ =
-			(await game_.cstDutchAuctionBeginningTimeStamp()) + (await game_.getCstDutchAuctionDurations())[0];
-		let bidTimeStamp_ = (cstDutchAuctionEndTimeStamp_ > latestTimeStamp_) ? cstDutchAuctionEndTimeStamp_ : latestTimeStamp_ + 1n;
-		await waitForTransactionReceipt(game_.connect(contracts_.ownerSigner).setRoundActivationTime(bidTimeStamp_ + 1_000n));
+		const cstDutchAuctionEndTime_ =
+			(await game_.cstDutchAuctionOpeningTimeStamp()) + (await game_.getCstDutchAuctionDurations())[0];
+		let bidTime_ = (cstDutchAuctionEndTime_ > latestTimeStamp_) ? cstDutchAuctionEndTime_ : latestTimeStamp_ + 1n;
+		await waitForTransactionReceipt(game_.connect(contracts_.ownerSigner).setRoundActivationTime(bidTime_ + 1_000n));
 		latestTimeStamp_ = await getLatestBlockTimestamp();
-		if (bidTimeStamp_ <= latestTimeStamp_) {
-			bidTimeStamp_ = latestTimeStamp_ + 1n;
+		if (bidTime_ <= latestTimeStamp_) {
+			bidTime_ = latestTimeStamp_ + 1n;
 		}
 
-		const currentTimeOffset_ = bidTimeStamp_ - latestTimeStamp_;
+		const currentTimeOffset_ = bidTime_ - latestTimeStamp_;
 		expect(await game_.getNextCstBidPriceAdvanced(currentTimeOffset_)).equal(0n);
 		expect(await game_.getBidCstRewardAmountAdvanced(currentTimeOffset_)).greaterThan(0n);
 		expect(await game_.getDurationUntilRoundActivation()).greaterThan(0n);
 		const totalSupplyBefore_ = await token_.totalSupply();
 
-		await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTimeStamp_),]);
+		await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(bidTime_),]);
 		await expect(game_.connect(bidder_).bidWithCst(hre.ethers.MaxUint256, "", 0n))
 			.revertedWithCustomError(token_, "ERC20InvalidReceiver")
 			.withArgs(hre.ethers.ZeroAddress);

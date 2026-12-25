@@ -59,11 +59,11 @@ library CosmicSignatureConstants {
 	uint256 internal constant FIRST_ROUND_INITIAL_ETH_BID_PRICE = 0.0001 ether;
 
 	/// @notice Comment-202503084 relates.
-	uint256 internal constant ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER = 2;
+	uint256 internal constant ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER = 2;
 
 	/// @notice Default `ethDutchAuctionEndingBidPriceDivisor`.
 	/// Comment-202501063 applies.
-	uint256 internal constant DEFAULT_ETH_DUTCH_AUCTION_ENDING_BID_PRICE_DIVISOR = 100 * ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
+	uint256 internal constant DEFAULT_ETH_DUTCH_AUCTION_ENDING_BID_PRICE_DIVISOR = 100 * ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER;
 
 	/// @notice Default `ethBidPriceIncreaseDivisor`.
 	uint256 internal constant DEFAULT_ETH_BID_PRICE_INCREASE_DIVISOR = 100;
@@ -105,22 +105,22 @@ library CosmicSignatureConstants {
 	/// @notice
 	/// [Comment-202611053]
 	/// In V3+, minimum allowed CST Dutch auction duration when a CST bid restarts it.
-	/// Without this limit, a potentially possible CST bid at a low price can restart the Dutch auction at a beginning price
+	/// Without this limit, a potentially possible CST bid at a low price can restart the Dutch auction at an opening price
 	/// that becomes too low or zero in a second or two, allowing many low or free CST bids short one after another
-	/// before the reductions of `cstBidPriceDeclineMultiplier` lengthen the auction enough. To clarify,
+	/// before the reductions of `cstBidPriceDeclineMultiplier` lengthen the Dutch auction enough. To clarify,
 	/// when CST Dutch auction duration is too short and there are few bidders, the bidders will likely be unable
 	/// to place bids fast enough before bid price becomes too low, so a longer minimum allowed CST Dutch auction duration
 	/// gives them more time.
-	/// On a CST bid, the next CST Dutch auction beginning bid price is at least `cstBidPriceDeclineMultiplier` times this duration.
+	/// On a CST bid, the next CST Dutch auction opening price is at least `cstBidPriceDeclineMultiplier` times this duration.
 	/// ETH bids skip `cstBidPriceDeclineMultiplier` increases that would make CST Dutch auction duration under this limit.
-	/// The first CST Dutch auction of a round can still be shorter because `nextRoundFirstCstDutchAuctionBeginningBidPrice` floor
+	/// The first CST Dutch auction of a round can still be shorter because `nextRoundFirstCstDutchAuctionOpeningPrice` floor
 	/// was calculated when `cstBidPriceDeclineMultiplier` could be smaller.
 	/// [/Comment-202611053]
 	/// @dev
 	/// [Comment-202611052]
 	/// According to Comment-202611053, ETH bids limit increases of `cstBidPriceDeclineMultiplier`
-	/// using the applicable CST Dutch auction beginning bid price
-	/// (`cstDutchAuctionBeginningBidPrice` or `nextRoundFirstCstDutchAuctionBeginningBidPrice`),
+	/// using the applicable CST Dutch auction opening price
+	/// (`cstDutchAuctionOpeningPrice` or `nextRoundFirstCstDutchAuctionOpeningPrice`),
 	/// which, according to Comment-202605199, itself is limited.
 	/// The `CST_DUTCH_AUCTION_DURATION_MIN_LIMIT`-based price floor
 	/// cannot itself cause unbounded `cstBidPriceDeclineMultiplier` growth. Therefore, under realistic conditions,
@@ -132,16 +132,16 @@ library CosmicSignatureConstants {
 	uint256 internal constant CST_DUTCH_AUCTION_DURATION_MIN_LIMIT = 3 minutes;
 
 	/// @notice Comment-202411066 relates.
-	uint256 internal constant CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER = 2;
+	uint256 internal constant CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER = 2;
 
-	/// @notice Initial `nextRoundFirstCstDutchAuctionBeginningBidPrice`.
-	/// In V2-, default `cstDutchAuctionBeginningBidPriceMinLimit`.
-	/// See also: `DEFAULT_CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MIN_LIMIT_V3`.
-	uint256 internal constant DEFAULT_CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MIN_LIMIT = 2 * DEFAULT_BID_CST_REWARD_AMOUNT;
+	/// @notice Initial `nextRoundFirstCstDutchAuctionOpeningPrice`.
+	/// In V2-, default `cstDutchAuctionOpeningPriceMinLimit`.
+	/// See also: `DEFAULT_CST_DUTCH_AUCTION_OPENING_PRICE_MIN_LIMIT_V3`.
+	uint256 internal constant DEFAULT_CST_DUTCH_AUCTION_OPENING_PRICE_MIN_LIMIT = 2 * DEFAULT_BID_CST_REWARD_AMOUNT;
 
-	/// @notice In V3+, default `cstDutchAuctionBeginningBidPriceMinLimit`.
-	/// See also: `DEFAULT_CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MIN_LIMIT`.
-	uint256 internal constant DEFAULT_CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MIN_LIMIT_V3 = INITIAL_BID_CST_REWARD_AMOUNT_PER_MINUTE;
+	/// @notice In V3+, default `cstDutchAuctionOpeningPriceMinLimit`.
+	/// See also: `DEFAULT_CST_DUTCH_AUCTION_OPENING_PRICE_MIN_LIMIT`.
+	uint256 internal constant DEFAULT_CST_DUTCH_AUCTION_OPENING_PRICE_MIN_LIMIT_V3 = INITIAL_BID_CST_REWARD_AMOUNT_PER_MINUTE;
 
 	/// @notice In V3+, initial `CosmicSignatureGameStorageV3Base.cstBidPriceDeclineMultiplier`.
 	uint256 internal constant INITIAL_CST_BID_PRICE_DECLINE_MULTIPLIER = (DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER + INITIAL_MAIN_PRIZE_TIME_INCREMENT * MICROSECONDS_PER_SECOND / 2) / (INITIAL_MAIN_PRIZE_TIME_INCREMENT * MICROSECONDS_PER_SECOND);

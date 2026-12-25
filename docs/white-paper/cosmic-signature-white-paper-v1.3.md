@@ -150,7 +150,7 @@ that operation changes both the floor divisor and window duration divisor.
 
 ## 3.2 Extending the clock
 
-The opening Gesture sets the deadline to the current timestamp plus
+The opening Gesture sets the deadline to the current time plus
 `floor(I / initialDurationUntilMainPrizeDivisor)`, approximately one day at
 initial settings. Every subsequent Gesture adds `floor(I / 1,000,000)` seconds
 to the stored deadline.
@@ -210,7 +210,7 @@ the late premium increases the next base cost or selection weight.
 
 ## 4.2 The CST Calibration Window
 
-Let `B` be the current window's beginning cost, `a` its beginning timestamp,
+Let `B` be the current window's opening cost, `a` its opening timestamp,
 `m` the decline rate in CST smallest units per second, and `t` the current time.
 The V3 base cost is:
 
@@ -246,7 +246,7 @@ unchanged) and restarts the window at:
 
 ```text
 new B = max(2 * premium-free CST base cost,
-            configured beginning-cost minimum,
+            configured opening-cost minimum,
             updated rate * 180)
 ```
 
@@ -255,12 +255,12 @@ rate-based floor gives a restarted window a theoretical duration of at least
 three minutes. It is **not a cooldown**: another Gesture can arrive immediately,
 and the safeguard does not promise three minutes of remaining time after an
 ETH rate adjustment. The first window of a later cycle can be shorter because
-its carried-over beginning cost was established at an earlier rate.
+its carried-over opening cost was established at an earlier rate.
 
-The beginning cost created by the first CST Gesture in a cycle is carried into
+The opening cost created by the first CST Gesture in a cycle is carried into
 the next cycle's first CST window. The decline rate also carries between cycles.
-If a cycle has no CST Gesture, its carried beginning cost stays unchanged.
-The carried beginning cost is also preserved when upgrading to V3.
+If a cycle has no CST Gesture, its carried opening cost stays unchanged.
+The carried opening cost is also preserved when upgrading to V3.
 
 At sufficient elapsed time the base cost reaches zero. A zero-cost CST Gesture
 remains valid, and a zero base also produces zero late premium. Gas and other
@@ -712,7 +712,7 @@ V1 introduced the cycles, ETH and CST participation, recognition tracks,
 selections, Anchoring, and supporting contracts. Its default Participation CST
 was a flat 100 CST paid to the participant making each Gesture. Its CST window
 duration was derived from the cycle increment. Overtime Gestures set the new
-deadline from the later of the old deadline and the current timestamp, then
+deadline from the later of the old deadline and the current time, then
 added an increment. The launch default for the main finalization exclusivity
 timeout was one day.
 
@@ -792,7 +792,7 @@ V3 has been deployed from the `v3-deployment` branch. Its
 | Opening Participation CST | Calculated from activation time | None |
 | Late-cycle cost | No premium | Capped eighth-power premium under default settings |
 | CST window adaptation | Stored duration, divisor 250 | Decline rate, divisor 100, with duration safeguards |
-| Configured CST beginning minimum | 200 CST | 1 CST plus the rate-based restart floor |
+| Configured CST minimum opening cost | 200 CST | 1 CST plus the rate-based restart floor |
 | Participant selection weights | One equal entry per Gesture | Contemporary ETH base cost |
 | Main NFTs | 1 | 3 |
 | Typical total NFTs | 24 | 26 |
@@ -842,7 +842,7 @@ later public call.
 
 Initialization sets the new pricing variables, linear CST multiplier, ETH
 percentages, and main NFT count. It overwrites the specified V2 configuration
-values. It preserves the cycle increment, the carried first CST beginning
+values. It preserves the cycle increment, the carried first CST opening
 cost, existing timeouts, next-cycle delay, and component addresses. It emits
 the initialization event rather than a separate change event for each rewritten
 setting. Clients must read the resulting configuration.
@@ -947,7 +947,7 @@ assumed to reproduce every historical deployment.
 | ETH opening floor divisor | 200, retained |
 | CST decline-rate change divisor | 100, initialized |
 | CST initial decline rate | 16,666,666,666,666,667 smallest units per second |
-| CST beginning-cost minimum | 1 CST, initialized |
+| CST opening-cost minimum | 1 CST, initialized |
 | CST restart duration safeguard | 180 seconds, constant |
 | Linear Participation CST multiplier | `6 * 10^25`, initialized |
 | Late-window duration divisor | 3,000,000, initialized |

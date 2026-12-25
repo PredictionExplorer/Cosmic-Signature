@@ -439,20 +439,20 @@ const hardhatUserConfig = {
 			// Block timestamp increment is always 1 second and is not configurable, with caveats described in the issue 3.
 			// Issue 1. So we cannot easily test adjacent blocks with equal timestamps.
 			// 
-			// Issue 2.  Hardhat Network advances the next block timestamp to at least the current system time.
-			// As a result, if `loadFixture` was already called, after it's called again, the next block timestamp can leap by many seconds
+			// Issue 2.  Hardhat Network advances the next block time to at least the current system time.
+			// As a result, if `loadFixture` was already called, after it's called again, the next block time can leap by many seconds
 			// from the "latest" block timestamp.
 			// If that's undesirable, these are possible options to prevent that.
-			// (1) Set the next block timestamp to the "latest" block timestamp plus 1.
+			// (1) Set the next block time to the "latest" block timestamp plus 1.
 			// (2) Mine a dummy block.
-			// (3) For a more deterministic behavior, set the next block timestamp to a constant in the future and mine a dummy block,
+			// (3) For a more deterministic behavior, set the next block time to a constant in the future and mine a dummy block,
 			//     which we do near Comment-202510198.
 			// 
 			// Issue 3. Even if the last block timestamp is ahead of the current system time,
-			// the next block timestamp will be increased by the number of times the system time reached the beginning of a second
+			// the next block time will be increased by the number of times the system time reached the beginning of a second
 			// since the last block was mined.
 			// Calling the "evm_increaseTime" JSON RPC method will add its argument to the above value.
-			// Additionally, the next block timestamp will be forced to be bigger than the last one by at least 1,
+			// Additionally, the next block time will be forced to be bigger than the last one by at least 1,
 			// although that functionality can be disabled by the `allowBlocksWithSameTimestamp` parameter.
 			// So to increase the chance of deterministic behavior when the current system time is approaching the beginning of a second,
 			// we must wait until the next second and then subtract 1 (or more) from the value we are to pass to "evm_increaseTime".

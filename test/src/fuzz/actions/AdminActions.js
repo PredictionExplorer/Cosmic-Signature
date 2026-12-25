@@ -67,14 +67,14 @@ const adminActions = [
 			ctx_.isRoundInactiveNow() &&
 			ctx_.model.roundNum > 0n &&
 			ctx_.model.lastBidderAddress === "0x0000000000000000000000000000000000000000" &&
-			ctx_.model.ethDutchAuctionBeginningBidPrice > 0n,
+			ctx_.model.ethDutchAuctionOpeningPrice > 0n,
 		run: async (ctx_) => {
 			const { engine, model, contracts, ledger } = ctx_;
 			// Needs the ETH Dutch auction to have fully elapsed at the action timestamp.
 			const minTs_ = model.roundActivationTime + model.getEthDutchAuctionDuration() + 2n;
 			const ts_ = engine.clampTs(minTs_ + engine.randomBigIntRange(1n, 600n));
 			// The action is selected while the round is inactive, but its transaction is mined after the
-			// auction ends. No bid may have been placed; the method does not require an inactive round.
+			// Dutch auction ends. No bid may have been placed; the method does not require an inactive round.
 			if (ts_ >= model.roundActivationTime && model.roundActivationTime > engine.lastTs) {
 				// `_onlyBeforeBidPlacedInRound` holds (no bids). The method itself does not require inactivity.
 			}
@@ -87,7 +87,7 @@ const adminActions = [
 			});
 			if ( ! result_.ok ) {
 				// Acceptable owner-action reverts (atomic, no state change), so the model is left untouched:
-				//  - `InvalidOperationInCurrentState` if the auction had not fully elapsed in this block.
+				//  - `InvalidOperationInCurrentState` if the Dutch auction had not fully elapsed in this block.
 				//  - A panic from checked divisor doubling (Comment-202508192) or division by zero.
 				//    Other arithmetic checks are enabled only in SMTChecker builds.
 				const acceptable_ = result_.revert.name === "InvalidOperationInCurrentState" || result_.revert.kind === "panic";
@@ -142,12 +142,12 @@ function buildSafeMutations(ctx_) {
 	add_("setEthDutchAuctionEndingBidPriceDivisor", BigInt(engine.randomIntRange(50, 400)), (m_, v_) => { m_.ethDutchAuctionEndingBidPriceDivisor = v_; });
 	add_("setEthDutchAuctionDurationDivisor", BigInt(engine.randomIntRange(2, 100)), (m_, v_) => { m_.ethDutchAuctionDurationDivisor = v_; });
 	add_("setEthBidRefundAmountInGasToSwallowMaxLimit", BigInt(engine.randomIntRange(0, 20000)), (m_, v_) => { m_.ethBidRefundAmountInGasToSwallowMaxLimit = v_; });
-	add_("setCstDutchAuctionBeginningBidPriceMinLimit", BigInt(engine.randomIntRange(1, 500)) * 10n ** 18n, (m_, v_) => {
-		m_.cstDutchAuctionBeginningBidPriceMinLimit = v_;
+	add_("setCstDutchAuctionOpeningPriceMinLimit", BigInt(engine.randomIntRange(1, 500)) * 10n ** 18n, (m_, v_) => {
+		m_.cstDutchAuctionOpeningPriceMinLimit = v_;
 
 		// // Comment-202607016 applies.
-		// if (v_ > m_.nextRoundFirstCstDutchAuctionBeginningBidPrice) {
-		// 	m_.nextRoundFirstCstDutchAuctionBeginningBidPrice = v_;
+		// if (v_ > m_.nextRoundFirstCstDutchAuctionOpeningPrice) {
+		// 	m_.nextRoundFirstCstDutchAuctionOpeningPrice = v_;
 		// }
 	});
 	add_("setBidMessageLengthMaxLimit", BigInt(engine.randomIntRange(64, 400)), (m_, v_) => { m_.bidMessageLengthMaxLimit = v_; });

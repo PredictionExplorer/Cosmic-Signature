@@ -124,7 +124,7 @@ abstract contract MainPrizeV2Base is
 			++ roundNum;
 
 			// // Comment-202501307 applies.
-			// cstDutchAuctionBeginningBidPrice = nextRoundFirstCstDutchAuctionBeginningBidPrice;
+			// cstDutchAuctionOpeningPrice = nextRoundFirstCstDutchAuctionOpeningPrice;
 
 			_setMainPrizeTimeIncrementInMicroSeconds(CosmicSignatureHelpers.tryIncreaseValueExponentially(mainPrizeTimeIncrementInMicroSeconds, mainPrizeTimeIncrementIncreaseDivisor));
 
