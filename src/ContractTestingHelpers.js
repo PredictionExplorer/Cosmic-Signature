@@ -61,12 +61,12 @@ async function loadFixtureDeployContractsForTesting(roundActivationTime) {
 		const nextBlockDate = new Date(hre.network.config.initialDate);
 		
 		nextBlockDate.setUTCFullYear(nextBlockDate.getUTCFullYear() + 10);
-		const nextBlockTimeStamp = Math.trunc(nextBlockDate.getTime() / 1000);
-		// console.info("%d", nextBlockTimeStamp);
+		const nextBlockTime = Math.trunc(nextBlockDate.getTime() / 1000);
+		// console.info("%d", nextBlockTime);
 
 		// Issue. Currently, this doesn't fail due to the new timestamp not being in the future from the latest block.
 		// Otherwise we would need a loop adding 10 years and trying on each iteration until succeeded.
-		await hre.ethers.provider.send("evm_setNextBlockTimestamp", [nextBlockTimeStamp,]);
+		await hre.ethers.provider.send("evm_setNextBlockTimestamp", [nextBlockTime,]);
 	}
 
 	// // Comment-202507202 applies.

@@ -42,9 +42,9 @@ interface ISystemEvents {
 	/// @param newValue The new value.
 	event CstDutchAuctionDurationDivisorChanged(uint256 newValue);
 
-	/// @notice Emitted when `cstDutchAuctionBeginningBidPriceMinLimit` is changed.
+	/// @notice Emitted when `cstDutchAuctionOpeningPriceMinLimit` is changed.
 	/// @param newValue The new value.
-	event CstDutchAuctionBeginningBidPriceMinLimitChanged(uint256 newValue);
+	event CstDutchAuctionOpeningPriceMinLimitChanged(uint256 newValue);
 
 	/// @notice Emitted when `bidMessageLengthMaxLimit` is changed.
 	/// @param newValue The new value.

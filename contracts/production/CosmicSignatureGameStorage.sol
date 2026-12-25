@@ -159,20 +159,21 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// See also: `halveEthDutchAuctionEndingBidPrice`.
 	uint256 public ethDutchAuctionDurationDivisor;
 
-	/// @notice ETH Dutch auction beginning bid price.
+	/// @notice ETH Dutch auction opening price.
 	/// [Comment-202503084]
-	/// We increse this based on `ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER`.
+	/// We calculate this using `ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER`.
 	/// [/Comment-202503084]
 	/// After contract deployment, this variable remains zero until we assign a valid value to it.
 	/// On the first bid of each bidding round (which is required to be ETH), we assign a valid value to this variable.
 	/// Comment-202501063 relates.
-	uint256 public ethDutchAuctionBeginningBidPrice;
+	/// @custom:oz-renamed-from ethDutchAuctionBeginningBidPrice
+	uint256 public ethDutchAuctionOpeningPrice;
 
 	/// @notice
 	/// [Comment-202501063]
-	/// We calculate ETH Dutch auction ending bid price by dividing `ethDutchAuctionBeginningBidPrice` by this.
-	/// Note that, according to Comment-202503084, `ethDutchAuctionBeginningBidPrice` has already been multiplied by
-	/// `CosmicSignatureConstants.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER`.
+	/// We calculate ETH Dutch auction ending bid price by dividing `ethDutchAuctionOpeningPrice` by this.
+	/// Note that, according to Comment-202503084, `ethDutchAuctionOpeningPrice` has already been multiplied by
+	/// `CosmicSignatureConstants.ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER`.
 	/// [/Comment-202501063]
 	/// Comment-202411064 applies.
 	/// See also: `halveEthDutchAuctionEndingBidPrice`.
@@ -195,9 +196,10 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// Comment-202411064 applies.
 	uint256 public ethBidRefundAmountInGasToSwallowMaxLimit;
 
-	/// @notice When the current CST Dutch auction began.
+	/// @notice When the current CST Dutch auction opened.
 	/// Comment-202501022 applies.
-	uint256 public cstDutchAuctionBeginningTimeStamp;
+	/// @custom:oz-renamed-from cstDutchAuctionBeginningTimeStamp
+	uint256 public cstDutchAuctionOpeningTimeStamp;
 
 	/// @notice
 	/// [Comment-202501025]
@@ -207,23 +209,26 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// Comment-202411064 applies.
 	uint256 public cstDutchAuctionDurationDivisor;
 
-	/// @notice CST Dutch auction beginning bid price.
+	/// @notice CST Dutch auction opening price.
 	/// [Comment-202411066]
-	/// We increse this based on `CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER`.
-	/// We don't let this fall below `cstDutchAuctionBeginningBidPriceMinLimit`.
+	/// We calculate this using `CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER`.
+	/// We don't let this fall below `cstDutchAuctionOpeningPriceMinLimit`.
 	/// [/Comment-202411066]
 	/// This variable becomes valid when someone places a CST bid in the current bidding round.
 	/// @dev This value is based on an actual price someone pays, therefore Comment-202412033 applies.
-	uint256 public cstDutchAuctionBeginningBidPrice;
+	/// @custom:oz-renamed-from cstDutchAuctionBeginningBidPrice
+	uint256 public cstDutchAuctionOpeningPrice;
 
-	/// @notice Next bidding round first CST Dutch auction beginning bid price.
+	/// @notice Opening price of the next round's first CST Dutch auction.
 	/// Comment-202504212 applies.
-	uint256 public nextRoundFirstCstDutchAuctionBeginningBidPrice;
+	/// @custom:oz-renamed-from nextRoundFirstCstDutchAuctionBeginningBidPrice
+	uint256 public nextRoundFirstCstDutchAuctionOpeningPrice;
 
 	/// @notice Comment-202411066 relates.
 	/// Comment-202411064 applies.
 	/// Comment-202504212 relates.
-	uint256 public cstDutchAuctionBeginningBidPriceMinLimit;
+	/// @custom:oz-renamed-from cstDutchAuctionBeginningBidPriceMinLimit
+	uint256 public cstDutchAuctionOpeningPriceMinLimit;
 
 	/// @notice Each Random Walk NFT is allowed to be used for bidding only once.
 	/// If an item of this array at a particular index is a nonzero it means the NFT with that ID has already been used for bidding.

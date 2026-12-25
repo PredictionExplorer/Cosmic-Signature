@@ -580,23 +580,23 @@ async function assertDutchAuctionViewsSanity(gameProxy_) {
 		const [cstTotal_, cstElapsed_] = await gameProxy_.getCstDutchAuctionDurations();
 		const cstElapsedB_ = BigInt(cstElapsed_);
 		if (cstTotal_ > 0n && cstElapsedB_ >= 0n) {
-			const cstBeginTs_ = await gameProxy_.cstDutchAuctionBeginningTimeStamp();
-			if (cstBeginTs_ <= blockTs_) {
-				const expectedElapsed_ = blockTs_ - cstBeginTs_;
+			const cstDutchAuctionOpeningTimeStamp_ = await gameProxy_.cstDutchAuctionOpeningTimeStamp();
+			if (cstDutchAuctionOpeningTimeStamp_ <= blockTs_) {
+				const expectedElapsed_ = blockTs_ - cstDutchAuctionOpeningTimeStamp_;
 				expect(
 					cstElapsedB_,
-					"getCstDutchAuctionDurations elapsed should match block.timestamp - cstDutchAuctionBeginningTimeStamp"
+					"getCstDutchAuctionDurations elapsed should match block.timestamp - cstDutchAuctionOpeningTimeStamp"
 				).to.equal(expectedElapsed_);
 			}
 		}
 		const lastCst_ = await gameProxy_.lastCstBidderAddress();
 		const nextCst_ = await gameProxy_.getNextCstBidPrice();
-		const cstBeginning_ = await gameProxy_.cstDutchAuctionBeginningBidPrice();
-		if (lastCst_ !== hre.ethers.ZeroAddress && nextCst_ > 0n && cstBeginning_ > 0n) {
+		const cstDutchAuctionOpeningPrice_ = await gameProxy_.cstDutchAuctionOpeningPrice();
+		if (lastCst_ !== hre.ethers.ZeroAddress && nextCst_ > 0n && cstDutchAuctionOpeningPrice_ > 0n) {
 			expect(
 				nextCst_,
-				"active CST Dutch decay implies next price <= current beginning bid price"
-			).to.be.lte(cstBeginning_);
+				"active CST Dutch auction implies next price <= current opening price"
+			).to.be.lte(cstDutchAuctionOpeningPrice_);
 		}
 	} catch {
 		// Skip CST Dutch checks if any getter reverts.
@@ -605,16 +605,16 @@ async function assertDutchAuctionViewsSanity(gameProxy_) {
 		const lastEth_ = await gameProxy_.lastBidderAddress();
 		const activation_ = await gameProxy_.roundActivationTime();
 		if (lastEth_ === hre.ethers.ZeroAddress && blockTs_ >= activation_) {
-			const ethBeginning_ = await gameProxy_.ethDutchAuctionBeginningBidPrice();
-			if (ethBeginning_ > 0n) {
+			const ethDutchAuctionOpeningPrice_ = await gameProxy_.ethDutchAuctionOpeningPrice();
+			if (ethDutchAuctionOpeningPrice_ > 0n) {
 				const [, ethElapsed_] = await gameProxy_.getEthDutchAuctionDurations();
 				const ethElapsedB_ = BigInt(ethElapsed_);
 				if (ethElapsedB_ > 0n) {
 					const nextEth_ = await gameProxy_.getNextEthBidPrice();
 					expect(
 						nextEth_,
-						"ETH Dutch after activation with no bids yet: price should not exceed beginning bid price"
-					).to.be.lte(ethBeginning_);
+						"ETH Dutch auction after activation with no bids yet: price should not exceed opening price"
+					).to.be.lte(ethDutchAuctionOpeningPrice_);
 				}
 			}
 		}
@@ -1077,10 +1077,10 @@ describe("FuzzTest", function () {
 			const delta_ = range_ > 0n ? generateRandomUInt256FromSeedWrapper(randomSeedWrapper_) % range_ : 0n;
 			const seconds_ = minB_ + delta_;
 			const latestBlock_ = await hre.ethers.provider.getBlock("latest");
-			const newTimestamp_ = BigInt(latestBlock_.timestamp) + seconds_;
-			await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(newTimestamp_)]);
+			const nextBlockTime_ = BigInt(latestBlock_.timestamp) + seconds_;
+			await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(nextBlockTime_)]);
 			await hre.ethers.provider.send("evm_mine");
-			return Number(newTimestamp_);
+			return Number(nextBlockTime_);
 		};
 
 		/**

@@ -53,9 +53,9 @@ abstract contract SystemManagement is
 		emit CstDutchAuctionDurationDivisorChanged(newValue_);
 	}
 
-	function setCstDutchAuctionBeginningBidPriceMinLimit(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
-		cstDutchAuctionBeginningBidPriceMinLimit = newValue_;
-		emit CstDutchAuctionBeginningBidPriceMinLimitChanged(newValue_);
+	function setCstDutchAuctionOpeningPriceMinLimit(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
+		cstDutchAuctionOpeningPriceMinLimit = newValue_;
+		emit CstDutchAuctionOpeningPriceMinLimitChanged(newValue_);
 	}
 
 	function setBidMessageLengthMaxLimit(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {

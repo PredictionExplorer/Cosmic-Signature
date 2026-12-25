@@ -28,10 +28,10 @@ async function createCosmicSignatureGameProxySimulator(
 	// #region
 
 	const FIRST_ROUND_INITIAL_ETH_BID_PRICE = 10n ** (18n - 4n);
-	const ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER = 2n;
-	const DEFAULT_ETH_DUTCH_AUCTION_ENDING_BID_PRICE_DIVISOR = 100n * ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
+	const ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER = 2n;
+	const DEFAULT_ETH_DUTCH_AUCTION_ENDING_BID_PRICE_DIVISOR = 100n * ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER;
 	const RANDOM_WALK_NFT_BID_PRICE_DIVISOR = 2n;
-	const CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER = 2n;
+	const CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER = 2n;
 
 	// #endregion
 	// #region
@@ -74,19 +74,19 @@ async function createCosmicSignatureGameProxySimulator(
 		roundActivationTime: await contracts_.cosmicSignatureGameProxy.roundActivationTime(),
 		ethDutchAuctionDurationDivisor: (60n * 60n * 1_000_000n + (2n * 24n * 60n * 60n) / 2n) / (2n * 24n * 60n * 60n),
 		FIRST_ROUND_INITIAL_ETH_BID_PRICE,
-		ethDutchAuctionBeginningBidPrice: 0n,
-		ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER,
+		ethDutchAuctionOpeningPrice: 0n,
+		ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER,
 		ethDutchAuctionEndingBidPriceDivisor: DEFAULT_ETH_DUTCH_AUCTION_ENDING_BID_PRICE_DIVISOR,
 		nextEthBidPrice: 0n,
 		ethBidPriceIncreaseDivisor: 100n,
 		RANDOM_WALK_NFT_BID_PRICE_DIVISOR,
 		ethBidRefundAmountInGasToSwallowMaxLimit: 6843n,
-		cstDutchAuctionBeginningTimeStamp: 0n,
+		cstDutchAuctionOpeningTimeStamp: 0n,
 		cstDutchAuctionDurationDivisor: (60n * 60n * 1_000_000n + (24n * 60n * 60n / 2n) / 2n) / (24n * 60n * 60n / 2n),
-		cstDutchAuctionBeginningBidPrice: 0n,
-		CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER,
-		nextRoundFirstCstDutchAuctionBeginningBidPrice: 200n * 10n ** 18n,
-		cstDutchAuctionBeginningBidPriceMinLimit: 200n * 10n ** 18n,
+		cstDutchAuctionOpeningPrice: 0n,
+		CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER,
+		nextRoundFirstCstDutchAuctionOpeningPrice: 200n * 10n ** 18n,
+		cstDutchAuctionOpeningPriceMinLimit: 200n * 10n ** 18n,
 
 		/**
 		[Comment-202504221]
@@ -548,7 +548,7 @@ async function createCosmicSignatureGameProxySimulator(
 			this.biddersInfo[bidderAddress_].totalSpentEthAmount += paidEthPrice_;
 			if (this.lastBidderAddress == hre.ethers.ZeroAddress) {
 				// console.info("%s", `202505115 ${hre.ethers.formatEther(ethBidPrice_)}`);
-				this.ethDutchAuctionBeginningBidPrice = ethBidPrice_ * this.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
+				this.ethDutchAuctionOpeningPrice = ethBidPrice_ * this.ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER;
 			} else {
 				// console.info("%s", "202505126");
 			}
@@ -558,7 +558,7 @@ async function createCosmicSignatureGameProxySimulator(
 			this.cosmicSignatureTokenSimulator.mint(bidderAddress_, this.bidCstRewardAmount, contracts_, transactionReceipt_, eventIndexWrapper_);
 
 			if (this.lastBidderAddress == hre.ethers.ZeroAddress) {
-				this.cstDutchAuctionBeginningTimeStamp = BigInt(transactionBlock_.timestamp);
+				this.cstDutchAuctionOpeningTimeStamp = BigInt(transactionBlock_.timestamp);
 				this.mainPrizeTime = BigInt(transactionBlock_.timestamp) + this.getInitialDurationUntilMainPrize();
 				assertEvent(
 					transactionReceipt_.logs[eventIndexWrapper_.value],
@@ -595,7 +595,7 @@ async function createCosmicSignatureGameProxySimulator(
 			expect(typeof currentTimeOffset_).equal("bigint");
 			let nextEthBidPrice_;
 			if (this.lastBidderAddress == hre.ethers.ZeroAddress) {
-				nextEthBidPrice_ = this.ethDutchAuctionBeginningBidPrice;
+				nextEthBidPrice_ = this.ethDutchAuctionOpeningPrice;
 				if (nextEthBidPrice_ == 0n) {
 					// console.info("%s", "202505127");
 					nextEthBidPrice_ = this.FIRST_ROUND_INITIAL_ETH_BID_PRICE;
@@ -734,15 +734,15 @@ async function createCosmicSignatureGameProxySimulator(
 			this.cosmicSignatureTokenSimulator.mint(bidderAddress_, this.bidCstRewardAmount, contracts_, transactionReceipt_, eventIndexWrapper_);
 
 			this.biddersInfo[bidderAddress_].totalSpentCstAmount += paidCstPrice_;
-			this.cstDutchAuctionBeginningTimeStamp = BigInt(transactionBlock_.timestamp);
-			let newCstDutchAuctionBeginningBidPrice_ = paidCstPrice_ * this.CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
-			if (newCstDutchAuctionBeginningBidPrice_ < this.cstDutchAuctionBeginningBidPriceMinLimit) {
-				newCstDutchAuctionBeginningBidPrice_ = this.cstDutchAuctionBeginningBidPriceMinLimit;
+			this.cstDutchAuctionOpeningTimeStamp = BigInt(transactionBlock_.timestamp);
+			let newCstDutchAuctionOpeningPrice_ = paidCstPrice_ * this.CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER;
+			if (newCstDutchAuctionOpeningPrice_ < this.cstDutchAuctionOpeningPriceMinLimit) {
+				newCstDutchAuctionOpeningPrice_ = this.cstDutchAuctionOpeningPriceMinLimit;
 			}
-			this.cstDutchAuctionBeginningBidPrice = newCstDutchAuctionBeginningBidPrice_;
+			this.cstDutchAuctionOpeningPrice = newCstDutchAuctionOpeningPrice_;
 			if (this.lastCstBidderAddress == hre.ethers.ZeroAddress) {
 				// Comment-202504212 applies.
-				this.nextRoundFirstCstDutchAuctionBeginningBidPrice = newCstDutchAuctionBeginningBidPrice_;
+				this.nextRoundFirstCstDutchAuctionOpeningPrice = newCstDutchAuctionOpeningPrice_;
 			}
 			this.lastCstBidderAddress = bidderAddress_;
 			expect(this.lastBidderAddress).not.equal(hre.ethers.ZeroAddress);
@@ -774,10 +774,10 @@ async function createCosmicSignatureGameProxySimulator(
 			// console.info("%s", "202505134");
 
 			// Comment-202501307 relates and/or applies.
-			const cstDutchAuctionBeginningBidPrice_ =
-				(this.lastCstBidderAddress == hre.ethers.ZeroAddress) ? this.nextRoundFirstCstDutchAuctionBeginningBidPrice : this.cstDutchAuctionBeginningBidPrice;
+			const cstDutchAuctionOpeningPrice_ =
+				(this.lastCstBidderAddress == hre.ethers.ZeroAddress) ? this.nextRoundFirstCstDutchAuctionOpeningPrice : this.cstDutchAuctionOpeningPrice;
 
-			const nextCstBidPrice_ = cstDutchAuctionBeginningBidPrice_ * cstDutchAuctionRemainingDuration_ / cstDutchAuctionDuration_;
+			const nextCstBidPrice_ = cstDutchAuctionOpeningPrice_ * cstDutchAuctionRemainingDuration_ / cstDutchAuctionDuration_;
 			return nextCstBidPrice_;
 		},
 
@@ -802,7 +802,7 @@ async function createCosmicSignatureGameProxySimulator(
 		// #region `_getCstDutchAuctionElapsedDuration`
 
 		_getCstDutchAuctionElapsedDuration: function(latestBlock_) {
-			const cstDutchAuctionElapsedDuration_ = BigInt(latestBlock_.timestamp) - this.cstDutchAuctionBeginningTimeStamp;
+			const cstDutchAuctionElapsedDuration_ = BigInt(latestBlock_.timestamp) - this.cstDutchAuctionOpeningTimeStamp;
 			return cstDutchAuctionElapsedDuration_;
 		},
 
@@ -1346,16 +1346,16 @@ async function assertCosmicSignatureGameProxySimulator(cosmicSignatureGameProxyS
 	expect(await contracts_.cosmicSignatureGameProxy.delayDurationBeforeRoundActivation()).equal(cosmicSignatureGameProxySimulator_.delayDurationBeforeRoundActivation);
 	expect(await contracts_.cosmicSignatureGameProxy.roundActivationTime()).equal(cosmicSignatureGameProxySimulator_.roundActivationTime);
 	expect(await contracts_.cosmicSignatureGameProxy.ethDutchAuctionDurationDivisor()).equal(cosmicSignatureGameProxySimulator_.ethDutchAuctionDurationDivisor);
-	expect(await contracts_.cosmicSignatureGameProxy.ethDutchAuctionBeginningBidPrice()).equal(cosmicSignatureGameProxySimulator_.ethDutchAuctionBeginningBidPrice);
+	expect(await contracts_.cosmicSignatureGameProxy.ethDutchAuctionOpeningPrice()).equal(cosmicSignatureGameProxySimulator_.ethDutchAuctionOpeningPrice);
 	expect(await contracts_.cosmicSignatureGameProxy.ethDutchAuctionEndingBidPriceDivisor()).equal(cosmicSignatureGameProxySimulator_.ethDutchAuctionEndingBidPriceDivisor);
 	expect(await contracts_.cosmicSignatureGameProxy.nextEthBidPrice()).equal(cosmicSignatureGameProxySimulator_.nextEthBidPrice);
 	expect(await contracts_.cosmicSignatureGameProxy.ethBidPriceIncreaseDivisor()).equal(cosmicSignatureGameProxySimulator_.ethBidPriceIncreaseDivisor);
 	expect(await contracts_.cosmicSignatureGameProxy.ethBidRefundAmountInGasToSwallowMaxLimit()).equal(cosmicSignatureGameProxySimulator_.ethBidRefundAmountInGasToSwallowMaxLimit);
-	expect(await contracts_.cosmicSignatureGameProxy.cstDutchAuctionBeginningTimeStamp()).equal(cosmicSignatureGameProxySimulator_.cstDutchAuctionBeginningTimeStamp);
+	expect(await contracts_.cosmicSignatureGameProxy.cstDutchAuctionOpeningTimeStamp()).equal(cosmicSignatureGameProxySimulator_.cstDutchAuctionOpeningTimeStamp);
 	expect(await contracts_.cosmicSignatureGameProxy.cstDutchAuctionDurationDivisor()).equal(cosmicSignatureGameProxySimulator_.cstDutchAuctionDurationDivisor);
-	expect(await contracts_.cosmicSignatureGameProxy.cstDutchAuctionBeginningBidPrice()).equal(cosmicSignatureGameProxySimulator_.cstDutchAuctionBeginningBidPrice);
-	expect(await contracts_.cosmicSignatureGameProxy.nextRoundFirstCstDutchAuctionBeginningBidPrice()).equal(cosmicSignatureGameProxySimulator_.nextRoundFirstCstDutchAuctionBeginningBidPrice);
-	expect(await contracts_.cosmicSignatureGameProxy.cstDutchAuctionBeginningBidPriceMinLimit()).equal(cosmicSignatureGameProxySimulator_.cstDutchAuctionBeginningBidPriceMinLimit);
+	expect(await contracts_.cosmicSignatureGameProxy.cstDutchAuctionOpeningPrice()).equal(cosmicSignatureGameProxySimulator_.cstDutchAuctionOpeningPrice);
+	expect(await contracts_.cosmicSignatureGameProxy.nextRoundFirstCstDutchAuctionOpeningPrice()).equal(cosmicSignatureGameProxySimulator_.nextRoundFirstCstDutchAuctionOpeningPrice);
+	expect(await contracts_.cosmicSignatureGameProxy.cstDutchAuctionOpeningPriceMinLimit()).equal(cosmicSignatureGameProxySimulator_.cstDutchAuctionOpeningPriceMinLimit);
 	await assertCosmicSignatureGameProxySimulatorRandomRandomWalkNftIfPossible(cosmicSignatureGameProxySimulator_, contracts_, randomNumberSeedWrapper_);
 	expect(await contracts_.cosmicSignatureGameProxy.bidMessageLengthMaxLimit()).equal(cosmicSignatureGameProxySimulator_.bidMessageLengthMaxLimit);
 	expect(await contracts_.cosmicSignatureGameProxy.bidCstRewardAmount()).equal(cosmicSignatureGameProxySimulator_.bidCstRewardAmount);

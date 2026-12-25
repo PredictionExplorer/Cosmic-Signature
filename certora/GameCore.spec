@@ -8,14 +8,14 @@ methods {
     function roundStats(uint256 roundNum) external returns (uint256);
     function charityAddress() external returns (address);
     function claimMainPrize() external;
-    function cstDutchAuctionBeginningBidPrice() external returns (uint256);
-    function cstDutchAuctionBeginningBidPriceMinLimit() external returns (uint256);
-    function cstDutchAuctionBeginningTimeStamp() external returns (uint256);
+    function cstDutchAuctionOpeningPrice() external returns (uint256);
+    function cstDutchAuctionOpeningPriceMinLimit() external returns (uint256);
+    function cstDutchAuctionOpeningTimeStamp() external returns (uint256);
     function cstDutchAuctionDurationDivisor() external returns (uint256);
     function cstPrizeAmountMultiplier() external returns (uint256);
     function enduranceChampionAddress() external returns (address);
     function ethBidPriceIncreaseDivisor() external returns (uint256);
-    function ethDutchAuctionBeginningBidPrice() external returns (uint256);
+    function ethDutchAuctionOpeningPrice() external returns (uint256);
     function ethDutchAuctionEndingBidPriceDivisor() external returns (uint256);
     function getCharityEthDonationAmount() external returns (uint256);
     function getDurationElapsedSinceRoundActivation() external returns (int256);
@@ -32,7 +32,7 @@ methods {
     function marketingWallet() external returns (address);
     function marketingWalletCstContributionAmount() external returns (uint256);
     function nextEthBidPrice() external returns (uint256);
-    function nextRoundFirstCstDutchAuctionBeginningBidPrice() external returns (uint256);
+    function nextRoundFirstCstDutchAuctionOpeningPrice() external returns (uint256);
     function numRaffleCosmicSignatureNftsForBidders() external returns (uint256);
     function numRaffleCosmicSignatureNftsForRandomWalkNftStakers() external returns (uint256);
     function numRaffleEthPrizesForBidders() external returns (uint256);
@@ -511,59 +511,59 @@ rule claimSucceedsWithZeroCharityDonation {
            "Claim should succeed even with zero charity donation";
 }
 
-// ===== CSTAUCTION RULES =====
+// ===== CST DUTCH AUCTION RULES =====
 
-rule cstAuctionPriceEdgeCases {
+rule cstDutchAuctionPriceEdgeCases {
     env e;
     
-    // When lastCstBidderAddress is 0, it uses nextRoundFirstCstDutchAuctionBeginningBidPrice
-    // When CST bidding hasn't started and nextRoundFirstCstDutchAuctionBeginningBidPrice is 0
+    // When lastCstBidderAddress is 0, it uses nextRoundFirstCstDutchAuctionOpeningPrice
+    // When CST bidding hasn't started and nextRoundFirstCstDutchAuctionOpeningPrice is 0
     require lastCstBidderAddress(e) == 0;
-    require nextRoundFirstCstDutchAuctionBeginningBidPrice(e) == 0;
+    require nextRoundFirstCstDutchAuctionOpeningPrice(e) == 0;
     
-    // Price should be 0 when beginning price is 0
+    // Price should be 0 when opening price is 0
     uint256 price = getNextCstBidPrice(e, 0);
     
     assert price == 0,
-           "CST auction price should be 0 when beginning price is 0";
+           "CST Dutch auction price should be 0 when opening price is 0";
 }
 
-rule cstAuctionReturnsZeroWhenExpired {
+rule cstDutchAuctionReturnsZeroWhenExpired {
     env e;
     
     require lastCstBidderAddress(e) != 0; // CST bidding has started
     
-    // Ensure cstDutchAuctionBeginningTimeStamp is set and reasonable
-    uint256 beginTimestamp = cstDutchAuctionBeginningTimeStamp(e);
-    require beginTimestamp > 0;
-    require beginTimestamp < e.block.timestamp; // Must be in the past
+    // Ensure cstDutchAuctionOpeningTimeStamp is set and reasonable
+    uint256 openingTimestamp = cstDutchAuctionOpeningTimeStamp(e);
+    require openingTimestamp > 0;
+    require openingTimestamp < e.block.timestamp; // Must be in the past
     require e.block.timestamp < 10000000000; // Reasonable bounds
     
-    // Ensure beginning price is set
-    uint256 beginningPrice = cstDutchAuctionBeginningBidPrice(e);
-    require beginningPrice > 0;
-    require beginningPrice < 100000000000000000000; // Reasonable bounds
+    // Ensure opening price is set
+    uint256 openingPrice = cstDutchAuctionOpeningPrice(e);
+    require openingPrice > 0;
+    require openingPrice < 100000000000000000000; // Reasonable bounds
     
-    // Ensure auction parameters are reasonable
+    // Ensure Dutch auction parameters are reasonable
     uint256 mainPrizeInc = mainPrizeTimeIncrementInMicroSeconds(e);
     uint256 durationDivisor = cstDutchAuctionDurationDivisor(e);
     require mainPrizeInc > 0 && mainPrizeInc < 10000000000;
     require durationDivisor > 0 && durationDivisor < 100;
     
-    // Calculate the total auction duration
+    // Calculate the total Dutch auction duration
     mathint totalDuration = mainPrizeInc / durationDivisor;
     
     // Calculate elapsed duration
-    mathint elapsedDuration = e.block.timestamp - beginTimestamp;
+    mathint elapsedDuration = e.block.timestamp - openingTimestamp;
     
-    // Ensure we're well past the auction duration
+    // Ensure we're well past the Dutch auction duration
     require elapsedDuration > totalDuration + 1000000;
     
     // With no offset, the remaining duration should already be negative
     uint256 expiredPrice = getNextCstBidPrice(e, 0);
     
     assert expiredPrice == 0,
-           "CST auction should return 0 when expired (zero or negative remaining duration)";
+           "CST Dutch auction should return 0 when expired (zero or negative remaining duration)";
 }
 
 // ===== CSTBID RULES =====
@@ -620,20 +620,20 @@ rule cstBidPriceFormulaCorrect {
     env e;
     
     require lastCstBidderAddress(e) != 0; // CST bidding has started
-    uint256 beginningPrice = cstDutchAuctionBeginningBidPrice(e);
-    require beginningPrice > 0;
-    require beginningPrice < 100000000000000000000; // Reasonable bounds
+    uint256 openingPrice = cstDutchAuctionOpeningPrice(e);
+    require openingPrice > 0;
+    require openingPrice < 100000000000000000000; // Reasonable bounds
     
     // Get timestamps - avoid overflow scenarios
-    uint256 beginningTimestamp = cstDutchAuctionBeginningTimeStamp(e);
-    require e.block.timestamp >= beginningTimestamp;
-    require e.block.timestamp - beginningTimestamp < 10000000000; // Reasonable time difference
+    uint256 openingTimestamp = cstDutchAuctionOpeningTimeStamp(e);
+    require e.block.timestamp >= openingTimestamp;
+    require e.block.timestamp - openingTimestamp < 10000000000; // Reasonable time difference
     
     // Check price with no offset
     uint256 currentPrice = getNextCstBidPrice(e, 0);
     
     // Due to unchecked arithmetic, the calculation can overflow
-    // The formula: price = beginningPrice * remainingDuration / totalDuration
+    // The formula: price = openingPrice * remainingDuration / totalDuration
     // We just verify it's non-negative when no overflow occurs
     assert currentPrice >= 0,
            "CST price should be non-negative";
@@ -652,30 +652,30 @@ rule cstBidPriceUpdateFormula {
     require lastCstBidderAddress(e) != 0;
     
     // Get the minimum CST bid price limit
-    uint256 minLimit = cstDutchAuctionBeginningBidPriceMinLimit(e);
+    uint256 minLimit = cstDutchAuctionOpeningPriceMinLimit(e);
     require minLimit >= 100 && minLimit <= 1000; // Reasonable bounds
     
     // Get current CST bid price (what will be paid)
     uint256 currentCstPrice = getNextCstBidPrice(e, 0);
     require currentCstPrice > 0 && currentCstPrice < 100000000000000000000 - 1; // Leave room for +1
     
-    // Record the beginning bid price before the bid
-    uint256 beginningPriceBefore = cstDutchAuctionBeginningBidPrice(e);
+    // Record the opening price before the bid
+    uint256 openingPriceBefore = cstDutchAuctionOpeningPrice(e);
     
     // Place a CST bid
     uint256 cstPriceMaxLimit = 1000000000000000000000; // High enough to not be limiting
     bidWithCst(e, cstPriceMaxLimit, "test cst bid");
     
-    // Get the new beginning bid price after the bid
-    uint256 beginningPriceAfter = cstDutchAuctionBeginningBidPrice(e);
+    // Get the new opening price after the bid
+    uint256 openingPriceAfter = cstDutchAuctionOpeningPrice(e);
     
     // Calculate expected price: max(currentPrice * 2, minLimit)
     mathint calculatedPrice = currentCstPrice * CST_MULTIPLIER;
     mathint expectedPrice = calculatedPrice >= minLimit ? calculatedPrice : minLimit;
     
     // Verify the price was updated correctly
-    assert beginningPriceAfter == expectedPrice,
-           "CST beginning bid price should be max(paidCstPrice * 2, minLimit)";
+    assert openingPriceAfter == expectedPrice,
+           "CST opening price should be max(paidCstPrice * 2, minLimit)";
 }
 
 rule cstBidRespectsMaxLimit {
@@ -702,16 +702,16 @@ rule cstDutchAuctionDecreasesToZero {
     env e;
     
     require lastCstBidderAddress(e) != 0; // CST bidding has started
-    require cstDutchAuctionBeginningBidPrice(e) > 0;
-    require cstDutchAuctionBeginningBidPrice(e) < 1000000000000000000000000000000; // Reasonable bounds
+    require cstDutchAuctionOpeningPrice(e) > 0;
+    require cstDutchAuctionOpeningPrice(e) < 1000000000000000000000000000000; // Reasonable bounds
     
     // Ensure reasonable timestamp bounds to avoid edge cases
-    uint256 beginTimestamp = cstDutchAuctionBeginningTimeStamp(e);
-    require beginTimestamp > 0 && beginTimestamp < 10000000000; // Reasonable bounds
-    require e.block.timestamp >= beginTimestamp; // Must be after auction start
+    uint256 openingTimestamp = cstDutchAuctionOpeningTimeStamp(e);
+    require openingTimestamp > 0 && openingTimestamp < 10000000000; // Reasonable bounds
+    require e.block.timestamp >= openingTimestamp; // Must be after Dutch auction opening
     require e.block.timestamp < 100000000000; // Avoid extreme timestamps that can cause overflow
     
-    // Ensure auction parameters are reasonable and result in meaningful duration
+    // Ensure Dutch auction parameters are reasonable and result in meaningful duration
     uint256 mainPrizeInc = mainPrizeTimeIncrementInMicroSeconds(e);
     uint256 durationDivisor = cstDutchAuctionDurationDivisor(e);
     require mainPrizeInc >= 1000000 && mainPrizeInc <= 100000000000; // Reasonable bounds
@@ -721,15 +721,15 @@ rule cstDutchAuctionDecreasesToZero {
     mathint totalDuration = mainPrizeInc / durationDivisor;
     require totalDuration >= 1000 && totalDuration <= 1000000000; // Reasonable bounds
     
-    // To ensure the auction has definitely expired, set the current timestamp 
-    // to be well past the auction end time
-    mathint auctionEndTime = beginTimestamp + totalDuration;
-    require e.block.timestamp > auctionEndTime + 1000000; // Well past expiration
+    // To ensure the Dutch auction has definitely expired, set the current time
+    // to be well past the Dutch auction end time
+    mathint dutchAuctionEndTime = openingTimestamp + totalDuration;
+    require e.block.timestamp > dutchAuctionEndTime + 1000000; // Well past expiration
     
     // Check price with offset 0 - at this timestamp, it should already be expired
     uint256 futureCstPrice = getNextCstBidPrice(e, 0);
     
-    // When the auction duration has passed, the price should be exactly 0
+    // When the Dutch auction duration has passed, the price should be exactly 0
     assert futureCstPrice == 0,
            "CST Dutch auction should decrease to exactly zero when expired";
 }
@@ -738,20 +738,20 @@ rule cstDutchAuctionPriceCalculation {
     env e;
     
     require lastCstBidderAddress(e) != 0; // CST bidding has started
-    uint256 beginningPrice = cstDutchAuctionBeginningBidPrice(e);
-    require beginningPrice > 0;
-    require beginningPrice < 100000000000000000000; // Reasonable bounds
+    uint256 openingPrice = cstDutchAuctionOpeningPrice(e);
+    require openingPrice > 0;
+    require openingPrice < 100000000000000000000; // Reasonable bounds
     
     // Get timestamps - avoid overflow scenarios
-    uint256 beginningTimestamp = cstDutchAuctionBeginningTimeStamp(e);
-    require e.block.timestamp >= beginningTimestamp;
-    require e.block.timestamp - beginningTimestamp < 10000000000; // Reasonable time difference
+    uint256 openingTimestamp = cstDutchAuctionOpeningTimeStamp(e);
+    require e.block.timestamp >= openingTimestamp;
+    require e.block.timestamp - openingTimestamp < 10000000000; // Reasonable time difference
     
     // Check price with no offset
     uint256 currentPrice = getNextCstBidPrice(e, 0);
     
     // Due to unchecked arithmetic, the calculation can overflow
-    // The formula: price = beginningPrice * remainingDuration / totalDuration
+    // The formula: price = openingPrice * remainingDuration / totalDuration
     // We just verify it's non-negative when no overflow occurs
     assert currentPrice >= 0,
            "CST price should be non-negative";
@@ -762,15 +762,15 @@ rule cstDutchAuctionReachesZero {
     
     require lastCstBidderAddress(e) != 0; // CST bidding has started
     
-    // Ensure beginning timestamp and price are set
-    uint256 beginTimestamp = cstDutchAuctionBeginningTimeStamp(e);
-    uint256 beginningPrice = cstDutchAuctionBeginningBidPrice(e);
-    require beginTimestamp > 0;
-    require beginTimestamp < 10000000000; // Reasonable bounds
-    require beginningPrice > 0;
-    require beginningPrice < 100000000000000000000; // Reasonable bounds
-    
-    // Ensure auction parameters are reasonable
+    // Ensure opening timestamp and price are set
+    uint256 openingTimestamp = cstDutchAuctionOpeningTimeStamp(e);
+    uint256 openingPrice = cstDutchAuctionOpeningPrice(e);
+    require openingTimestamp > 0;
+    require openingTimestamp < 10000000000; // Reasonable bounds
+    require openingPrice > 0;
+    require openingPrice < 100000000000000000000; // Reasonable bounds
+
+    // Ensure Dutch auction parameters are reasonable
     uint256 mainPrizeInc = mainPrizeTimeIncrementInMicroSeconds(e);
     uint256 durationDivisor = cstDutchAuctionDurationDivisor(e);
     require mainPrizeInc > 0 && mainPrizeInc < 100000000; // Smaller bound
@@ -780,9 +780,9 @@ rule cstDutchAuctionReachesZero {
     mathint totalDuration = mainPrizeInc / durationDivisor;
     require totalDuration > 0 && totalDuration < 10000000; // Ensure reasonable duration
     
-    // Set timestamp to be well past auction end
+    // Set timestamp to be well past Dutch auction end
     require e.block.timestamp < 10000000000; // Reasonable bound
-    require e.block.timestamp > beginTimestamp + totalDuration + 1000;
+    require e.block.timestamp > openingTimestamp + totalDuration + 1000;
     
     // Check price with no offset (should already be expired)
     uint256 expiredPrice = getNextCstBidPrice(e, 0);
@@ -968,10 +968,10 @@ rule ethDutchAuctionDecreasesWhenInitialized {
     
     require lastBidderAddress(e1) == 0; // Dutch auction is active
     require lastBidderAddress(e2) == 0; // Still active
-    uint256 beginningPrice = ethDutchAuctionBeginningBidPrice(e1);
-    require beginningPrice > 0; // Auction is initialized
-    require beginningPrice < 100000000000000000000; // Reasonable bounds
-    require ethDutchAuctionBeginningBidPrice(e1) == ethDutchAuctionBeginningBidPrice(e2);
+    uint256 openingPrice = ethDutchAuctionOpeningPrice(e1);
+    require openingPrice > 0; // Dutch Auction is initialized
+    require openingPrice < 100000000000000000000; // Reasonable bounds
+    require ethDutchAuctionOpeningPrice(e1) == ethDutchAuctionOpeningPrice(e2);
     
     // Ensure both environments have the same round activation time
     require roundActivationTime(e1) == roundActivationTime(e2);
@@ -1004,11 +1004,11 @@ rule ethDutchAuctionHasMinimumPrice {
     env e;
     
     require lastBidderAddress(e) == 0; // Dutch auction is active
-    require ethDutchAuctionBeginningBidPrice(e) == 0; // Beginning price not set
+    require ethDutchAuctionOpeningPrice(e) == 0; // Opening price not set
     
     uint256 price = getNextEthBidPrice(e, 0);
     
-    // When ethDutchAuctionBeginningBidPrice is 0, it uses FIRST_ROUND_INITIAL_ETH_BID_PRICE
+    // When ethDutchAuctionOpeningPrice is 0, it uses FIRST_ROUND_INITIAL_ETH_BID_PRICE
     assert price >= FIRST_ROUND_INITIAL_ETH_BID_PRICE(),
            "ETH Dutch auction price should have a minimum floor";
 }
@@ -1019,10 +1019,10 @@ rule ethDutchAuctionMonotonicallyDecreases {
     
     require lastBidderAddress(e1) == 0; // Dutch auction is active (no bidders yet)
     require lastBidderAddress(e2) == 0; // Still no bidders
-    uint256 beginningPrice = ethDutchAuctionBeginningBidPrice(e1);
-    require beginningPrice > 0;
-    require beginningPrice < 100000000000000000000; // Reasonable bounds
-    require ethDutchAuctionBeginningBidPrice(e1) == ethDutchAuctionBeginningBidPrice(e2); // Same auction
+    uint256 openingPrice = ethDutchAuctionOpeningPrice(e1);
+    require openingPrice > 0;
+    require openingPrice < 100000000000000000000; // Reasonable bounds
+    require ethDutchAuctionOpeningPrice(e1) == ethDutchAuctionOpeningPrice(e2); // Same Dutch auction
     
     // Ensure reasonable timestamps to avoid overflow
     require roundActivationTime(e1) < 10000000000;
@@ -1041,8 +1041,8 @@ rule ethDutchAuctionMonotonicallyDecreases {
     uint256 price2 = getNextEthBidPrice(e2, 0);
     
     // Ensure prices are reasonable (not overflow results)
-    require price1 <= beginningPrice;
-    require price2 <= beginningPrice;
+    require price1 <= openingPrice;
+    require price2 <= openingPrice;
     
     assert price2 <= price1,
            "Dutch auction price should monotonically decrease over time when no bidder exists";
@@ -1054,9 +1054,9 @@ rule ethDutchAuctionMonotonicityFixed {
     
     require lastBidderAddress(e1) == 0; // Dutch auction is active
     require lastBidderAddress(e2) == 0; // Still active
-    uint256 beginningPrice = ethDutchAuctionBeginningBidPrice(e1);
-    require beginningPrice > 0 && beginningPrice < 1000000000000000000; // Reasonable price
-    require ethDutchAuctionBeginningBidPrice(e1) == ethDutchAuctionBeginningBidPrice(e2);
+    uint256 openingPrice = ethDutchAuctionOpeningPrice(e1);
+    require openingPrice > 0 && openingPrice < 1000000000000000000; // Reasonable price
+    require ethDutchAuctionOpeningPrice(e1) == ethDutchAuctionOpeningPrice(e2);
     require roundActivationTime(e1) == roundActivationTime(e2);
     
     // Ensure reasonable timestamps to avoid overflow
@@ -1069,8 +1069,8 @@ rule ethDutchAuctionMonotonicityFixed {
     int256 elapsed1 = getDurationElapsedSinceRoundActivation(e1);
     int256 elapsed2 = getDurationElapsedSinceRoundActivation(e2);
     
-    // Only check when both elapsed times are positive (auction has started)
-    // When elapsed <= 0, the price stays at beginningPrice
+    // Only check when both elapsed times are positive (Dutch auction has started)
+    // When elapsed <= 0, the price stays at openingPrice
     require elapsed1 > 0 && elapsed1 < 1000000;
     require elapsed2 > elapsed1 && elapsed2 < 1000000;
     
@@ -1081,7 +1081,7 @@ rule ethDutchAuctionMonotonicityFixed {
     uint256 price2 = getNextEthBidPrice(e2, 0);
     
     // Due to unchecked arithmetic, ensure prices are reasonable
-    require price1 > 0 && price1 <= beginningPrice;
+    require price1 > 0 && price1 <= openingPrice;
     require price2 > 0;
     
     // Price should not increase over time
@@ -1095,10 +1095,10 @@ rule ethDutchAuctionPriceBehaviorRealistic {
     require lastBidderAddress(e) == 0; // Dutch auction is active
     
     uint256 price = getNextEthBidPrice(e, 0);
-    uint256 beginningBidPrice = ethDutchAuctionBeginningBidPrice(e);
+    uint256 openingPrice = ethDutchAuctionOpeningPrice(e);
     
     // Require reasonable bounds to avoid extreme overflow cases
-    require beginningBidPrice < 1000000000000000000000000000000; // Reasonable upper bound
+    require openingPrice < 1000000000000000000000000000000; // Reasonable upper bound
     
     // Also require reasonable time values to avoid edge cases
     require e.block.timestamp >= roundActivationTime(e);
@@ -1116,10 +1116,10 @@ rule ethDutchAuctionPriceDecreases {
     
     require lastBidderAddress(e1) == 0; // Dutch auction is active
     require lastBidderAddress(e2) == 0; // Still active
-    uint256 beginningPrice = ethDutchAuctionBeginningBidPrice(e1);
-    require beginningPrice > 0;
-    require beginningPrice < 100000000000000000000; // Reasonable bounds
-    require ethDutchAuctionBeginningBidPrice(e1) == ethDutchAuctionBeginningBidPrice(e2);
+    uint256 openingPrice = ethDutchAuctionOpeningPrice(e1);
+    require openingPrice > 0;
+    require openingPrice < 100000000000000000000; // Reasonable bounds
+    require ethDutchAuctionOpeningPrice(e1) == ethDutchAuctionOpeningPrice(e2);
     
     // Ensure both environments have the same round activation time
     require roundActivationTime(e1) == roundActivationTime(e2);
@@ -1143,7 +1143,7 @@ rule ethDutchAuctionPriceDecreases {
     uint256 price2 = getNextEthBidPrice(e2, 0);
     
     // Due to unchecked arithmetic, ensure prices are reasonable
-    require price1 > 0 && price1 <= beginningPrice;
+    require price1 > 0 && price1 <= openingPrice;
     require price2 > 0;
     
     assert price2 <= price1,
