@@ -65,7 +65,7 @@ function tryHardhatTest()
 	# if ! npx hardhat test --grep '^PrizesWallet-Misc |^StakingWalletCosmicSignatureNft |^CharityWallet ' ; then
 	# if ! npx hardhat test --grep '^PrizesWallet-Misc Contract parameter setters$' ; then
 	# if ! npx hardhat test --grep '^[^ ]+(?<!-Old) ' ; then
-	# if ! npx hardhat test --grep '(?<!\bLong-term aggressive bidding behaves correctly)$' ; then
+	# if ! npx hardhat test --grep-exclude ' Long-term aggressive bidding behaves correctly$' ; then
 	if ! npx hardhat test ; then
 		if [[ "${1}" == -b ]] ; then
 			echo 'Error. Hardhat Test failed. We will skip any remaining tests.' 1>&2
