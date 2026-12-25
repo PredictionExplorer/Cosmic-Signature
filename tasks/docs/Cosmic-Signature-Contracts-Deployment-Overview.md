@@ -39,7 +39,7 @@ Start locally, then repeat on Arbitrum Sepolia. You can skip creating dedicated 
 
 3. Complete at least round zero with V1 before upgrading to V2 (Comment-202607079).\
    On Arbitrum Sepolia, you can shorten the round by calling `setMainPrizeTimeIncrementInMicroSeconds` on the Game proxy with a value of one million while the round is inactive.\
-   Call `setRoundActivationTime` with the current timestamp, place an ETH bid and have that bidder claim the main prize at or after `mainPrizeTime`.\
+   Call `setRoundActivationTime` with the current time, place an ETH bid and have that bidder claim the main prize at or after `mainPrizeTime`.\
    On Hardhat Network, you can advance the block timestamp to `roundActivationTime` if you scheduled activation in the future, or to `mainPrizeTime` after bidding.\
    You can ask your AI agent to write a script making these calls. The V3 snapshot branch still has examples under `live-blockchain-testing/`.
 

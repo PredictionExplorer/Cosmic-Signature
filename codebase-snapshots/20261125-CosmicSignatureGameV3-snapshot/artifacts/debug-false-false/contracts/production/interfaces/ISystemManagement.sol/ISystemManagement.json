@@ -115,7 +115,7 @@
           "type": "uint256"
         }
       ],
-      "name": "setCstDutchAuctionBeginningBidPriceMinLimit",
+      "name": "setCstDutchAuctionDurationDivisor",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"
@@ -128,7 +128,7 @@
           "type": "uint256"
         }
       ],
-      "name": "setCstDutchAuctionDurationDivisor",
+      "name": "setCstDutchAuctionOpeningPriceMinLimit",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"

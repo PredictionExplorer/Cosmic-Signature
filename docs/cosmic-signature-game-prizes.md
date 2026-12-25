@@ -43,7 +43,7 @@ In V2-, every bid has equal weight in bidder raffles. In V3+, a bid's weight is 
 - A CST bid has the concurrent base ETH bid price as its weight.
 - A swallowed ETH overpayment does not increase the weight.
 
-The late-bid premium increases payment only. It does not increase raffle weight, the next ETH price, or the CST auction beginning price carried into the next round.
+The late-bid premium increases payment only. It does not increase raffle weight, the next ETH price, or the CST Dutch auction opening price carried into the next round.
 
 Each `BidInfo.raffleCumulativeWeight`, available through `getBidInfoAt`, is the sum of that bid's weight and all preceding bid weights in the round. A raffle draw selects a random weight unit and binary-searches these cumulative values. A bidder's total weight is the sum of their bids' weights.
 

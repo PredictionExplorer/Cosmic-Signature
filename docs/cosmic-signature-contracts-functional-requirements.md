@@ -95,9 +95,9 @@ Starting with round 1, the ETH Dutch auction opens at twice the undiscounted bas
 
 If an ETH bid is accompanied by a Random Walk NFT, its required payment is `ceil(normalPrice / 2)`, including the late premium in V3+. Rounding up preserves a nonzero price, as discussed in Comment-202503162.
 
-Every **CST bid price** is formed using a Dutch auction. The first CST Dutch auction in a given round begins when a user places the first ETH bid.\
-The first beginning CST bid price of round zero equals a configurable beginning minimum. The first beginning CST bid price in a nonzero round equals the second beginning CST bid price in the previous round, or remains unchanged if that round had no CST bid. When someone places a CST bid, the new beginning price is calculated as 2x of the base price without any late-bid premium, but no lower than the configured minimum, and, in V3+, the duration-based floor below. After each CST bid, the Dutch auction repeats.\
-The base CST bid price declines linearly and can reach zero. In V2-, CST Dutch auction duration over which the price declines down to zero is configurable, and in V2 it's automatically reduced on each ETH and increased on each CST bid to encourage a mix of ETH and CST bids. In V3+, the price declines a configurable amount per second, which is similarly changed on bids, but in the opposite directions. After a CST bid, the new beginning price is also forced to be at least the new decline rate times `CST_DUTCH_AUCTION_DURATION_MIN_LIMIT` (3 minutes), mitigating potentially possible bursts of free CST bids. An ETH bid increases the decline rate only if the resulting total auction duration, measured from its start, would remain at least that minimum. See Comment-202611053 for details.
+Every **CST bid price** is formed using a Dutch auction. The first CST Dutch auction of a round opens with the first ETH bid.\
+In round zero, the CST Dutch auction opens at the configured minimum. The first CST bid sets the same opening price for both the current round's second and the next round's first CST Dutch auction. If a round has no CST bids, the opening price carries over unchanged. When someone places a CST bid, the new opening price is calculated as 2x of the base price without any late-bid premium, but no lower than the configured minimum, and, in V3+, the duration-based floor below. After each CST bid, the Dutch auction repeats.\
+The base CST bid price declines linearly and can reach zero. In V2-, CST Dutch auction duration over which the price declines down to zero is configurable, and in V2 it's automatically reduced on each ETH and increased on each CST bid to encourage a mix of ETH and CST bids. In V3+, the price declines a configurable amount per second, which is similarly changed on bids, but in the opposite directions. After a CST bid, the new opening price is also forced to be at least the new decline rate times `CST_DUTCH_AUCTION_DURATION_MIN_LIMIT` (3 minutes), mitigating potentially possible bursts of free CST bids. An ETH bid increases the decline rate only if the resulting total Dutch auction duration, measured from its start, would remain at least that minimum. See Comment-202611053 for details.
 
 In V3+, bids near or after `mainPrizeTime` pay a polynomial premium. The premium multiplies the base price, so a zero base CST price remains zero.
 
@@ -275,7 +275,7 @@ The following lists summarize required conditions and successful effects; they a
 
 - V2: reduce CST Dutch auction duration.
 
-- V3+: increase CST bid price decline per second only if the resulting auction duration would remain at least `CST_DUTCH_AUCTION_DURATION_MIN_LIMIT` (Comment-202611053).
+- V3+: increase CST bid price decline per second only if the resulting Dutch auction duration would remain at least `CST_DUTCH_AUCTION_DURATION_MIN_LIMIT` (Comment-202611053).
 
 - If the user sent more ETH than required, refund the excess only if it exceeds what it would cost to transfer it. Excess at or below that cost remains in the Game.
 

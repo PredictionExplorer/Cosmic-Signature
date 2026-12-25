@@ -115,19 +115,6 @@
           "type": "uint256"
         }
       ],
-      "name": "setCstDutchAuctionBeginningBidPriceMinLimit",
-      "outputs": [],
-      "stateMutability": "nonpayable",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "uint256",
-          "name": "newValue_",
-          "type": "uint256"
-        }
-      ],
       "name": "setCstDutchAuctionDuration",
       "outputs": [],
       "stateMutability": "nonpayable",
@@ -142,6 +129,19 @@
         }
       ],
       "name": "setCstDutchAuctionDurationChangeDivisor",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "newValue_",
+          "type": "uint256"
+        }
+      ],
+      "name": "setCstDutchAuctionOpeningPriceMinLimit",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"

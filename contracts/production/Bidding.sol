@@ -60,7 +60,7 @@ abstract contract Bidding is
 	///    `_onlyBeforeBidPlacedInRound`.
 	///    `_setEthDutchAuctionDurationDivisor`.
 	///    `_setEthDutchAuctionEndingBidPriceDivisor`.
-	///    `_getEthDutchAuctionBeginningBidPrice`.
+	///    `_getEthDutchAuctionOpeningPrice`.
 	///    `getEthDutchAuctionDurations`.
 	function halveEthDutchAuctionEndingBidPrice() external override onlyOwner() _onlyNonFirstRound() /*_onlyRoundIsInactive()*/ _onlyBeforeBidPlacedInRound() {
 		// Check out comments near this method declaration in `IBidding`.
@@ -91,7 +91,7 @@ abstract contract Bidding is
 			revert CosmicSignatureErrors.InvalidOperationInCurrentState(/* "Too early." */);
 		}
 
-		uint256 ethDutchAuctionBeginningBidPrice_ = _getEthDutchAuctionBeginningBidPrice();
+		uint256 ethDutchAuctionOpeningPrice_ = _getEthDutchAuctionOpeningPrice();
 		uint256 newEthDutchAuctionEndingBidPriceDivisor_ = ethDutchAuctionEndingBidPriceDivisor;
 
 		// This is what `_getNextEthBidPriceBaseAdvanced` returns when `ethDutchAuctionElapsedDuration_ >= ethDutchAuctionDuration_`.
@@ -103,7 +103,7 @@ abstract contract Bidding is
 		unchecked
 		// #enable_smtchecker */
 		{
-			currentEthBidPrice_ = ethDutchAuctionBeginningBidPrice_ / newEthDutchAuctionEndingBidPriceDivisor_ + 1;
+			currentEthBidPrice_ = ethDutchAuctionOpeningPrice_ / newEthDutchAuctionEndingBidPriceDivisor_ + 1;
 		}
 
 		// [Comment-202508192]
@@ -119,7 +119,7 @@ abstract contract Bidding is
 			// The new ETH Dutch auction ending bid price, which is approximately a half of `currentEthBidPrice_`.
 			// Comment-202501301 applies.
 			// Comment-202508103 applies.
-			uint256 ethDutchAuctionEndingBidPrice_ = ethDutchAuctionBeginningBidPrice_ / newEthDutchAuctionEndingBidPriceDivisor_ + 1;
+			uint256 ethDutchAuctionEndingBidPrice_ = ethDutchAuctionOpeningPrice_ / newEthDutchAuctionEndingBidPriceDivisor_ + 1;
 
 			// [Comment-202508191]
 			// We need a formula to adjust `ethDutchAuctionDurationDivisor` so that
@@ -128,8 +128,8 @@ abstract contract Bidding is
 			// This is how `_getNextEthBidPriceBaseAdvanced` calculates the current base ETH bid price.
 			// It needs to remain being approximately equal `currentEthBidPrice_`.
 			//
-			// ethDutchAuctionBeginningBidPrice_ -
-			// (ethDutchAuctionBeginningBidPrice_ - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_ / ethDutchAuctionDuration_
+			// ethDutchAuctionOpeningPrice_ -
+			// (ethDutchAuctionOpeningPrice_ - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_ / ethDutchAuctionDuration_
 			//
 			// `ethDutchAuctionDuration_` will now increase due to `ethDutchAuctionDurationDivisor` declining.
 			// As seen near Comment-202508099:
@@ -138,21 +138,21 @@ abstract contract Bidding is
 			// Let's transform the equation to calculate `newEthDutchAuctionDurationDivisor_`.
 			//
 			// currentEthBidPrice_ ==
-			// ethDutchAuctionBeginningBidPrice_ -
-			// (ethDutchAuctionBeginningBidPrice_ - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_ / (mainPrizeTimeIncrementInMicroSeconds / newEthDutchAuctionDurationDivisor_)
+			// ethDutchAuctionOpeningPrice_ -
+			// (ethDutchAuctionOpeningPrice_ - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_ / (mainPrizeTimeIncrementInMicroSeconds / newEthDutchAuctionDurationDivisor_)
 			//
-			// ethDutchAuctionBeginningBidPrice_ - currentEthBidPrice_ ==
-			// (ethDutchAuctionBeginningBidPrice_ - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_ * newEthDutchAuctionDurationDivisor_ / mainPrizeTimeIncrementInMicroSeconds
+			// ethDutchAuctionOpeningPrice_ - currentEthBidPrice_ ==
+			// (ethDutchAuctionOpeningPrice_ - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_ * newEthDutchAuctionDurationDivisor_ / mainPrizeTimeIncrementInMicroSeconds
 			//
 			// newEthDutchAuctionDurationDivisor_ ==
-			// (ethDutchAuctionBeginningBidPrice_ - currentEthBidPrice_) *
+			// (ethDutchAuctionOpeningPrice_ - currentEthBidPrice_) *
 			// mainPrizeTimeIncrementInMicroSeconds /
-			// ((ethDutchAuctionBeginningBidPrice_ - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_)
+			// ((ethDutchAuctionOpeningPrice_ - ethDutchAuctionEndingBidPrice_) * ethDutchAuctionElapsedDuration_)
 			// [/Comment-202508191]
 			uint256 newEthDutchAuctionDurationDivisor_;
 			{
-				uint256 numerator_ = (ethDutchAuctionBeginningBidPrice_ - currentEthBidPrice_) * mainPrizeTimeIncrementInMicroSeconds;
-				uint256 denominator_ = (ethDutchAuctionBeginningBidPrice_ - ethDutchAuctionEndingBidPrice_) * uint256(ethDutchAuctionElapsedDuration_);
+				uint256 numerator_ = (ethDutchAuctionOpeningPrice_ - currentEthBidPrice_) * mainPrizeTimeIncrementInMicroSeconds;
+				uint256 denominator_ = (ethDutchAuctionOpeningPrice_ - ethDutchAuctionEndingBidPrice_) * uint256(ethDutchAuctionElapsedDuration_);
 
 				// [Comment-202508142]
 				// Provided our configuration is correct, neither numerator nor denominator can be zero,
@@ -439,10 +439,10 @@ abstract contract Bidding is
 				// 	return CosmicSignatureConstants.FIRST_ROUND_INITIAL_ETH_BID_PRICE;
 				// }
 
-				uint256 ethDutchAuctionBeginningBidPrice_ = _getEthDutchAuctionBeginningBidPrice();
+				uint256 ethDutchAuctionOpeningPrice_ = _getEthDutchAuctionOpeningPrice();
 				int256 ethDutchAuctionElapsedDuration_ = getDurationElapsedSinceRoundActivation() + currentTimeOffset_;
 				if (ethDutchAuctionElapsedDuration_ <= int256(0)) {
-					nextEthBidPrice_ = ethDutchAuctionBeginningBidPrice_;
+					nextEthBidPrice_ = ethDutchAuctionOpeningPrice_;
 				} else {
 					// If this assertion fails, further assertions will not necessarily succeed and the behavior will not necessarily be correct.
 					// #enable_asserts assert(ethDutchAuctionEndingBidPriceDivisor > 1);
@@ -454,14 +454,14 @@ abstract contract Bidding is
 					// [Comment-202508103]
 					// Similar formulas exist in multiple places.
 					// [/Comment-202508103]
-					uint256 ethDutchAuctionEndingBidPrice_ = ethDutchAuctionBeginningBidPrice_ / ethDutchAuctionEndingBidPriceDivisor + 1;
-					// #enable_asserts assert(ethDutchAuctionEndingBidPrice_ > 0 && ethDutchAuctionEndingBidPrice_ <= ethDutchAuctionBeginningBidPrice_);
+					uint256 ethDutchAuctionEndingBidPrice_ = ethDutchAuctionOpeningPrice_ / ethDutchAuctionEndingBidPriceDivisor + 1;
+					// #enable_asserts assert(ethDutchAuctionEndingBidPrice_ > 0 && ethDutchAuctionEndingBidPrice_ <= ethDutchAuctionOpeningPrice_);
 
 					uint256 ethDutchAuctionDuration_ = _getEthDutchAuctionDuration();
 					if (uint256(ethDutchAuctionElapsedDuration_) < ethDutchAuctionDuration_) {
 						// Comment-202508191 relates.
-						uint256 ethDutchAuctionBidPriceDifference_ = ethDutchAuctionBeginningBidPrice_ - ethDutchAuctionEndingBidPrice_;
-						nextEthBidPrice_ = ethDutchAuctionBeginningBidPrice_ - ethDutchAuctionBidPriceDifference_ * uint256(ethDutchAuctionElapsedDuration_) / ethDutchAuctionDuration_;
+						uint256 ethDutchAuctionBidPriceDifference_ = ethDutchAuctionOpeningPrice_ - ethDutchAuctionEndingBidPrice_;
+						nextEthBidPrice_ = ethDutchAuctionOpeningPrice_ - ethDutchAuctionBidPriceDifference_ * uint256(ethDutchAuctionElapsedDuration_) / ethDutchAuctionDuration_;
 					} else {
 						nextEthBidPrice_ = ethDutchAuctionEndingBidPrice_;
 					}
@@ -475,7 +475,7 @@ abstract contract Bidding is
 	}
 
 	// #endregion
-	// #region `_getEthDutchAuctionBeginningBidPrice`
+	// #region `_getEthDutchAuctionOpeningPrice`
 
 	/// @notice
 	/// [Comment-202503084]
@@ -484,7 +484,7 @@ abstract contract Bidding is
 	/// Note that V3 must complete at least one round before the V4 upgrade (Comment-202612176).
 	/// [/Comment-202503084]
 	/// Comment-202501063 relates.
-	function _getEthDutchAuctionBeginningBidPrice() private view returns (uint256) {
+	function _getEthDutchAuctionOpeningPrice() private view returns (uint256) {
 		// Comment-202605294 applies.
 		// #enable_asserts assert(roundNum > 0);
 
@@ -492,14 +492,14 @@ abstract contract Bidding is
 		unchecked
 		// #enable_smtchecker */
 		{
-			uint256 ethDutchAuctionBeginningBidPrice_ =
+			uint256 ethDutchAuctionOpeningPrice_ =
 				roundStats[roundNum - 1].bidsInfo[0].raffleCumulativeWeight *
-				CosmicSignatureConstants.ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER;
+				CosmicSignatureConstants.ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER;
 
 			// Comment-202503162 relates and/or applies.
-			// #enable_asserts assert(ethDutchAuctionBeginningBidPrice_ > 0);
+			// #enable_asserts assert(ethDutchAuctionOpeningPrice_ > 0);
 
-			return ethDutchAuctionBeginningBidPrice_;
+			return ethDutchAuctionOpeningPrice_;
 		}
 	}
 
@@ -640,7 +640,7 @@ abstract contract Bidding is
 				}
 			}
 			biddersInfo[roundNum][_msgSender()].totalSpentCstAmount += paidCstPrice_;
-			cstDutchAuctionBeginningTimeStamp = block.timestamp;
+			cstDutchAuctionOpeningTimeStamp = block.timestamp;
 			uint256 newCstBidPriceDeclineMultiplier_ = _tryReduceCstBidPriceDeclineMultiplier();
 
 			// // [Comment-202609292]
@@ -665,27 +665,27 @@ abstract contract Bidding is
 			// // on next CST bid `cstBidPriceBase_` is lower, so CST bids get an instant priority boost,
 			// // which, in turn, goes away as soon as people stop bidding with ETH.
 			// // [/Comment-202609292]
-			// uint256 newCstDutchAuctionBeginningBidPrice_ =
+			// uint256 newCstDutchAuctionOpeningPrice_ =
 			// 	uint256(
 			// 		CosmicSignatureHelpers.max(
-			// 			(int256(cstBidPriceBase_) - int256(bidCstRewardAmount_)) * int256(CosmicSignatureConstants.CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER),
-			// 			int256(Math.max(cstDutchAuctionBeginningBidPriceMinLimit, newCstBidPriceDeclineMultiplier_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_DURATION_MIN_LIMIT))
+			// 			(int256(cstBidPriceBase_) - int256(bidCstRewardAmount_)) * int256(CosmicSignatureConstants.CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER),
+			// 			int256(Math.max(cstDutchAuctionOpeningPriceMinLimit, newCstBidPriceDeclineMultiplier_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_DURATION_MIN_LIMIT))
 			// 		)
 			// 	);
 
-			uint256 newCstDutchAuctionBeginningBidPrice_ =
+			uint256 newCstDutchAuctionOpeningPrice_ =
 				Math.max(
-					cstBidPriceBase_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER,
-					Math.max(cstDutchAuctionBeginningBidPriceMinLimit, newCstBidPriceDeclineMultiplier_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_DURATION_MIN_LIMIT)
+					cstBidPriceBase_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER,
+					Math.max(cstDutchAuctionOpeningPriceMinLimit, newCstBidPriceDeclineMultiplier_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_DURATION_MIN_LIMIT)
 				);
-			cstDutchAuctionBeginningBidPrice = newCstDutchAuctionBeginningBidPrice_;
+			cstDutchAuctionOpeningPrice = newCstDutchAuctionOpeningPrice_;
 			if (lastCstBidderAddress == address(0)) {
 				// [Comment-202504212]
-				// Issue. If the owner increases `cstDutchAuctionBeginningBidPriceMinLimit` for the next round,
+				// Issue. If the owner increases `cstDutchAuctionOpeningPriceMinLimit` for the next round,
 				// it's possible that this value will not respect that setting.
 				// Comment-202607016 relates.
 				// [/Comment-202504212]
-				nextRoundFirstCstDutchAuctionBeginningBidPrice = newCstDutchAuctionBeginningBidPrice_;
+				nextRoundFirstCstDutchAuctionOpeningPrice = newCstDutchAuctionOpeningPrice_;
 			}
 			lastCstBidderAddress = _msgSender();
 			_bidCommon(/*BidType.CST,*/ message_, lastBidderAddress_);
@@ -733,12 +733,12 @@ abstract contract Bidding is
 			int256 cstDutchAuctionElapsedDuration_ = int256(_getCstDutchAuctionElapsedDuration()) + currentTimeOffset_;
 
 			// Comment-202501307 relates and/or applies.
-			uint256 cstDutchAuctionBeginningBidPrice_ =
-				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionBeginningBidPrice : cstDutchAuctionBeginningBidPrice;
+			uint256 cstDutchAuctionOpeningPrice_ =
+				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionOpeningPrice : cstDutchAuctionOpeningPrice;
 
 			// Comment-202611052 applies.
 			int256 nextCstBidPrice_ =
-				int256(cstDutchAuctionBeginningBidPrice_) - cstDutchAuctionElapsedDuration_ * int256(cstBidPriceDeclineMultiplier);
+				int256(cstDutchAuctionOpeningPrice_) - cstDutchAuctionElapsedDuration_ * int256(cstBidPriceDeclineMultiplier);
 
 			return (nextCstBidPrice_ > int256(0)) ? uint256(nextCstBidPrice_) : 0;
 		}
@@ -771,10 +771,10 @@ abstract contract Bidding is
 				CosmicSignatureHelpers.tryIncreaseValueExponentially(cstBidPriceDeclineMultiplier, cstBidPriceDeclineMultiplierChangeDivisor);
 
 			// Comment-202501307 relates and/or applies.
-			uint256 cstDutchAuctionBeginningBidPrice_ =
-				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionBeginningBidPrice : cstDutchAuctionBeginningBidPrice;
+			uint256 cstDutchAuctionOpeningPrice_ =
+				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionOpeningPrice : cstDutchAuctionOpeningPrice;
 
-			if (newCstBidPriceDeclineMultiplier_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_DURATION_MIN_LIMIT <= cstDutchAuctionBeginningBidPrice_) {
+			if (newCstBidPriceDeclineMultiplier_ * CosmicSignatureConstants.CST_DUTCH_AUCTION_DURATION_MIN_LIMIT <= cstDutchAuctionOpeningPrice_) {
 				cstBidPriceDeclineMultiplier = newCstBidPriceDeclineMultiplier_;
 				return newCstBidPriceDeclineMultiplier_;
 			}
@@ -829,10 +829,10 @@ abstract contract Bidding is
 		// #enable_smtchecker */
 		{
 			// Comment-202501307 relates and/or applies.
-			uint256 cstDutchAuctionBeginningBidPrice_ =
-				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionBeginningBidPrice : cstDutchAuctionBeginningBidPrice;
+			uint256 cstDutchAuctionOpeningPrice_ =
+				(lastCstBidderAddress == address(0)) ? nextRoundFirstCstDutchAuctionOpeningPrice : cstDutchAuctionOpeningPrice;
 
-			uint256 cstDutchAuctionDuration_ = (cstDutchAuctionBeginningBidPrice_ + (cstBidPriceDeclineMultiplier - 1)) / cstBidPriceDeclineMultiplier;
+			uint256 cstDutchAuctionDuration_ = (cstDutchAuctionOpeningPrice_ + (cstBidPriceDeclineMultiplier - 1)) / cstBidPriceDeclineMultiplier;
 			return cstDutchAuctionDuration_;
 		}
 	}
@@ -845,7 +845,7 @@ abstract contract Bidding is
 		unchecked
 		// #enable_smtchecker */
 		{
-			uint256 cstDutchAuctionElapsedDuration_ = block.timestamp - cstDutchAuctionBeginningTimeStamp;
+			uint256 cstDutchAuctionElapsedDuration_ = block.timestamp - cstDutchAuctionOpeningTimeStamp;
 			// #enable_asserts assert(int256(cstDutchAuctionElapsedDuration_) >= int256(0));
 			return cstDutchAuctionElapsedDuration_;
 		}
@@ -1023,7 +1023,7 @@ abstract contract Bidding is
 				// }
 				// #enable_asserts assert(msg.value > 0);
 
-				cstDutchAuctionBeginningTimeStamp = block.timestamp;
+				cstDutchAuctionOpeningTimeStamp = block.timestamp;
 				mainPrizeTime = block.timestamp + getInitialDurationUntilMainPrize();
 				emit FirstBidPlacedInRound(roundNum, block.timestamp);
 			} else {

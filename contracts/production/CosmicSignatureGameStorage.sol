@@ -163,13 +163,15 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// See also: `halveEthDutchAuctionEndingBidPrice`.
 	uint256 public ethDutchAuctionDurationDivisor;
 
-	/// @dev ToDo-202607169-1 applies.
+	/// @dev Retired. Keeping the snapshot name so the same annotation also supports upgrades from deployed V3.
+	/// ToDo-2 In V5, rename this variable to `_retiredEthDutchAuctionOpeningPrice`.
+	/// ToDo-202607169-1 applies.
 	/// @custom:oz-renamed-from ethDutchAuctionBeginningBidPrice
-	uint256 private _retiredEthDutchAuctionBeginningBidPrice;
+	uint256 private ethDutchAuctionOpeningPrice;
 
 	/// @notice
 	/// [Comment-202501063]
-	/// The ETH Dutch auction ending price is the beginning price (Comment-202503084)
+	/// The ETH Dutch auction ending price is the opening price (Comment-202503084)
 	/// divided by this divisor, plus 1 wei (Comment-202501301 and Comment-202508103).
 	/// [/Comment-202501063]
 	/// Comment-202411064 applies.
@@ -194,9 +196,11 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// Comment-202411064 applies.
 	uint256 public ethBidRefundAmountInGasToSwallowMaxLimit;
 
-	/// @notice When the current CST Dutch auction began.
+	/// @notice When the current CST Dutch auction opened.
 	/// Comment-202501022 applies.
-	uint256 public cstDutchAuctionBeginningTimeStamp;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from cstDutchAuctionBeginningTimeStamp
+	uint256 public cstDutchAuctionOpeningTimeStamp;
 
 	/// @dev
 	/// [ToDo-202607169-1]
@@ -208,9 +212,9 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 
 	/// @notice
 	/// [Comment-202411066]
-	/// CST Dutch auction beginning bid price.
-	/// We calculate this based on `CosmicSignatureConstants.CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER`.
-	/// We don't let this fall below `cstDutchAuctionBeginningBidPriceMinLimit`,
+	/// CST Dutch auction opening price.
+	/// We calculate this based on `CosmicSignatureConstants.CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER`.
+	/// We don't let this fall below `cstDutchAuctionOpeningPriceMinLimit`,
 	/// which relieves us from the annoyance of possible marginal cases, such as a bidding round lasting forever.
 	/// [/Comment-202411066]
 	/// Comment-202611053 relates and/or applies.
@@ -222,16 +226,22 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// Comment-202611052 relates.
 	/// Comment-202412033 relates.
 	/// [/Comment-202605199]
-	uint256 public cstDutchAuctionBeginningBidPrice;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from cstDutchAuctionBeginningBidPrice
+	uint256 public cstDutchAuctionOpeningPrice;
 
-	/// @notice Next bidding round first CST Dutch auction beginning bid price.
+	/// @notice Opening price of the next round's first CST Dutch auction.
 	/// Comment-202504212 applies.
-	uint256 public nextRoundFirstCstDutchAuctionBeginningBidPrice;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from nextRoundFirstCstDutchAuctionBeginningBidPrice
+	uint256 public nextRoundFirstCstDutchAuctionOpeningPrice;
 
 	/// @notice Comment-202411066 relates.
 	/// Comment-202411064 applies.
 	/// Comment-202504212 relates.
-	uint256 public cstDutchAuctionBeginningBidPriceMinLimit;
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from cstDutchAuctionBeginningBidPriceMinLimit
+	uint256 public cstDutchAuctionOpeningPriceMinLimit;
 
 	/// @notice Each Random Walk NFT is allowed to be used for bidding only once.
 	/// If an item at a particular index is a nonzero it means the NFT with that ID has already been used for bidding.

@@ -160,19 +160,6 @@
           "type": "uint256"
         }
       ],
-      "name": "CstDutchAuctionBeginningBidPriceMinLimitChanged",
-      "type": "event"
-    },
-    {
-      "anonymous": false,
-      "inputs": [
-        {
-          "indexed": false,
-          "internalType": "uint256",
-          "name": "newValue",
-          "type": "uint256"
-        }
-      ],
       "name": "CstDutchAuctionDurationChangeDivisorChanged",
       "type": "event"
     },
@@ -187,6 +174,19 @@
         }
       ],
       "name": "CstDutchAuctionDurationChanged",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "newValue",
+          "type": "uint256"
+        }
+      ],
+      "name": "CstDutchAuctionOpeningPriceMinLimitChanged",
       "type": "event"
     },
     {

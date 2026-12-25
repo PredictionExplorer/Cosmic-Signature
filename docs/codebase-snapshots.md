@@ -12,9 +12,9 @@ The first eight digits of each branch name are the date of its base commit (`YYY
 
 | Game version | Snapshot branch and build outputs | Base commit | Build source | Game implementation contract on Arbitrum One |
 | --- | --- | --- | --- | --- |
-| V1 | [20260505-v1-snapshot](../codebase-snapshots/20260505-v1-snapshot/) | `3f166f4fab71` | `5450e528` | `0x7739148013777c485AD9f3d971e1005Eca686661` |
-| V2 | [20260625-CosmicSignatureGameV2-snapshot](../codebase-snapshots/20260625-CosmicSignatureGameV2-snapshot/) | `3f52eaaf2258` | `b6730805` | `0x50eB3d05d2C463949DE9238D419385594f7AdB97` |
-| V3 | [20261125-CosmicSignatureGameV3-snapshot](../codebase-snapshots/20261125-CosmicSignatureGameV3-snapshot/) | `d9f8b82c` | `d9f8b82c` | `0xc1b97E1b0baC86248653B18706dbC5c8898c5c06` |
+| V1 | [20260505-v1-snapshot](../codebase-snapshots/20260505-v1-snapshot/) | `3f166f4fab71` | `705939d9` | `0x7739148013777c485AD9f3d971e1005Eca686661` |
+| V2 | [20260625-CosmicSignatureGameV2-snapshot](../codebase-snapshots/20260625-CosmicSignatureGameV2-snapshot/) | `3f52eaaf2258` | `cb3849f0` | `0x50eB3d05d2C463949DE9238D419385594f7AdB97` |
+| V3 | [20261125-CosmicSignatureGameV3-snapshot](../codebase-snapshots/20261125-CosmicSignatureGameV3-snapshot/) | `d9f8b82c` | `cd647612` | `0xc1b97E1b0baC86248653B18706dbC5c8898c5c06` |
 
 The tentative name for the next snapshot is `<date>-CosmicSignatureGameV4-PrizesWalletV2-snapshot`. Use the same name ending in `-deployment` for the corresponding deployment branch.
 
@@ -50,15 +50,17 @@ On `20260505-v1-snapshot` we reduced the trailing `__gap_persistent` from the de
 
 ## Storage Rename Annotations
 
+All three snapshots use `OpeningPrice` and `OpeningTimeStamp` in Dutch auction names. Deployed V1-V3 used `BeginningBidPrice` and `BeginningTimeStamp`. The snapshots and V4 keep the original storage names in `@custom:oz-renamed-from` so OpenZeppelin can validate both upgrade paths.
+
 V3's `roundStats` carries `@custom:oz-renamed-from bidderAddresses` so the deployed V2 layout can upgrade to it. OpenZeppelin Upgrades Core 1.44.2 also compares rename annotations when two layouts already use the same field name. On the V1 and V2 snapshot branches, the V1 storage declaration therefore carries the same annotation, as does the V2 storage declaration on the V2 snapshot branch.
 
-The V3 snapshot carries the retype annotation for the old per-bid address mapping. V4 drops the annotations for the unchanged round statistics and bid reward multiplier. Its rename annotations identify the retired slots previously named `lastBidderAddress`, `enduranceChampionStartTimeStamp`, `ethDutchAuctionBeginningBidPrice`, `cstDutchAuctionDuration` and `cstDutchAuctionDurationChangeDivisor`. V4 reuses the `prevEnduranceChampionDuration` slot for `chronoStartTimeStamp`. Upgrades happen between rounds, so the first Endurance Champion assignment supplies the new value.
+The V3 snapshot carries the retype annotation for the old per-bid address mapping. V4 drops the annotations for the unchanged round statistics and bid reward multiplier. Its rename annotations identify the retired slots previously named `lastBidderAddress`, `enduranceChampionStartTimeStamp`, `ethDutchAuctionBeginningBidPrice`, `cstDutchAuctionDuration` and `cstDutchAuctionDurationChangeDivisor`. The retired ETH price slot keeps the snapshot name `ethDutchAuctionOpeningPrice` as a private variable. V4 reuses the `prevEnduranceChampionDuration` slot for `chronoStartTimeStamp`. Upgrades happen between rounds, so the first Endurance Champion assignment supplies the new value.
 
 V2 renames `cstDutchAuctionDurationDivisor` to `cstDutchAuctionDuration` and `bidCstRewardAmount` to `bidCstRewardAmountMultiplier`. Both changes need annotations on V2. Tests deploy the V1 snapshot with `bidCstRewardAmount` already in place, so its former `cstRewardAmountForBidding` annotation was removed.
 
 ## Snapshot Branch Maintenance
 
-The V3 snapshot and V4 runners use the same project-relative paths for [upgrade rehearsals](../tasks/docs/Cosmic-Signature-Contracts-Deployment-Overview.md#rehearse-the-upgrade). The saved V3 build still comes from `d9f8b82c`. The backport changed only comments in Solidity, so a fresh build can differ in compiler metadata.
+The V3 snapshot and V4 runners use the same project-relative paths for [upgrade rehearsals](../tasks/docs/Cosmic-Signature-Contracts-Deployment-Overview.md#rehearse-the-upgrade). Use the build sources listed above to reproduce the saved outputs.
 
 The V1 and V2 snapshot branches and the V4 development branch added `npm run hardhat-clean` for all four build configurations. All three snapshot branches also provide `npm run hardhat-test-quick` and `npm run hardhat-test-full`. Quick mode sets `SKIP_LONG_TESTS=true` in V1 and `LONG_TEST_MODE_CODE=1` in V2 and V3. The npm commands run in batch mode (`-b`), stopping on the first failure and returning a nonzero exit code without a prompt.
 

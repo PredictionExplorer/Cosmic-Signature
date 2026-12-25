@@ -6,7 +6,7 @@ const {
 	INITIAL_MAIN_PRIZE_TIME_INCREMENT,
 	MICROSECONDS_PER_SECOND,
 	CST_DUTCH_AUCTION_DURATION_MIN_LIMIT,
-	DEFAULT_CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MIN_LIMIT_V3,
+	DEFAULT_CST_DUTCH_AUCTION_OPENING_PRICE_MIN_LIMIT_V3,
 	DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER,
 	INITIAL_CST_BID_PRICE_DECLINE_MULTIPLIER,
 	DEFAULT_CST_BID_PRICE_DECLINE_MULTIPLIER_CHANGE_DIVISOR,
@@ -65,7 +65,7 @@ async function upgradeGameToV3(contracts_, upgradeOptions_ = {}) {
 }
 
 async function assertDefaultGameV3Initialization(game_) {
-	expect(await game_.cstDutchAuctionBeginningBidPriceMinLimit()).equal(DEFAULT_CST_DUTCH_AUCTION_BEGINNING_BID_PRICE_MIN_LIMIT_V3);
+	expect(await game_.cstDutchAuctionOpeningPriceMinLimit()).equal(DEFAULT_CST_DUTCH_AUCTION_OPENING_PRICE_MIN_LIMIT_V3);
 	expect(await game_.cstBidPriceDeclineMultiplier()).equal(INITIAL_CST_BID_PRICE_DECLINE_MULTIPLIER);
 	expect(await game_.cstBidPriceDeclineMultiplierChangeDivisor()).equal(DEFAULT_CST_BID_PRICE_DECLINE_MULTIPLIER_CHANGE_DIVISOR);
 	expect(await game_.roundLateBidDurationDivisor()).equal(DEFAULT_ROUND_LATE_BID_DURATION_DIVISOR);
@@ -88,30 +88,30 @@ async function assertDefaultGameV3Initialization(game_) {
 }
 
 /**
-Finds a block timestamp, greater than the latest one and at least `minTimeStamp_`, at which the next CST bid price
+Finds a bid time after the latest block and at least `minTime_`, at which the next CST bid price
 is at most `maxPrice_` (and, if `requireNonZeroPrice_`, greater than zero).
-Samples the remaining auction through its zero-price endpoint. If a nonzero price is required,
+Samples the remaining Dutch auction through its zero-price endpoint. If a nonzero price is required,
 a narrow affordable window may fall between samples or may already have passed.
-@returns {Promise<{timeStamp: bigint, price: bigint}>}
+@returns {Promise<{time: bigint, price: bigint}>}
 */
-async function findTimeStampWithAffordableCstBidPrice(game_, maxPrice_, minTimeStamp_, requireNonZeroPrice_ = false) {
+async function findTimeWithAffordableCstBidPrice(game_, maxPrice_, minTime_, requireNonZeroPrice_ = false) {
 	const latestTimeStamp_ = await getLatestBlockTimestamp();
-	const beginningTimeStamp_ = await game_.cstDutchAuctionBeginningTimeStamp();
-	const auctionEndTimeStamp_ = beginningTimeStamp_ + (await game_.getCstDutchAuctionDurations())[0];
+	const openingTimeStamp_ = await game_.cstDutchAuctionOpeningTimeStamp();
+	const cstDutchAuctionEndTime_ = openingTimeStamp_ + (await game_.getCstDutchAuctionDurations())[0];
 	const numSteps_ = 128n;
 	for (let step_ = 0n; step_ <= numSteps_; ++ step_) {
-		const candidateTimeStamp_ =
-			minTimeStamp_ +
-			((auctionEndTimeStamp_ > minTimeStamp_) ? ((auctionEndTimeStamp_ - minTimeStamp_) * step_ / numSteps_) : 0n);
-		if (candidateTimeStamp_ <= latestTimeStamp_) {
+		const candidateTime_ =
+			minTime_ +
+			((cstDutchAuctionEndTime_ > minTime_) ? ((cstDutchAuctionEndTime_ - minTime_) * step_ / numSteps_) : 0n);
+		if (candidateTime_ <= latestTimeStamp_) {
 			continue;
 		}
-		const price_ = await game_.getNextCstBidPriceAdvanced(candidateTimeStamp_ - latestTimeStamp_);
+		const price_ = await game_.getNextCstBidPriceAdvanced(candidateTime_ - latestTimeStamp_);
 		if (price_ <= maxPrice_ && ( ! requireNonZeroPrice_ || price_ > 0n)) {
-			return { timeStamp: candidateTimeStamp_, price: price_ };
+			return { time: candidateTime_, price: price_ };
 		}
 	}
-	throw new Error("Found no timestamp with an affordable CST bid price.");
+	throw new Error("Found no time with an affordable CST bid price.");
 }
 
 /**
@@ -167,23 +167,23 @@ function getV3BidCstRewardAmount(
 }
 
 /**
-JS mirror of the premium-free V3 CST bid price: a linear decline from the beginning bid price
+JS mirror of the premium-free V3 CST bid price: a linear decline from the opening price
 at `cstBidPriceDeclineMultiplier` CST Wei per second, floored at zero.
 */
-function getV3CstBidPrice(cstDutchAuctionBeginningBidPrice_, cstDutchAuctionElapsedDuration_, cstBidPriceDeclineMultiplier_) {
-	const price_ = cstDutchAuctionBeginningBidPrice_ - cstDutchAuctionElapsedDuration_ * cstBidPriceDeclineMultiplier_;
+function getV3CstBidPrice(cstDutchAuctionOpeningPrice_, cstDutchAuctionElapsedDuration_, cstBidPriceDeclineMultiplier_) {
+	const price_ = cstDutchAuctionOpeningPrice_ - cstDutchAuctionElapsedDuration_ * cstBidPriceDeclineMultiplier_;
 	return (price_ <= 0n) ? 0n : price_;
 }
 
 /** JS mirror of `BiddingV3._getCstDutchAuctionDuration`. */
-function getV3CstDutchAuctionDuration(cstDutchAuctionBeginningBidPrice_, cstBidPriceDeclineMultiplier_) {
-	return (cstDutchAuctionBeginningBidPrice_ + (cstBidPriceDeclineMultiplier_ - 1n)) / cstBidPriceDeclineMultiplier_;
+function getV3CstDutchAuctionDuration(cstDutchAuctionOpeningPrice_, cstBidPriceDeclineMultiplier_) {
+	return (cstDutchAuctionOpeningPrice_ + (cstBidPriceDeclineMultiplier_ - 1n)) / cstBidPriceDeclineMultiplier_;
 }
 
 /** JS mirror of `BiddingV3._tryIncreaseCstBidPriceDeclineMultiplier`. */
-function getV3CstBidPriceDeclineMultiplierAfterEthBid(beginningPrice_, multiplier_, changeDivisor_) {
+function getV3CstBidPriceDeclineMultiplierAfterEthBid(openingPrice_, multiplier_, changeDivisor_) {
 	const increasedMultiplier_ = tryIncreaseValueExponentially(multiplier_, changeDivisor_);
-	return (increasedMultiplier_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT <= beginningPrice_) ? increasedMultiplier_ : multiplier_;
+	return (increasedMultiplier_ * CST_DUTCH_AUCTION_DURATION_MIN_LIMIT <= openingPrice_) ? increasedMultiplier_ : multiplier_;
 }
 
 module.exports = {
@@ -191,7 +191,7 @@ module.exports = {
 	deployGameV1CompleteRoundZeroAndUpgradeToV2AndV3,
 	upgradeGameToV3,
 	assertDefaultGameV3Initialization,
-	findTimeStampWithAffordableCstBidPrice,
+	findTimeWithAffordableCstBidPrice,
 	addRoundLateBidPricePremiumAmountIfNeeded,
 	getV3BidCstRewardAmount,
 	getV3CstBidPrice,

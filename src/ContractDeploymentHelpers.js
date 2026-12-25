@@ -228,9 +228,9 @@ async function setRoundActivationTimeIfNeeded(cosmicSignatureGameProxy, roundAct
 			// [Comment-202510206/]
 			const currentBlockTag = (HARDHAT_MODE_CODE == 1) ? "latest" : "pending";
 
-			const currentBlockTimeStamp = await getBlockTimeStampByBlockNumber(currentBlockTag);
-			// console.info("%s", currentBlockTimeStamp);
-			roundActivationTime += currentBlockTimeStamp;
+			const currentBlockTime = await getBlockTimeStampByBlockNumber(currentBlockTag);
+			// console.info("%s", currentBlockTime);
+			roundActivationTime += currentBlockTime;
 		}
 		await waitForTransactionReceipt(cosmicSignatureGameProxy.setRoundActivationTime(roundActivationTime));
 	}

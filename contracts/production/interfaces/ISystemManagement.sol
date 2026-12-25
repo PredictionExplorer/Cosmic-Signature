@@ -46,10 +46,10 @@ interface ISystemManagement {
 	/// @param newValue_ The new value.
 	function setEthBidRefundAmountInGasToSwallowMaxLimit(uint256 newValue_) external;
 
-	/// @notice Sets `cstDutchAuctionBeginningBidPriceMinLimit`.
+	/// @notice Sets `cstDutchAuctionOpeningPriceMinLimit`.
 	/// Only the contract owner is permitted to call this method.
 	/// @param newValue_ The new value.
-	function setCstDutchAuctionBeginningBidPriceMinLimit(uint256 newValue_) external;
+	function setCstDutchAuctionOpeningPriceMinLimit(uint256 newValue_) external;
 
 	/// @notice Sets `cstBidPriceDeclineMultiplier`.
 	/// Only the contract owner is permitted to call this method.

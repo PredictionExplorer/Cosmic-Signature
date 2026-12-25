@@ -43,9 +43,9 @@ interface ISystemEvents {
 	/// @param newValue The new value.
 	event EthBidRefundAmountInGasToSwallowMaxLimitChanged(uint256 newValue);
 
-	/// @notice Emitted when `cstDutchAuctionBeginningBidPriceMinLimit` is changed.
+	/// @notice Emitted when `cstDutchAuctionOpeningPriceMinLimit` is changed.
 	/// @param newValue The new value.
-	event CstDutchAuctionBeginningBidPriceMinLimitChanged(uint256 newValue);
+	event CstDutchAuctionOpeningPriceMinLimitChanged(uint256 newValue);
 
 	/// @notice Emitted when the owner changes `cstBidPriceDeclineMultiplier`.
 	/// [Comment-202608319]

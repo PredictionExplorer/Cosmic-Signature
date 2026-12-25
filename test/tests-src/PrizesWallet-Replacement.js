@@ -18,9 +18,9 @@ async function bidWithEthAndDonate(game_, bidder_, methodName_, donatedContractA
 	if (game_.interface.getFunction("bidWithEth").inputs.length === 3) {
 		args_.push(0n);
 	}
-	const timeStamp_ = (await getLatestBlockTimestamp()) + 1n;
+	const nextBlockTime_ = (await getLatestBlockTimestamp()) + 1n;
 	const ethBidPrice_ = await game_.getNextEthBidPriceAdvanced(1n);
-	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(timeStamp_),]);
+	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(nextBlockTime_),]);
 	return waitForTransactionReceipt(
 		game_.connect(bidder_)[methodName_](...args_, donatedContractAddress_, donatedAmountOrNftId_, { value: ethBidPrice_, })
 	);

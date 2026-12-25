@@ -28,7 +28,7 @@ All comparisons are strict. On a tie, the earlier title holder keeps the title.
 
 The contract does not update the titles continuously. It updates them only when a bid is placed (except the first bid in a round) and when the main prize is claimed. A bid's own last bid duration is evaluated only after the bid has been outbid, or on main prize claim.
 
-When a bid is placed, before it becomes the last bid, the contract evaluates the bid being outbid (`_updateChampionsIfNeeded`). Let `T` be the time the outbid bid was placed and `now` be the current block timestamp.
+When a bid is placed, before it becomes the last bid, the contract evaluates the bid being outbid (`_updateChampionsIfNeeded`). Let `T` be the time the outbid bid was placed and `now` be the current time.
 
 1. The outbid bid's last bid duration is `now - T`.
 
@@ -73,7 +73,7 @@ Final results: Alice wins the main prize, Dave is both the Endurance Champion an
 
 #### Real-Time Standings
 
-To find out who would get the titles if the round ended at the current block timestamp, call `tryGetCurrentChampions()`. It performs steps 1 and 2 of the main prize claim logic in memory, without saving anything, and returns the Endurance Champion address and duration and the Chrono-Warrior address and duration. Before the first bid in a round, it returns zeros. After one bid, the only bidder is both the Endurance Champion and the Chrono-Warrior.
+To find out who would get the titles if the round ended at the current time, call `tryGetCurrentChampions()`. It performs steps 1 and 2 of the main prize claim logic in memory, without saving anything, and returns the Endurance Champion address and duration and the Chrono-Warrior address and duration. Before the first bid in a round, it returns zeros. After one bid, the only bidder is both the Endurance Champion and the Chrono-Warrior.
 
 Do not use the `enduranceChampionAddress`, `enduranceChampionDuration`, `chronoWarriorAddress`, and `chronoWarriorDuration` state variables for this purpose. They reflect only the evaluations performed by the bids placed so far, so they do not account for the ongoing last bid duration of the current last bid or the ongoing Chrono-Warrior duration of the current Endurance Champion.
 

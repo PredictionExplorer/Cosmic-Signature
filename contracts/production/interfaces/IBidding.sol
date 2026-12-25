@@ -203,7 +203,7 @@ interface IBidding {
 	///      while calling this method in the context of the "pending" block.
 	///      Alternatively, it could make sense to pass 1, assuming that human hands aren't that fast.
 	///    1 for testing on Hardhat Network, provided this method is called in the context of the "latest" block
-	///      and the next block timestamp in which the next transaction will be mined will increase by 1.
+	///      and the next transaction is mined one second later.
 	///      Comment-202501193 relates.
 	///    0 for testing on Hardhat Network, provided this method is called in the context of the "pending" block.
 	/// [/Comment-202501107]

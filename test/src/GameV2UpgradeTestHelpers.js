@@ -105,16 +105,16 @@ async function expectUnknownSelector(contract_, selector_) {
 	).revertedWithoutReason();
 }
 
-async function mineAtOrAfter(timestamp_) {
-	await setNextBlockTimeToAtLeast(timestamp_);
+async function mineAtOrAfter(time_) {
+	await setNextBlockTimeToAtLeast(time_);
 	await hre.ethers.provider.send("evm_mine");
 }
 
-async function setNextBlockTimeToAtLeast(timestamp_) {
+async function setNextBlockTimeToAtLeast(time_) {
 	const latest_ = await getLatestBlockTimestamp();
-	const adjustedTimestamp_ = (timestamp_ > latest_) ? timestamp_ : (latest_ + 1n);
-	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(adjustedTimestamp_)]);
-	return adjustedTimestamp_;
+	const adjustedTime_ = (time_ > latest_) ? time_ : (latest_ + 1n);
+	await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(adjustedTime_)]);
+	return adjustedTime_;
 }
 
 async function getLatestBlockTimestamp() {

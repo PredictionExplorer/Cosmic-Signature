@@ -12,7 +12,7 @@ const {
 } = require("../../src/CodebaseSnapshotTestingHelpers.js");
 const {
 	MICROSECONDS_PER_SECOND,
-	ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER,
+	ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER,
 	DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER,
 	INITIAL_CST_BID_PRICE_DECLINE_MULTIPLIER,
 	ROUND_LATE_BID_PRICE_PREMIUM_AMOUNT_RESOLUTION_EXPONENT,
@@ -51,7 +51,7 @@ async function randomizeGameSettings(game_, signers_, version_) {
 		ethDutchAuctionEndingBidPriceDivisor: randomBigInt_(3, 401),
 		ethBidPriceIncreaseDivisor: randomBigInt_(10, 201),
 		ethBidRefundAmountInGasToSwallowMaxLimit: randomBigInt_(1000, 10_001),
-		cstDutchAuctionBeginningBidPriceMinLimit: randomCstAmount_(),
+		cstDutchAuctionOpeningPriceMinLimit: randomCstAmount_(),
 		bidMessageLengthMaxLimit: randomBigInt_(64, 513),
 		cstPrizeAmount: randomCstAmount_(),
 
@@ -108,8 +108,8 @@ async function snapshotBeforeUpgrade(game_, settings_, extraGetters_ = []) {
 	const state_ = {};
 	for (const getter_ of [
 		...Object.keys(settings_), ...extraGetters_, "owner", "roundNum", "lastBidderAddress", "lastCstBidderAddress",
-		"ethDutchAuctionBeginningBidPrice", "nextEthBidPrice", "cstDutchAuctionBeginningTimeStamp",
-		"cstDutchAuctionBeginningBidPrice", "nextRoundFirstCstDutchAuctionBeginningBidPrice", "mainPrizeTime",
+		"ethDutchAuctionOpeningPrice", "nextEthBidPrice", "cstDutchAuctionOpeningTimeStamp",
+		"cstDutchAuctionOpeningPrice", "nextRoundFirstCstDutchAuctionOpeningPrice", "mainPrizeTime",
 		"enduranceChampionAddress", "chronoWarriorAddress",
 	]) {
 		state_[getter_] = await game_[getter_]();
@@ -229,7 +229,7 @@ describe("CosmicSignatureGame-All-Versions-StorageLayout", function () {
 		await upgradeGameToV3(contracts_);
 		const gameV3_ = contracts_.cosmicSignatureGameV3Proxy;
 		await assertStateAfterUpgrade(gameV3_, beforeV3_, [
-			"cstDutchAuctionBeginningBidPriceMinLimit", "bidCstRewardAmountMultiplier", "chronoWarriorEthPrizeAmountPercentage",
+			"cstDutchAuctionOpeningPriceMinLimit", "bidCstRewardAmountMultiplier", "chronoWarriorEthPrizeAmountPercentage",
 			"raffleTotalEthPrizeAmountForBiddersPercentage", "cosmicSignatureNftStakingTotalEthRewardAmountPercentage",
 			"mainEthPrizeAmountPercentage", "charityEthDonationAmountPercentage",
 		]);
@@ -245,9 +245,9 @@ describe("CosmicSignatureGame-All-Versions-StorageLayout", function () {
 		await setGameSettings(gameV3_, originalAddresses_);
 		const v3Round_ = await playAndRecordV3Round(contracts_, gameV3_, roundZeroBidder_);
 		const v3Settings_ = await randomizeGameSettings(gameV3_, contracts_.signers, 3);
-		const { lastBidderAddress, ethDutchAuctionBeginningBidPrice, cstDutchAuctionDuration, cstDutchAuctionDurationChangeDivisor, prizesWallet, ...carriedV3State_ } =
+		const { lastBidderAddress, ethDutchAuctionOpeningPrice, cstDutchAuctionDuration, cstDutchAuctionDurationChangeDivisor, prizesWallet, ...carriedV3State_ } =
 			await snapshotBeforeUpgrade(gameV3_, v3Settings_, ["cstDutchAuctionDuration", "cstDutchAuctionDurationChangeDivisor"]);
-		expect(ethDutchAuctionBeginningBidPrice).equal(v3Round_.history.bids[0].raffleCumulativeWeight * ETH_DUTCH_AUCTION_BEGINNING_BID_PRICE_MULTIPLIER);
+		expect(ethDutchAuctionOpeningPrice).equal(v3Round_.history.bids[0].raffleCumulativeWeight * ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER);
 		const retiredStartTimeStampWord_ = await hre.ethers.provider.getStorage(gameV3_.target, 262);
 		await expectUnknownSelector(gameV3_, hre.ethers.id("getLastBidderAddress()").slice(0, 10));
 		await expectUnknownSelector(gameV3_, hre.ethers.id("chronoStartTimeStamp()").slice(0, 10));
@@ -258,7 +258,7 @@ describe("CosmicSignatureGame-All-Versions-StorageLayout", function () {
 		expect(await gameV4_.getLastBidderAddress()).equal(lastBidderAddress);
 		await assertRoundZeroHistory(gameV4_, 4, roundZeroBidder_.address, roundZeroBidderInfo_);
 		expect(await readV3RoundHistory(gameV4_, v3Round_.roundNum)).deep.equal(v3Round_.history);
-		expect(await gameV4_.getNextEthBidPrice()).equal(ethDutchAuctionBeginningBidPrice);
+		expect(await gameV4_.getNextEthBidPrice()).equal(ethDutchAuctionOpeningPrice);
 
 		// The game carries the wallet address through the upgrade. A later transaction registers the new wallet.
 		const upgradeReceipt_ = await gameV4_.deployTransaction.wait();
@@ -270,7 +270,7 @@ describe("CosmicSignatureGame-All-Versions-StorageLayout", function () {
 		for (const [name_, args_] of [
 			["lastBidderAddress", []],
 			["enduranceChampionStartTimeStamp", []], ["prevEnduranceChampionDuration", []],
-			["ethDutchAuctionBeginningBidPrice", []],
+			["ethDutchAuctionOpeningPrice", []],
 			["cstDutchAuctionDuration", []], ["setCstDutchAuctionDuration", [1n]],
 			["cstDutchAuctionDurationChangeDivisor", []], ["setCstDutchAuctionDurationChangeDivisor", [1n]],
 		]) {
@@ -278,22 +278,22 @@ describe("CosmicSignatureGame-All-Versions-StorageLayout", function () {
 			await expect(gameV3_[name_].staticCall(...args_)).revertedWithoutReason();
 		}
 		expect(gameV4_.interface.getFunction("_retiredEnduranceChampionStartTimeStamp")).equal(null);
-		expect(BigInt(await hre.ethers.provider.getStorage(gameV4_.target, 271))).equal(ethDutchAuctionBeginningBidPrice);
+		expect(BigInt(await hre.ethers.provider.getStorage(gameV4_.target, 271))).equal(ethDutchAuctionOpeningPrice);
 		expect(BigInt(await hre.ethers.provider.getStorage(gameV4_.target, 277))).equal(cstDutchAuctionDuration);
 		expect(BigInt(await hre.ethers.provider.getStorage(gameV4_.target, 307))).equal(cstDutchAuctionDurationChangeDivisor);
 
 		// V4 derives the last bidder from the bid history and reuses the previous duration slot for the Chrono-Warrior start.
 		await setGameSettings(gameV4_, { ...originalAddresses_, prizesWallet: contracts_.prizesWalletAddress });
 		await activateCurrentRound(gameV4_, contracts_.ownerSigner);
-		const firstBidTimeStamp_ = (await getLatestBlockTimestamp()) + 1n;
-		await getPriceAndBidWithEthAt(gameV4_, contracts_.signers[1], firstBidTimeStamp_);
+		const firstBidTime_ = (await getLatestBlockTimestamp()) + 1n;
+		await getPriceAndBidWithEthAt(gameV4_, contracts_.signers[1], firstBidTime_);
 		expect(await gameV4_.getLastBidderAddress()).equal(contracts_.signers[1].address);
-		await getPriceAndBidWithEthAt(gameV4_, contracts_.signers[2], firstBidTimeStamp_ + 1n);
+		await getPriceAndBidWithEthAt(gameV4_, contracts_.signers[2], firstBidTime_ + 1n);
 		expect(await gameV4_.getLastBidderAddress()).equal(contracts_.signers[2].address);
 		expect(await gameV4_.enduranceChampionAddress()).equal(contracts_.signers[1].address);
-		expect(await gameV4_.chronoStartTimeStamp()).equal(firstBidTimeStamp_);
+		expect(await gameV4_.chronoStartTimeStamp()).equal(firstBidTime_);
 		expect(BigInt(await hre.ethers.provider.getStorage(gameV4_.target, 257))).equal(BigInt(lastBidderAddress));
 		expect(await hre.ethers.provider.getStorage(gameV4_.target, 262)).equal(retiredStartTimeStampWord_);
-		expect(BigInt(await hre.ethers.provider.getStorage(gameV4_.target, 264))).equal(firstBidTimeStamp_);
+		expect(BigInt(await hre.ethers.provider.getStorage(gameV4_.target, 264))).equal(firstBidTime_);
 	});
 });

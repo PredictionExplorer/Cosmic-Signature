@@ -23,6 +23,15 @@ const DEPLOYED_V2_FIXTURE_PATH =
 // In the deployed V2 this was `mapping(uint256 => BidderAddresses) bidderAddresses`.
 const RENAMED_VARIABLE_SLOT = "259";
 
+// The snapshots use the new names. The deployed V2 manifest retains the original labels.
+const DUTCH_AUCTION_RENAMES = {
+	ethDutchAuctionBeginningBidPrice: "ethDutchAuctionOpeningPrice",
+	cstDutchAuctionBeginningTimeStamp: "cstDutchAuctionOpeningTimeStamp",
+	cstDutchAuctionBeginningBidPrice: "cstDutchAuctionOpeningPrice",
+	nextRoundFirstCstDutchAuctionBeginningBidPrice: "nextRoundFirstCstDutchAuctionOpeningPrice",
+	cstDutchAuctionBeginningBidPriceMinLimit: "cstDutchAuctionOpeningPriceMinLimit",
+};
+
 function loadDeployedV2Layout() {
 	const fixture_ = JSON.parse(nodeFs.readFileSync(DEPLOYED_V2_FIXTURE_PATH, "utf8"));
 	return fixture_.layout;
@@ -64,7 +73,7 @@ describe("CosmicSignatureGameV3-DeployedV2StorageLayout", function () {
 		const v3Layout_ = await getV3Layout();
 		const deployedGap_ = findGameStorageGap(deployedV2Layout_);
 		for (const deployedItem_ of deployedV2Layout_.storage) {
-			if (deployedItem_ == deployedGap_) {
+			if (deployedItem_ === deployedGap_) {
 				continue;
 			}
 			const v3Item_ = findStorageItemAtSlot(v3Layout_, deployedItem_.slot);
@@ -72,11 +81,15 @@ describe("CosmicSignatureGameV3-DeployedV2StorageLayout", function () {
 			expect(v3Item_.offset, deployedItem_.label).equal(deployedItem_.offset);
 			expect(v3Layout_.types[v3Item_.type].numberOfBytes, deployedItem_.label)
 				.equal(deployedV2Layout_.types[deployedItem_.type].numberOfBytes);
-			if (deployedItem_.slot == RENAMED_VARIABLE_SLOT) {
+			if (deployedItem_.slot === RENAMED_VARIABLE_SLOT) {
 				expect(deployedItem_.label).equal("bidderAddresses");
 				expect(v3Item_.label).equal("roundStats");
 			} else {
-				expect(v3Item_.label).equal(deployedItem_.label);
+				const newLabel_ = DUTCH_AUCTION_RENAMES[deployedItem_.label];
+				expect(v3Item_.label).equal(newLabel_ ?? deployedItem_.label);
+				if (newLabel_ !== undefined) {
+					expect(v3Item_.renamedFrom).equal(deployedItem_.label);
+				}
 				expect(v3Layout_.types[v3Item_.type].label, deployedItem_.label)
 					.equal(deployedV2Layout_.types[deployedItem_.type].label);
 			}
