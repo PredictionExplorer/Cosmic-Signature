@@ -480,9 +480,10 @@ The caller must have already mutated `model` via `applyClaim` to obtain `breakdo
 @param {string} args_.claimerAddress The game-level `_msgSender()` of the claim.
 @param {import("ethers").TransactionReceipt} args_.receipt
 @param {object} args_.breakdown From `model.applyClaim`.
+@param {bigint} args_.lastBidderCstBefore Last bidder's CST balance before the claim.
 @param {Set<string>} args_.rwNftStakerOwnersBefore Lowercase owners of staked RW NFTs before the claim.
 */
-function verifyClaimReceipt(ctx_, { claimerAddress, receipt, breakdown, rwNftStakerOwnersBefore }) {
+function verifyClaimReceipt(ctx_, { claimerAddress, receipt, breakdown, lastBidderCstBefore, rwNftStakerOwnersBefore }) {
 	const { engine, model, ledger, contracts } = ctx_;
 	const game_ = ctx_.game.contract;
 	const claimerLower_ = claimerAddress.toLowerCase();
@@ -492,6 +493,9 @@ function verifyClaimReceipt(ctx_, { claimerAddress, receipt, breakdown, rwNftSta
 	expect(mainClaimed_.args.beneficiaryAddress.toLowerCase()).to.equal(claimerLower_);
 	expect(mainClaimed_.args.ethPrizeAmount).to.equal(breakdown.mainEthPrizeAmount);
 	expect(mainClaimed_.args.cstPrizeAmount).to.equal(breakdown.cstPrizeAmount);
+	if (model.version >= 4) {
+		expect(mainClaimed_.args.bidCstRewardAmount).to.equal(breakdown.bidCstRewardAmount);
+	}
 	if (model.version >= 3) {
 		// The V3 event reports the beneficiary's NFT count (`prizeNumCosmicSignatureNfts`) and renames
 		// `prizeCosmicSignatureNftId` to `prizeFirstCosmicSignatureNftId`.
@@ -563,20 +567,49 @@ function verifyClaimReceipt(ctx_, { claimerAddress, receipt, breakdown, rwNftSta
 		expect(stakingDepositEvents_[0].args.depositAmount).to.equal(breakdown.stakingTotalEthRewardAmount);
 	}
 
-	// CST mints (from == zero address): numCstPrizeMints prize mints + 1 marketing mint.
+	// Comment-202606011. In V4, token.mintMany emits the transfers in reverse order.
 	const cstMints_ = engine.parsedEvents(receipt, contracts.cosmicSignatureToken, "Transfer")
 		.filter((event_) => event_.args[0].toLowerCase() === hre.ethers.ZeroAddress);
-	expect(BigInt(cstMints_.length), "claim: CST mint count").to.equal(breakdown.numCstPrizeMints + 1n);
-	let marketingMints_ = 0;
-	for (const mint_ of cstMints_) {
-		if (mint_.args[1].toLowerCase() === model.marketingWalletAddress) {
-			expect(mint_.args[2]).to.equal(breakdown.marketingWalletCstContributionAmount);
-			++ marketingMints_;
-		} else {
-			expect(mint_.args[2], "claim: CST prize mint amount").to.equal(breakdown.cstPrizeAmount);
+	const separateRewardMint_ = model.version >= 4 && breakdown.lastBidderAddress !== claimerLower_;
+	expect(BigInt(cstMints_.length), "claim: CST mint count").to.equal(breakdown.numCstPrizeMints + 1n + (separateRewardMint_ ? 1n : 0n));
+	if (model.version >= 4) {
+		let mintIndex_ = 0;
+		let expectedLastBidderCstChange_ = 0n;
+		const verifyMint_ = (recipient_, amount_) => {
+			const mint_ = cstMints_[mintIndex_++];
+			expect(mint_.args[1].toLowerCase(), "claim: CST mint recipient").to.equal(recipient_);
+			expect(mint_.args[2], "claim: CST mint amount").to.equal(amount_);
+			if (recipient_ === breakdown.lastBidderAddress) {
+				expectedLastBidderCstChange_ += amount_;
+			}
+		};
+		if (separateRewardMint_) {
+			verifyMint_(breakdown.lastBidderAddress, breakdown.bidCstRewardAmount);
 		}
+		verifyMint_(model.marketingWalletAddress, breakdown.marketingWalletCstContributionAmount);
+		verifyMint_(claimerLower_, breakdown.cstPrizeAmount + (separateRewardMint_ ? 0n : breakdown.bidCstRewardAmount));
+		for (const event_ of rafflePrizeEvents_) {
+			verifyMint_(event_.args.winnerAddress.toLowerCase(), breakdown.cstPrizeAmount);
+		}
+		verifyMint_(breakdown.chronoWarriorAddress, breakdown.cstPrizeAmount);
+		verifyMint_(breakdown.enduranceChampionAddress, breakdown.cstPrizeAmount);
+		if (breakdown.hasLastCstBidder) {
+			verifyMint_(breakdown.lastCstBidderAddress, breakdown.cstPrizeAmount);
+		}
+		expect(ledger.cstBalanceOf(breakdown.lastBidderAddress) - lastBidderCstBefore, "claim: last bidder CST balance change")
+			.to.equal(expectedLastBidderCstChange_);
+	} else {
+		let marketingMints_ = 0;
+		for (const mint_ of cstMints_) {
+			if (mint_.args[1].toLowerCase() === model.marketingWalletAddress) {
+				expect(mint_.args[2]).to.equal(breakdown.marketingWalletCstContributionAmount);
+				++ marketingMints_;
+			} else {
+				expect(mint_.args[2], "claim: CST prize mint amount").to.equal(breakdown.cstPrizeAmount);
+			}
+		}
+		expect(marketingMints_, "claim: marketing CST mint count").to.equal(1);
 	}
-	expect(marketingMints_, "claim: marketing CST mint count").to.equal(1);
 
 	// CS NFT mints: one per CST prize mint, plus `mainPrizeNumCosmicSignatureNfts - 1` extra
 	// beneficiary NFTs in V3+ (a sequential ID block starting at `prizeFirstCosmicSignatureNftId`).

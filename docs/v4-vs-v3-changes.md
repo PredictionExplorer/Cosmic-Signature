@@ -10,6 +10,7 @@
 - Use `getLastBidderAddress()` instead of `lastBidderAddress()`. V4 reads the last bid in the current round and returns the zero address before the first bid.
 - V4 replaces the `enduranceChampionStartTimeStamp` and `prevEnduranceChampionDuration` getters with `chronoStartTimeStamp`, their sum. It's valid only when `enduranceChampionAddress` is nonzero (Comment-202501308). The [champion rules](endurance-chrono-README.md) are unchanged.
 - If a bid arrives after `mainPrizeTime`, the full increment starts at the bid's timestamp, like in V1. The bidder cannot claim the main prize in the same transaction. See Comment-202606175.
+- On main prize claim, V4 mints the last bidder's CST reward through the claim timestamp, even if someone else claims (Comment-202411254 and Comment-202701039). `MainPrizeClaimed` now reports `bidCstRewardAmount` immediately after `cstPrizeAmount`. The two amounts share a mint when the last bidder claims.
 - V4 flattens the inheritance hierarchy. Earlier implementations are available in the [codebase snapshots](codebase-snapshots.md).
 
 ## Prizes Wallet

@@ -120,6 +120,7 @@ async function executeClaim(ctx_, claimer_, ts_) {
 	const { engine, model, ledger } = ctx_;
 	const rwNftStakerOwners_ = currentRandomWalkNftStakerOwners(ledger);
 	const gameEthBalanceBefore_ = ledger.expectedEth(ctx_.game.address);
+	const lastBidderCstBefore_ = ledger.cstBalanceOf(model.lastBidderAddress);
 	const numStakedCs_ = ledger.csStaking.numStakedNfts;
 	const numStakedRwNfts_ = ledger.rwNftStaking.numStakedNfts;
 
@@ -135,7 +136,13 @@ async function executeClaim(ctx_, claimer_, ts_) {
 
 	const breakdown_ = model.applyClaim(claimer_.address, result_.ts, gameEthBalanceBefore_, numStakedCs_, numStakedRwNfts_);
 
-	verifyClaimReceipt(ctx_, { claimerAddress: claimer_.address, receipt: receipt_, breakdown: breakdown_, rwNftStakerOwnersBefore: rwNftStakerOwners_ });
+	verifyClaimReceipt(ctx_, {
+		claimerAddress: claimer_.address,
+		receipt: receipt_,
+		breakdown: breakdown_,
+		lastBidderCstBefore: lastBidderCstBefore_,
+		rwNftStakerOwnersBefore: rwNftStakerOwners_,
+	});
 	await ledger.verifyDirtyEth();
 	await restoreWalletAssertsAfterClaim(ctx_);
 	if (engine.profile.verbosity >= 2) {
@@ -323,6 +330,7 @@ async function runClaimRace(ctx_) {
 	const ts_ = engine.clampTs(model.mainPrizeTime);
 	const rwNftStakerOwners_ = currentRandomWalkNftStakerOwners(ledger);
 	const gameEthBalanceBefore_ = ledger.expectedEth(ctx_.game.address);
+	const lastBidderCstBefore_ = ledger.cstBalanceOf(model.lastBidderAddress);
 	const numStakedCs_ = ledger.csStaking.numStakedNfts;
 	const numStakedRwNfts_ = ledger.rwNftStaking.numStakedNfts;
 
@@ -338,7 +346,13 @@ async function runClaimRace(ctx_) {
 	}
 
 	const breakdown_ = model.applyClaim(claimer_.address, ts_, gameEthBalanceBefore_, numStakedCs_, numStakedRwNfts_);
-	verifyClaimReceipt(ctx_, { claimerAddress: claimer_.address, receipt: results_[0].receipt, breakdown: breakdown_, rwNftStakerOwnersBefore: rwNftStakerOwners_ });
+	verifyClaimReceipt(ctx_, {
+		claimerAddress: claimer_.address,
+		receipt: results_[0].receipt,
+		breakdown: breakdown_,
+		lastBidderCstBefore: lastBidderCstBefore_,
+		rwNftStakerOwnersBefore: rwNftStakerOwners_,
+	});
 	await ledger.verifyDirtyEth();
 	await restoreWalletAssertsAfterClaim(ctx_);
 	engine._statsFor("claimRace").attempted += 1;

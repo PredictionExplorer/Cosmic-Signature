@@ -29,7 +29,7 @@ transitions, and `mainPrizeTime` values are exactly predictable. This class mirr
 - `Bidding.sol` / `BiddingV2.sol` / `BiddingV3.sol` (`_bidWithEth`, `_bidWithCst`, `_bidCommon`, price getters, the V3 late bid price premium)
 - `BidStatistics.sol` (`_updateChampionsIfNeeded`, `_updateChronoWarriorIfNeeded`, `tryGetCurrentChampions`)
 - `MainPrizeCommon.sol` / `MainPrizeCommonV2.sol` (`_extendMainPrizeTime` clamping difference)
-- `MainPrize.sol` / `MainPrizeV2.sol` / `MainPrizeV3.sol` (`claimMainPrize` authorization + `_prepareNextRound` + the V3 multi-NFT main prize)
+- `MainPrize.sol` / `MainPrizeV2.sol` / `MainPrizeV3.sol` (`claimMainPrize` authorization, `_prepareNextRound`, the V3 multi-NFT main prize and the V4 last bidder reward)
 - `SystemManagement.sol` / `SystemManagementV2.sol` / `SystemManagementV3.sol` (setters mutate the model config)
 
 All state is bigint. The chrono-warrior duration sentinel `uint256(int256(-1))` is stored
@@ -837,8 +837,11 @@ class GameModel {
 		const stakingDepositSucceeds_ = numStakedCosmicSignatureNfts_ > 0n;
 		const numLuckyStakers_ = (numStakedRandomWalkNfts_ > 0n) ? this.numRaffleCosmicSignatureNftsForRandomWalkNftStakers : 0n;
 		const hasLastCstBidder_ = this.lastCstBidderAddress !== hre.ethers.ZeroAddress;
-		// Counts the CST prize entries in Comment-202606011, excluding the marketing wallet.
+
+		// Count only the prizes in Comment-202606011. Neither the marketing contribution nor
+		// the V4+ last bidder's reward adds a Cosmic Signature NFT.
 		const numCstPrizeMints_ = 1n + (hasLastCstBidder_ ? 1n : 0n) + 2n + this.numRaffleCosmicSignatureNftsForBidders + numLuckyStakers_;
+
 		// Comment-202511104: before V3, one CS NFT per CST prize mint; in V3+, the main prize beneficiary
 		// receives `mainPrizeNumCosmicSignatureNfts` CS NFTs instead of 1.
 		const mainPrizeNumCosmicSignatureNfts_ = (this.version >= 3) ? this.mainPrizeNumCosmicSignatureNfts : 1n;
@@ -863,6 +866,8 @@ class GameModel {
 			mainPrizeNumCosmicSignatureNfts: mainPrizeNumCosmicSignatureNfts_,
 			numNftMints: numNftMints_,
 			cstPrizeAmount: this.cstPrizeAmount,
+			lastBidderAddress: this.lastBidderAddress,
+			bidCstRewardAmount: (this.version >= 4) ? this.getBidCstRewardAmount(ts_) : 0n,
 			marketingWalletCstContributionAmount: this.marketingWalletCstContributionAmount,
 			numRaffleEthPrizesForBidders: this.numRaffleEthPrizesForBidders,
 			numRaffleCosmicSignatureNftsForBidders: this.numRaffleCosmicSignatureNftsForBidders,

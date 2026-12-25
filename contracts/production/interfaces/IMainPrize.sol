@@ -7,7 +7,7 @@ interface IMainPrize {
 	/// @param roundNum The current bidding round number.
 	/// @param beneficiaryAddress The address receiving the prize.
 	/// [Comment-202411254]
-	/// It will be different from the main prize actual winner if the latter forgot to claim the prize
+	/// It will be different from the main prize actual winner (the last bidder) if the latter forgot to claim the prize
 	/// within a timeout and someone else has claimed it instead.
 	/// It's possible to find out from other events who is the actual winner.
 	/// Comment-202411285 relates.
@@ -15,7 +15,9 @@ interface IMainPrize {
 	/// [/Comment-202411254]
 	/// @param ethPrizeAmount Main ETH prize amount.
 	/// It can potentially be zero.
-	/// @param cstPrizeAmount The amount of the Cosmic Signature Token minted and awarded.
+	/// @param cstPrizeAmount The beneficiary's minted main CST prize, excluding the bid CST reward.
+	/// @param bidCstRewardAmount The minted bid CST reward accrued by the last bidder from the last bid timestamp until this claim.
+	/// Note that the recipient can differ from `beneficiaryAddress` (Comment-202411254 and Comment-202701039).
 	/// @param prizeFirstCosmicSignatureNftId The ID of the first Cosmic Signature NFT minted and awarded.
 	/// IDs of any additional NFTs are sequential.
 	/// @param prizeNumCosmicSignatureNfts The number of Cosmic Signature NFTs minted and awarded.
@@ -26,6 +28,7 @@ interface IMainPrize {
 		address indexed beneficiaryAddress,
 		uint256 ethPrizeAmount,
 		uint256 cstPrizeAmount,
+		uint256 bidCstRewardAmount,
 		uint256 indexed prizeFirstCosmicSignatureNftId,
 		uint256 prizeNumCosmicSignatureNfts,
 		uint256 timeoutTimeToWithdrawSecondaryPrizes

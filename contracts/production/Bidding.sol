@@ -938,34 +938,6 @@ abstract contract Bidding is
 	}
 
 	// #endregion
-	// #region `_getBidCstRewardAmountAdvanced`
-
-	/// @return Comment-202501022 applies.
-	function _getBidCstRewardAmountAdvanced(address lastBidderAddress_, int256 currentTimeOffset_) private view returns (uint256) {
-		// #enable_smtchecker /*
-		unchecked
-		// #enable_smtchecker */
-		{
-			// Note that rejecting an opening CST bid relies on this timestamp being zero
-			// for `address(0)` before the first bid (Comment-202501044).
-			uint256 lastBidTimeStampCopy_ = biddersInfo[roundNum][lastBidderAddress_].lastBidTimeStamp;
-
-			int256 elapsedDuration_ = int256(block.timestamp) + currentTimeOffset_ - int256(lastBidTimeStampCopy_);
-			uint256 bidCstRewardAmount_ = 0;
-			if (elapsedDuration_ > int256(0)) {
-				// [Comment-202607167]
-				// If elapsed duration grows in proportion to `mainPrizeTimeIncrementInMicroSeconds`,
-				// the reward for that interval is unchanged. The purpose of this logic
-				// is to attempt to be neither inflationary nor deflationary for CST, but it does not guarantee a constant CST supply.
-				// [/Comment-202607167]
-				bidCstRewardAmount_ = uint256(elapsedDuration_) * bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds;
-				// // #enable_asserts // #disable_smtchecker console.log("202609282", bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds, bidCstRewardAmount_ / uint256(elapsedDuration_));
-			}
-			return bidCstRewardAmount_;
-		}
-	}
-
-	// #endregion
 	// #region `_mintBidCstRewardAmountIfNeeded`
 
 	/// @param bidCstRewardAmount_ The CST amount to mint. May be zero.

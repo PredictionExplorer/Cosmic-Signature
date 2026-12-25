@@ -329,6 +329,8 @@ The following lists summarize required conditions and successful effects; they a
 
 - Update Endurance Champion and Chrono-Warrior.
 
+- V4+ mints the last bidder's CST reward for the duration from the last bid until the claim. Note that someone else may receive the main prize after the timeout (Comment-202411254 and Comment-202701039).
+
 - Distribute prizes. All prizes distributed on main prize claim, or, in other words, at the end of a round, are listed in [cosmic-signature-game-prizes.md](cosmic-signature-game-prizes.md).
 
 - Update contract state to begin the next round, which includes:

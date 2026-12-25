@@ -51,7 +51,7 @@ Each raffle draw leaves all entries eligible for later draws, so the same bid or
 
 #### Variables
 
-- `secondsSinceLastBid` -- the number of seconds since the previous bid. It can be zero. Used only in V2+. For the first bid in V2, it is measured since `roundActivationTime`. The first bid in V3+ mints no bid CST reward, so the value to be used for this variable is not calculated for the first bid.
+- `secondsSinceLastBid` -- the number of seconds since the previous bid. It can be zero. For the first bid in V2, it is measured since `roundActivationTime`. The first bid in V3+ mints no bid CST reward, so this variable value is not calculated for the first bid. On main prize claim in V4+, measured from the last bid until the claim.
 
 - `gameEthBalance` -- the `CosmicSignatureGame` contract ETH balance at the end of the bidding round.
 
@@ -77,7 +77,7 @@ Each raffle draw leaves all entries eligible for later draws, so the same bid or
 |  | CST | 1 | `cstPrizeAmount` |  |
 |  | Cosmic Signature NFT | 1 | 1 |  |
 |  |  |  |  |  |
-| Bidders | CST | 0 or 1 per bid | V1: `bidCstRewardAmount`<br>V2: `sqrt(secondsSinceLastBid * bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds)`<br>V3+: `secondsSinceLastBid * bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds` | In V2-, the bidder placing the bid gets the reward. In V3+, the previous bidder in the current round gets the reward: the first bid mints none; no bid CST reward is earned for the last bid. |
+| Bidders | CST | 0 or 1 per bid | V1: `bidCstRewardAmount`<br>V2: `sqrt(secondsSinceLastBid * bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds)`<br>V3+: `secondsSinceLastBid * bidCstRewardAmountMultiplier / mainPrizeTimeIncrementInMicroSeconds` (Comment-202607167) | In V2-, the bidder placing the bid gets the reward. In V3+, each subsequent bid rewards the previous bidder. The last bid earns no reward in V3. In V4+, the last bidder receives it on main prize claim, even if someone else claims. |
 |  |  |  |  |  |
 | Bidders Picked Via ETH Prize Raffle | ETH | `numRaffleEthPrizesForBidders` | `gameEthBalance * raffleTotalEthPrizeAmountForBiddersPercentage / 100 / numRaffleEthPrizesForBidders` | Bids are picked randomly: with equal weights in V2-, and with the bidder raffle weights described above in V3+. |
 |  |  |  |  |  |
@@ -108,6 +108,7 @@ Each raffle draw leaves all entries eligible for later draws, so the same bid or
 
 - CST
 	- Each CS NFT Winner (see below)
+	- Last Bidder (V4+ bid CST reward, independent of who claims the main prize, Comment-202411254 and Comment-202701039)
 	- `MarketingWallet`
 
 - CS NFT
