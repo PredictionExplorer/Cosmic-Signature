@@ -86,11 +86,11 @@ contract CosmicSignatureGameV4 is
 		// todo-1 Remember to list all new variables here, at least commented.
 
 		// [Comment-202610175]
-		// If a future reinitializer changes game parameters, clients must query them on `Initialized`.
+		// If a future reinitializer changes game parameters, clients must query them on the `Initialized` event.
 		// Comment-202605235 relates.
 		// Comment-202610177 relates.
 		// [/Comment-202610175]
-		// V4 carries forward all V3 parameters.
+		// Currently, V4 carries forward all V3 parameters.
 	}
 
 	// #endregion

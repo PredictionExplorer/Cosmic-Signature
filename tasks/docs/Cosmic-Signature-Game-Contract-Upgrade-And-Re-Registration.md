@@ -46,9 +46,7 @@ The round must be inactive and `roundActivationTime - block.timestamp` sufficien
 
 - On public networks, run `tasks/runners/run-register-upgraded-cosmic-signature-game-<network-name>-<cosmic-signature-game-contract-name>.bash`. Check on ArbiScan that the proxy points to the new, verified implementation.
 
-- Check the `Initialized` event and any settings changed by `reinitialize` (Comment-202610175). For [V4](../../docs/v4-vs-v3-changes.md), expect `Initialized(4)`. The V4 initializer preserves the V3 settings.
-
-  todo-1 Rewrite the above if I refactor V4 `reinitialize`.
+- Examine the Game proxy's `upgradeToAndCall` transaction receipt (on ArbiScan for public networks). Make sure the `Initialized` event reports the right version number. For V4, expect `Initialized(4)`.
 
 #### Afterwards
 
