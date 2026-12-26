@@ -26,9 +26,9 @@ interface ISystemEvents {
 	/// @param newValue The new value.
 	event EthDutchAuctionDurationDivisorChanged(uint256 newValue);
 
-	/// @notice Emitted when `ethDutchAuctionEndingBidPriceDivisor` is changed.
+	/// @notice Emitted when `ethDutchAuctionEndingPriceDivisor` is changed.
 	/// @param newValue The new value.
-	event EthDutchAuctionEndingBidPriceDivisorChanged(uint256 newValue);
+	event EthDutchAuctionEndingPriceDivisorChanged(uint256 newValue);
 
 	/// @notice Emitted when `ethBidPriceIncreaseDivisor` is changed.
 	/// @param newValue The new value.

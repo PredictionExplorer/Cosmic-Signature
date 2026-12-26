@@ -16,7 +16,7 @@ methods {
     function enduranceChampionAddress() external returns (address);
     function ethBidPriceIncreaseDivisor() external returns (uint256);
     function ethDutchAuctionOpeningPrice() external returns (uint256);
-    function ethDutchAuctionEndingBidPriceDivisor() external returns (uint256);
+    function ethDutchAuctionEndingPriceDivisor() external returns (uint256);
     function getCharityEthDonationAmount() external returns (uint256);
     function getDurationElapsedSinceRoundActivation() external returns (int256);
     function getDurationUntilMainPrize() external returns (int256);
@@ -985,9 +985,9 @@ rule ethDutchAuctionDecreasesWhenInitialized {
     require e1.block.timestamp > roundActivationTime(e1);
     require e2.block.timestamp > e1.block.timestamp;
     
-    // Make sure ethDutchAuctionEndingBidPriceDivisor is set properly
-    require ethDutchAuctionEndingBidPriceDivisor(e1) > 1;
-    require ethDutchAuctionEndingBidPriceDivisor(e1) == ethDutchAuctionEndingBidPriceDivisor(e2);
+    // Make sure ethDutchAuctionEndingPriceDivisor is set properly
+    require ethDutchAuctionEndingPriceDivisor(e1) > 1;
+    require ethDutchAuctionEndingPriceDivisor(e1) == ethDutchAuctionEndingPriceDivisor(e2);
     
     // Ensure reasonable time difference
     require e2.block.timestamp - e1.block.timestamp < 10000;
@@ -995,7 +995,7 @@ rule ethDutchAuctionDecreasesWhenInitialized {
     uint256 price1 = getNextEthBidPrice(e1, 0);
     uint256 price2 = getNextEthBidPrice(e2, 0);
     
-    // Price should decrease or stay the same (if it reached minimum)
+    // Price should decrease or stay the same (once it reaches the ending price)
     assert price2 <= price1,
            "ETH Dutch auction price should decrease over time when initialized";
 }
@@ -1010,7 +1010,7 @@ rule ethDutchAuctionHasMinimumPrice {
     
     // When ethDutchAuctionOpeningPrice is 0, it uses FIRST_ROUND_INITIAL_ETH_BID_PRICE
     assert price >= FIRST_ROUND_INITIAL_ETH_BID_PRICE(),
-           "ETH Dutch auction price should have a minimum floor";
+           "With no opening price set, the ETH bid price must be at least the initial round-zero price";
 }
 
 rule ethDutchAuctionMonotonicallyDecreases {
@@ -1033,9 +1033,9 @@ rule ethDutchAuctionMonotonicallyDecreases {
     require e2.block.timestamp < 10000000000;
     require e2.block.timestamp > e1.block.timestamp; // Time has passed
     
-    // Ensure ethDutchAuctionEndingBidPriceDivisor is set properly to avoid edge cases
-    require ethDutchAuctionEndingBidPriceDivisor(e1) > 1;
-    require ethDutchAuctionEndingBidPriceDivisor(e1) == ethDutchAuctionEndingBidPriceDivisor(e2);
+    // Ensure ethDutchAuctionEndingPriceDivisor is set properly to avoid edge cases
+    require ethDutchAuctionEndingPriceDivisor(e1) > 1;
+    require ethDutchAuctionEndingPriceDivisor(e1) == ethDutchAuctionEndingPriceDivisor(e2);
     
     uint256 price1 = getNextEthBidPrice(e1, 0);
     uint256 price2 = getNextEthBidPrice(e2, 0);
@@ -1074,8 +1074,8 @@ rule ethDutchAuctionMonotonicityFixed {
     require elapsed1 > 0 && elapsed1 < 1000000;
     require elapsed2 > elapsed1 && elapsed2 < 1000000;
     
-    // Ensure ethDutchAuctionEndingBidPriceDivisor > 1 to avoid edge cases
-    require ethDutchAuctionEndingBidPriceDivisor(e1) > 1;
+    // Ensure ethDutchAuctionEndingPriceDivisor > 1 to avoid edge cases
+    require ethDutchAuctionEndingPriceDivisor(e1) > 1;
     
     uint256 price1 = getNextEthBidPrice(e1, 0);
     uint256 price2 = getNextEthBidPrice(e2, 0);
@@ -1135,9 +1135,9 @@ rule ethDutchAuctionPriceDecreases {
     require e2.block.timestamp > e1.block.timestamp;
     require e2.block.timestamp - e1.block.timestamp == 100; // 100 seconds passed
     
-    // Make sure ethDutchAuctionEndingBidPriceDivisor is set properly
-    require ethDutchAuctionEndingBidPriceDivisor(e1) > 1;
-    require ethDutchAuctionEndingBidPriceDivisor(e1) == ethDutchAuctionEndingBidPriceDivisor(e2);
+    // Make sure ethDutchAuctionEndingPriceDivisor is set properly
+    require ethDutchAuctionEndingPriceDivisor(e1) > 1;
+    require ethDutchAuctionEndingPriceDivisor(e1) == ethDutchAuctionEndingPriceDivisor(e2);
     
     uint256 price1 = getNextEthBidPrice(e1, 0);
     uint256 price2 = getNextEthBidPrice(e2, 0);

@@ -50,12 +50,12 @@ interface IBidding is ICosmicSignatureGameStorage, IBiddingCommon, IMainPrizeCom
 	/// See also: `ICosmicSignatureGame.fallback`, `IEthDonations.donateEth`.
 	receive() external payable;
 
-	/// @notice This method gives the contract owner an option to encourage people to bid when the ETH Dutch auction has ended,
-	/// but nobody is willing to bid -- by reducing ETH bid price.
+	/// @notice If the ETH Dutch auction ends without a bid, the owner can roughly halve
+	/// the ending price and adjust the duration so the price can keep declining.
 	/// Only the contract owner is permitted to call this method.
 	/// Comment-202508102 applies.
 	/// See important details in comments in this method body.
-	function halveEthDutchAuctionEndingBidPrice() external;
+	function halveEthDutchAuctionEndingPrice() external;
 
 	/// @notice Places an ETH plus an optional Random Walk NFT bid and donates an ERC-20 token amount in a single transaction.
 	/// [Comment-202503149]

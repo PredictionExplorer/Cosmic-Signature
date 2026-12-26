@@ -15,7 +15,7 @@ Round timeline (what one round looks like in wall-clock time)
        Default: 30 minutes (CosmicSignatureConstants: `(1 hours) / 2`).
     3. Rounds 1+: the ETH Dutch auction descends from
             opening price = previous_first_bid_price * 2
-            floor         = previous_first_bid_price // 100 + 1 wei
+            ending price  = previous_first_bid_price // 100 + 1 wei
        over a duration of roughly 2 days (scaling +1% per round with the main
        prize time increment).  Competitive bidders wait until the price is
        "fair" and then race to place the first bid.  See below for why that
@@ -36,7 +36,7 @@ Why first-bid price ≈ previous-round first-bid price (Dutch auction fixed poin
 
 Starting from round 1, `ethDutchAuctionOpeningPrice = 2 * P` where P is
 the previous round's undiscounted first-bid price. Ignoring rounding and the
-extra wei, the floor is `P / 100`. The price
+extra wei, the ending price is `P / 100`. The price
 descends linearly.  Solving P(t) = P gives t/T = 100/199 ≈ 0.5025, so the
 descending curve crosses the previous round's first-bid price at almost
 exactly the Dutch auction midpoint.  Rational competitive bidders therefore
@@ -129,8 +129,8 @@ DEFAULT_ETH_DUTCH_AUCTION_DURATION_DIVISOR = (
 # `ethDutchAuctionOpeningPrice = previous_first_bid_price * 2`.
 ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER = 2
 
-# Default `ethDutchAuctionEndingBidPriceDivisor`: floor = opening price // 200 + 1 wei.
-DEFAULT_ETH_DUTCH_AUCTION_ENDING_BID_PRICE_DIVISOR = 100 * ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER
+# Default `ethDutchAuctionEndingPriceDivisor`: ending price = opening price // 200 + 1 wei.
+DEFAULT_ETH_DUTCH_AUCTION_ENDING_PRICE_DIVISOR = 100 * ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER
 
 # DEFAULT_DELAY_DURATION_BEFORE_ROUND_ACTIVATION = (1 hours) / 2.
 DEFAULT_DELAY_DURATION_BEFORE_ROUND_ACTIVATION = SECONDS_PER_HOUR // 2
@@ -396,7 +396,7 @@ def main() -> None:
             f"Fraction of the ETH Dutch auction duration spent waiting before the "
             f"first bid in each round (default: {DEFAULT_DUTCH_WAIT_FRACTION}, the "
             "midpoint equilibrium). Set 0.0 to ignore Dutch auction wait time, "
-            "1.0 to assume bidders wait for the Dutch auction floor."
+            "1.0 to assume bidders wait for the ETH Dutch auction ending price."
         ),
     )
     p.add_argument(
