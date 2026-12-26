@@ -93,7 +93,7 @@ The `CosmicSignatureGame` contract dictates bid prices. Bidders have no control 
 
 Round zero's first **ETH bid price** equals a hardcoded constant. It does not change over time.\
 In any round, the base ETH bid price of the second and further ETH bids increases exponentially as the previous ETH bid's undiscounted base price plus a configurable fraction of it (the logic must ensure that even a small value will increase). This base price does not change over time.\
-Starting with round 1, the ETH Dutch auction opens at twice the undiscounted base price of the previous round's first ETH bid. Beginning at `roundActivationTime` and over a configurable duration, the price declines linearly from the maximum to the minimum. The minimum is the opening price divided by a configurable divisor, rounded down, plus 1 wei (Comment-202503162). If bid price reaches its minimum and nobody bid yet it will stay at its minimum indefinitely (but the `halveEthDutchAuctionEndingBidPrice` method gives the contract owner an option to lower it further). That's a Dutch auction.
+Starting with round 1, the ETH Dutch auction opens at twice the undiscounted base price of the previous round's first ETH bid. From `roundActivationTime`, the price declines linearly from the opening price to the ending price over a configurable duration. The ending price is the opening price divided by a configurable divisor, rounded down, plus 1 wei (Comment-202503162). If nobody bids, the price stays at the ending price unless the owner lowers it with `halveEthDutchAuctionEndingPrice`.
 
 If an ETH bid is accompanied by a Random Walk NFT, its required payment is `ceil(normalPrice / 2)`, including the late premium in V3. Rounding up preserves a nonzero price, as discussed in Comment-202503162.
 

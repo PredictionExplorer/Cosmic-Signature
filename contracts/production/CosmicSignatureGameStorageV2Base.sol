@@ -102,7 +102,7 @@ abstract contract CosmicSignatureGameStorageV2Base is ICosmicSignatureGameStorag
 	/// @notice Comment-202501025 applies.
 	/// Comment-202508288 relates.
 	/// Comment-202411064 applies.
-	/// See also: `halveEthDutchAuctionEndingBidPrice`.
+	/// See also: `halveEthDutchAuctionEndingPrice`.
 	uint256 public ethDutchAuctionDurationDivisor;
 
 	/// @notice Comment-202503084 applies.
@@ -114,8 +114,10 @@ abstract contract CosmicSignatureGameStorageV2Base is ICosmicSignatureGameStorag
 
 	/// @notice Comment-202501063 applies.
 	/// Comment-202411064 applies.
-	/// See also: `halveEthDutchAuctionEndingBidPrice`.
-	uint256 public ethDutchAuctionEndingBidPriceDivisor;
+	/// See also: `halveEthDutchAuctionEndingPrice`.
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from ethDutchAuctionEndingBidPriceDivisor
+	uint256 public ethDutchAuctionEndingPriceDivisor;
 
 	/// @notice Comment-202411065 applies.
 	/// Comment-202501022 applies.

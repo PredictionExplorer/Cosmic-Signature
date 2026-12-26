@@ -18,17 +18,17 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 				await activateRoundBidAndClaimMainPrize(contracts_, game_);
 			}
 
-			const endingBidPriceDivisorBefore_ = await game_.ethDutchAuctionEndingBidPriceDivisor();
+			const endingPriceDivisorBefore_ = await game_.ethDutchAuctionEndingPriceDivisor();
 			const durationDivisorBefore_ = await game_.ethDutchAuctionDurationDivisor();
 			const [ethDutchAuctionDuration_,] = await game_.getEthDutchAuctionDurations();
 			const halveTime_ = (await game_.roundActivationTime()) + ethDutchAuctionDuration_ + 1n;
 			await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(halveTime_),]);
 
-			await expect(game_.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingBidPrice())
-				.emit(game_, "EthDutchAuctionEndingBidPriceDivisorChanged")
-				.withArgs(endingBidPriceDivisorBefore_ * 2n);
+			await expect(game_.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingPrice())
+				.emit(game_, "EthDutchAuctionEndingPriceDivisorChanged")
+				.withArgs(endingPriceDivisorBefore_ * 2n);
 
-			expect(await game_.ethDutchAuctionEndingBidPriceDivisor()).equal(endingBidPriceDivisorBefore_ * 2n);
+			expect(await game_.ethDutchAuctionEndingPriceDivisor()).equal(endingPriceDivisorBefore_ * 2n);
 			const durationDivisorAfter_ = await game_.ethDutchAuctionDurationDivisor();
 			expect(durationDivisorAfter_).greaterThan(0n);
 			expect(durationDivisorAfter_).lessThanOrEqual(durationDivisorBefore_);
@@ -41,20 +41,20 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 			// Round zero has no ETH Dutch auction. Check the next round's Dutch auction after each claim.
 			await activateRoundBidAndClaimMainPrize(contracts_, game_);
 			const gameForOwner_ = game_.connect(contracts_.ownerSigner);
-			const normalEndingBidPriceDivisor_ = await game_.ethDutchAuctionEndingBidPriceDivisor();
-			const endingBidPriceDivisor_ = 1n << 255n;
-			await waitForTransactionReceipt(gameForOwner_.setEthDutchAuctionEndingBidPriceDivisor(endingBidPriceDivisor_));
+			const normalEndingPriceDivisor_ = await game_.ethDutchAuctionEndingPriceDivisor();
+			const endingPriceDivisor_ = 1n << 255n;
+			await waitForTransactionReceipt(gameForOwner_.setEthDutchAuctionEndingPriceDivisor(endingPriceDivisor_));
 			const durationDivisor_ = await game_.ethDutchAuctionDurationDivisor();
 			const [dutchAuctionDuration_] = await game_.getEthDutchAuctionDurations();
 			await mineAtOrAfter((await game_.roundActivationTime()) + dutchAuctionDuration_ + 1n);
 
 			// Comment-202508192: require the overflow panic, not division by zero after a wrapped doubling.
-			await expect(gameForOwner_.halveEthDutchAuctionEndingBidPrice()).revertedWithPanic(0x11);
-			expect(await game_.ethDutchAuctionEndingBidPriceDivisor()).equal(endingBidPriceDivisor_);
+			await expect(gameForOwner_.halveEthDutchAuctionEndingPrice()).revertedWithPanic(0x11);
+			expect(await game_.ethDutchAuctionEndingPriceDivisor()).equal(endingPriceDivisor_);
 			expect(await game_.ethDutchAuctionDurationDivisor()).equal(durationDivisor_);
 
 			await waitForTransactionReceipt(gameForOwner_.setRoundActivationTime((await getLatestBlockTimestamp()) + SECONDS_PER_HOUR));
-			await waitForTransactionReceipt(gameForOwner_.setEthDutchAuctionEndingBidPriceDivisor(normalEndingBidPriceDivisor_));
+			await waitForTransactionReceipt(gameForOwner_.setEthDutchAuctionEndingPriceDivisor(normalEndingPriceDivisor_));
 		});
 	});
 

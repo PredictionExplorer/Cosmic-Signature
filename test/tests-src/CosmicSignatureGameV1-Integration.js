@@ -714,14 +714,14 @@ describe("CosmicSignatureGameV1-Integration", function () {
 					// 2. A consequence of a low ETH bid price is a higher chance that we will sometimes skip refunding a small ETH value.
 					//    Comment-202502052 relates.
 					// [/Comment-202505117]
-					if (cosmicSignatureGameProxySimulator_.ethDutchAuctionEndingBidPriceDivisor < 10n ** 30n) {
-						const newEthDutchAuctionEndingBidPriceDivisor_ = cosmicSignatureGameProxySimulator_.ethDutchAuctionEndingBidPriceDivisor * 10n;
+					if (cosmicSignatureGameProxySimulator_.ethDutchAuctionEndingPriceDivisor < 10n ** 30n) {
+						const newEthDutchAuctionEndingPriceDivisor_ = cosmicSignatureGameProxySimulator_.ethDutchAuctionEndingPriceDivisor * 10n;
 						/** @type {Promise<import("hardhat").ethers.TransactionResponse>} */
-						const transactionResponsePromise_ = contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).setEthDutchAuctionEndingBidPriceDivisor(newEthDutchAuctionEndingBidPriceDivisor_);
+						const transactionResponsePromise_ = contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).setEthDutchAuctionEndingPriceDivisor(newEthDutchAuctionEndingPriceDivisor_);
 						transactionReceipt_ = await waitForTransactionReceipt(transactionResponsePromise_);
 						latestBlock_ = await transactionReceipt_.getBlock();
 						eventIndexWrapper_.value = 0;
-						cosmicSignatureGameProxySimulator_.setEthDutchAuctionEndingBidPriceDivisor(newEthDutchAuctionEndingBidPriceDivisor_, contracts_, transactionReceipt_, eventIndexWrapper_);
+						cosmicSignatureGameProxySimulator_.setEthDutchAuctionEndingPriceDivisor(newEthDutchAuctionEndingPriceDivisor_, contracts_, transactionReceipt_, eventIndexWrapper_);
 					}
 				}
 

@@ -32,7 +32,7 @@ const CARRIED_OVER_GETTERS = [
 	"chronoWarriorAddress",
 	"chronoWarriorDuration",
 	"ethDutchAuctionOpeningPrice",
-	"ethDutchAuctionEndingBidPriceDivisor",
+	"ethDutchAuctionEndingPriceDivisor",
 	"ethDutchAuctionDurationDivisor",
 	"nextEthBidPrice",
 	"ethBidPriceIncreaseDivisor",

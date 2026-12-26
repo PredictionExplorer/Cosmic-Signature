@@ -69,9 +69,9 @@ abstract contract BiddingCommonV2 is
 		emit EthDutchAuctionDurationDivisorChanged(newValue_);
 	}
 
-	function _setEthDutchAuctionEndingBidPriceDivisor(uint256 newValue_) internal {
-		ethDutchAuctionEndingBidPriceDivisor = newValue_;
-		emit EthDutchAuctionEndingBidPriceDivisorChanged(newValue_);
+	function _setEthDutchAuctionEndingPriceDivisor(uint256 newValue_) internal {
+		ethDutchAuctionEndingPriceDivisor = newValue_;
+		emit EthDutchAuctionEndingPriceDivisorChanged(newValue_);
 	}
 
 	function getDurationUntilRoundActivation() external view override returns (int256) {

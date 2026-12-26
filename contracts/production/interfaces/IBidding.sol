@@ -65,13 +65,13 @@ interface IBidding {
 
 	/// @notice
 	/// [Comment-202605252]
-	/// This method gives the contract owner an option to encourage people to bid when the ETH Dutch auction has ended,
-	/// but nobody is willing to bid -- by reducing ETH bid price.
+	/// If the ETH Dutch auction ends without a bid, the owner can roughly halve
+	/// the ending price and adjust the duration so the price can keep declining.
 	/// See important details in comments in this method body.
 	/// Only the contract owner is permitted to call this method.
 	/// [/Comment-202605252]
 	/// Comment-202508102 applies.
-	function halveEthDutchAuctionEndingBidPrice() external;
+	function halveEthDutchAuctionEndingPrice() external;
 
 	/// @notice
 	/// [Comment-202605254]

@@ -40,7 +40,7 @@ Those repositories, the website, and all translations were left unchanged.
 
 | White paper subject | Primary implementation or evidence | Reviewed boundary |
 | --- | --- | --- |
-| Cycle opening and ETH interpolation | `BiddingV2Base.getNextEthBidPriceAdvanced` | First-cycle distinction, floor plus one wei, rounding, elapsed window, current settings |
+| Cycle opening and ETH interpolation | `BiddingV2Base.getNextEthBidPriceAdvanced` | First-cycle distinction, ending price including the extra wei, rounding, elapsed window, current settings |
 | Countdown and finalization eligibility | `MainPrizeCommonV2`, `MainPrizeV2Base.claimMainPrize` | Stored-deadline extension, overtime, alternate caller after timeout, next-cycle delay |
 | ETH payment and NFT reduction | `BiddingV3._bidWithEth` | Undiscounted base, ceiling division, swallowed overpayment, refund failure |
 | CST price and rate | `BiddingV3._getNextCstBidPriceBaseAdvanced`, rate adjustment helpers | Zero base, carried first window, rate floor, total-duration versus remaining-time guard |
@@ -99,7 +99,7 @@ removed. The later V3 deployment is now noted separately from the historical sna
 - Compiled ABI signatures, event/error hashes, inheritance and storage layout
   were checked against the deployed V2 baseline. The existing deployed-V2-layout
   regression suite is part of the quick run.
-- Exact integer calculations were checked for opening-floor rounding, rate
+- Exact integer calculations were checked for ETH ending price rounding, rate
   changes, the initial V3 CST window, linear Participation CST and premium
   examples. The historical V2 formula was checked against verified V2 source.
 - Publication checks cover relative links, source/PDF/build-script digests,

@@ -2,7 +2,7 @@
 
 #### Introduction
 
-Note that the snapshots use `OpeningPrice` and `OpeningTimeStamp` in Dutch auction names. The deployed contracts use `BeginningBidPrice` and `BeginningTimeStamp` instead, including in the ABI.
+Note that the snapshots use `OpeningPrice`, `EndingPrice` and `OpeningTimeStamp` in Dutch auction names. The deployed contracts use `BeginningBidPrice`, `EndingBidPrice` and `BeginningTimeStamp` instead, including in the ABI.
 
 This document records the protocol, ABI, storage, and operational changes from the previously deployed Arbitrum One V2 Game to V3 in this branch. V3 has been deployed from `v3-deployment`; see the [deployment record](white-paper/cosmic-signature-white-paper-v1.3.md#103-what-v3-changes-from-v2). The historical V2 baseline and deployment observations used for this comparison are pinned below.
 
@@ -143,12 +143,12 @@ There is no `bidCstRewardAmountPerMinute` variable. The bid CST reward still use
 
 ##### Layout Changes in the V1 and V2 Sources
 
-- New V1 vs old V1: the slot-259 change and five Dutch auction field renames. Every other slot, type, and gap is identical.
-- New V2 vs old V2: the slot-259 change and five Dutch auction field renames. `CosmicSignatureGameStorageV2` was split into `CosmicSignatureGameStorageV2Base` (variables, shared with V3) and `CosmicSignatureGameStorageV2` (the gap only). No slot moved.
+- New V1 vs old V1: the slot-259 change and six Dutch auction field renames. Every other slot, type, and gap is identical.
+- New V2 vs old V2: the slot-259 change and six Dutch auction field renames. `CosmicSignatureGameStorageV2` was split into `CosmicSignatureGameStorageV2Base` (variables, shared with V3) and `CosmicSignatureGameStorageV2` (the gap only). No slot moved.
 
 #### ABI Changes
 
-These tables compare the deployed V2 and V3 ABIs. They use the snapshot names for Dutch auctions and exclude the snapshot-only renames of five getters, one setter and one event. "Silently wrong?" means that a client still using the live V2 ABI gets wrong data without any error, either because a type changed under the same selector or because a value keeps its type but has a new meaning. A changed selector or topic is not silent: the call reverts, the error decodes as unknown, or the event is missed.
+These tables compare the deployed V2 and V3 ABIs. They use the snapshot names for Dutch auctions and exclude the snapshot-only renames of six getters, two setters, two events and the halving method. "Silently wrong?" means that a client still using the live V2 ABI gets wrong data without any error, either because a type changed under the same selector or because a value keeps its type but has a new meaning. A changed selector or topic is not silent: the call reverts, the error decodes as unknown, or the event is missed.
 
 The Game must be called through the `CosmicSignatureGameV3` contract ABI. The interface hierarchy was flattened (`V1+`): `ICosmicSignatureGame` now declares only `initialize(address)`, `ICosmicSignatureGameV2` only `reinitialize()`, and `IBidding`, `IMainPrize`, `ISystemManagement*`, `IEthDonations` and the others no longer inherit `ICosmicSignatureGameStorage`, `ISystemEvents` or each other. So no interface artifact carries the whole Game ABI, and there is no `ICosmicSignatureGameV3` aggregate.
 
@@ -360,7 +360,7 @@ Each pick selects the first bid whose `raffleCumulativeWeight` exceeds `random %
 - **New price-quote reverts.** Inside the late-bid window, a quote taken a few seconds earlier can be too low. ETH bids then revert with `InsufficientReceivedBidAmount(bidPrice, msg.value)`, and CST bids with `InsufficientReceivedBidAmount(price, cstPriceMaxLimit_)`.
 - **Failed ETH transfers** (`V1+`). The bid refund and the main ETH prize transfer re-throw the recipient's raw revert data instead of `FundTransferFailed`. The position in the flow is unchanged.
 - **Removed getters.** Calls to removed selectors revert with empty data. The Game has `receive` but no `fallback`.
-- **Checked arithmetic** (`V1+`). The bid paths, champion updates, `claimMainPrize`, `_distributePrizes`, and `halveEthDutchAuctionEndingBidPrice` arithmetic now run in `unchecked` blocks. In live V2 they were checked. With realistic values nothing overflows, so only owner-misconfiguration failure modes differ.
+- **Checked arithmetic** (`V1+`). The bid paths, champion updates, `claimMainPrize`, `_distributePrizes`, and `halveEthDutchAuctionEndingPrice` arithmetic now run in `unchecked` blocks. In live V2 they were checked. With realistic values nothing overflows, so only owner-misconfiguration failure modes differ.
 - **Unchanged.** The `claimMainPrize` authorization order (`MainPrizeEarlyClaim`, `NoBidsPlacedInCurrentRound`, `MainPrizeClaimDenied`) and the ETH bid check order are the same, apart from the first-bid minimum-limit skip.
 
 ##### Owner Configuration
@@ -383,7 +383,7 @@ In this section, "old V1" means the V1 source in the pinned `main` baseline. It 
 - `getDurationUntilMainPrize` returns `int256`, and `getDurationUntilMainPrizeRaw` was removed. `getCstDutchAuctionDurations` returns `(uint256, uint256)`. The `bidWithCst*` parameter was renamed to `cstPriceMaxLimit_`.
 - Game errors that had `errStr` lost it except for `ZeroAddress(string)` (Comment-202609299; non-Game errors such as `UnauthorizedCaller(string, address)` also keep it). `FirstRound(string)` became `FirstRound()`. `require(cond, Error(...))` became `if (!cond) revert`.
 - Refunds and the main ETH prize use `transferEthTo`. A charity failure emits `EthTransferToCharityFailed`. `ArbitrumError` was replaced by 4 events.
-- Bidding, `claimMainPrize`, `_distributePrizes`, `_prepareNextRound`, champion updates, and `halveEthDutchAuctionEndingBidPrice` are now `unchecked`. In old V1, `_prepareNextRound` was checked, so the Comment-202606235 hardening now applies to V1 too.
+- Bidding, `claimMainPrize`, `_distributePrizes`, `_prepareNextRound`, champion updates, and `halveEthDutchAuctionEndingPrice` are now `unchecked`. In old V1, `_prepareNextRound` was checked, so the Comment-202606235 hardening now applies to V1 too.
 - `nextEthBidPrice` uses `CosmicSignatureHelpers.tryIncreaseValueExponentially`, which computes the same formula.
 - V1 economics, prize layout, and event order are unchanged.
 
@@ -391,7 +391,7 @@ In this section, "old V1" means the V1 source in the pinned `main` baseline. It 
 
 - `CosmicSignatureGameV2` was split:
   - `CosmicSignatureGameV2Base` (constructor, `_authorizeUpgrade`, initializer plumbing) is shared with V3.
-  - `BiddingV2` became `BiddingV2Base` (shared: `receive`, external bid entry points, ETH pricing `getNextEthBidPriceAdvanced`, the ETH Dutch auction, `_bidCommon`, `_mintBidCstRewardAmountIfNeeded`, `_burnCstBidPriceAndMintBidCstRewardAmountIfNeeded`, `halveEthDutchAuctionEndingBidPrice`) plus `BiddingV2` (V2 `_bidWithEth`, `_bidWithCst`, CST price, `getCstDutchAuctionDurations`, square-root reward).
+  - `BiddingV2` became `BiddingV2Base` (shared: `receive`, external bid entry points, ETH pricing `getNextEthBidPriceAdvanced`, the ETH Dutch auction, `_bidCommon`, `_mintBidCstRewardAmountIfNeeded`, `_burnCstBidPriceAndMintBidCstRewardAmountIfNeeded`, `halveEthDutchAuctionEndingPrice`) plus `BiddingV2` (V2 `_bidWithEth`, `_bidWithCst`, CST price, `getCstDutchAuctionDurations`, square-root reward).
   - The two reward helpers take a recipient parameter, which V2 sets to `_msgSender()` and V3 to the previous bidder. V2 behavior is unchanged: mint only when the reward is greater than 0, otherwise burn alone. `_bidCommon` became `internal`.
   - `MainPrizeV2` became `MainPrizeV2Base` (`claimMainPrize`, `_prepareNextRound`, prize getters) plus `MainPrizeV2` (`_distributePrizes`).
   - `CosmicSignatureGameStorageV2` became `CosmicSignatureGameStorageV2Base` plus a gap-only `CosmicSignatureGameStorageV2`.

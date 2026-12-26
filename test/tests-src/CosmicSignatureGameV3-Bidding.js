@@ -74,18 +74,18 @@ JS mirror of the V2 ETH Dutch auction price at a given elapsed-since-activation 
 @param {bigint} openingPrice_
 @param {bigint} elapsedDuration_
 @param {bigint} dutchAuctionDuration_
-@param {bigint} endingBidPriceDivisor_
+@param {bigint} endingPriceDivisor_
 */
-function ethDutchAuctionPrice(openingPrice_, elapsedDuration_, dutchAuctionDuration_, endingBidPriceDivisor_) {
+function ethDutchAuctionPrice(openingPrice_, elapsedDuration_, dutchAuctionDuration_, endingPriceDivisor_) {
 	if (elapsedDuration_ <= 0n) {
 		return openingPrice_;
 	}
-	const endingBidPrice_ = openingPrice_ / endingBidPriceDivisor_ + 1n;
+	const endingPrice_ = openingPrice_ / endingPriceDivisor_ + 1n;
 	if (elapsedDuration_ < dutchAuctionDuration_) {
-		const difference_ = openingPrice_ - endingBidPrice_;
+		const difference_ = openingPrice_ - endingPrice_;
 		return openingPrice_ - difference_ * elapsedDuration_ / dutchAuctionDuration_;
 	}
-	return endingBidPrice_;
+	return endingPrice_;
 }
 
 /** Checks the bidding fields without assuming that champion statistics have been finalized. */
@@ -428,7 +428,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 		expect(dutchAuction_).include(await readCstDutchAuctionState(game_));
 		expect(await assertCstDutchAuctionDurations(game_)).equal(nextDuration_);
 		await mineAtOrAfter((await getLatestBlockTimestamp()) + 7n * SECONDS_PER_DAY);
-		await waitForTransactionReceipt(ownerGame_.halveEthDutchAuctionEndingBidPrice());
+		await waitForTransactionReceipt(ownerGame_.halveEthDutchAuctionEndingPrice());
 		expect(dutchAuction_).include(await readCstDutchAuctionState(game_));
 		expect(await assertCstDutchAuctionDurations(game_)).equal(nextDuration_);
 		await bidWithEthAt(game_, bidder2_, (await getLatestBlockTimestamp()) + 10n);
@@ -584,7 +584,7 @@ describe("CosmicSignatureGameV3-Bidding", function () {
 						await game_.ethDutchAuctionOpeningPrice(),
 						elapsed_,
 						ethDutchAuctionDuration_,
-						await game_.ethDutchAuctionEndingBidPriceDivisor()
+						await game_.ethDutchAuctionEndingPriceDivisor()
 					);
 				expect(await game_.getNextEthBidPrice()).equal(expectedPurePrice_);
 			}

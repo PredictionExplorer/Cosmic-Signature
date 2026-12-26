@@ -219,7 +219,7 @@ const negativeProbes = [
 		isApplicable: (ctx_) => ctx_.model.version >= 2,
 		run: (ctx_, actor_) => runProbe(ctx_, {
 			signer: actor_.signer,
-			buildTx: (overrides_) => ctx_.game.connect(actor_.signer).contract.halveEthDutchAuctionEndingBidPrice(overrides_),
+			buildTx: (overrides_) => ctx_.game.connect(actor_.signer).contract.halveEthDutchAuctionEndingPrice(overrides_),
 			expected: "OwnableUnauthorizedAccount",
 		}),
 	},
@@ -229,7 +229,7 @@ const negativeProbes = [
 		run: (ctx_) => runProbe(ctx_, {
 			signer: ctx_.contracts.ownerSigner,
 			buildTx: (overrides_) =>
-				ctx_.game.connect(ctx_.contracts.ownerSigner).contract.halveEthDutchAuctionEndingBidPrice(overrides_),
+				ctx_.game.connect(ctx_.contracts.ownerSigner).contract.halveEthDutchAuctionEndingPrice(overrides_),
 			expected: "BidHasBeenPlacedInCurrentRound",
 		}),
 	},

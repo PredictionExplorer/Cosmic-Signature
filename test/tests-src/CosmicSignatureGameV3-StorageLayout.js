@@ -18,7 +18,7 @@ async function snapshotCarriedState(game_) {
 		roundActivationTime: await game_.roundActivationTime(),
 		ethDutchAuctionDurationDivisor: await game_.ethDutchAuctionDurationDivisor(),
 		ethDutchAuctionOpeningPrice: await game_.ethDutchAuctionOpeningPrice(),
-		ethDutchAuctionEndingBidPriceDivisor: await game_.ethDutchAuctionEndingBidPriceDivisor(),
+		ethDutchAuctionEndingPriceDivisor: await game_.ethDutchAuctionEndingPriceDivisor(),
 		nextEthBidPrice: await game_.nextEthBidPrice(),
 		ethBidPriceIncreaseDivisor: await game_.ethBidPriceIncreaseDivisor(),
 		ethBidRefundAmountInGasToSwallowMaxLimit: await game_.ethBidRefundAmountInGasToSwallowMaxLimit(),

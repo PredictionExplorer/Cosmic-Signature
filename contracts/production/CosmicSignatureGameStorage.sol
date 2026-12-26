@@ -182,7 +182,7 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// @notice Comment-202501025 applies.
 	/// Comment-202508288 relates.
 	/// Comment-202411064 applies.
-	/// See also: `halveEthDutchAuctionEndingBidPrice`.
+	/// See also: `halveEthDutchAuctionEndingPrice`.
 	uint256 public ethDutchAuctionDurationDivisor;
 
 	/// @notice
@@ -201,13 +201,15 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 
 	/// @notice
 	/// [Comment-202501063]
-	/// We calculate ETH Dutch auction ending bid price by dividing `ethDutchAuctionOpeningPrice` by this.
+	/// The ETH Dutch auction ending price is `ethDutchAuctionOpeningPrice` divided by this divisor, plus 1 wei.
 	/// Note that, according to Comment-202503084, `ethDutchAuctionOpeningPrice` has already been multiplied by
 	/// `CosmicSignatureConstants.ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER`.
 	/// [/Comment-202501063]
 	/// Comment-202411064 applies.
-	/// See also: `halveEthDutchAuctionEndingBidPrice`.
-	uint256 public ethDutchAuctionEndingBidPriceDivisor;
+	/// See also: `halveEthDutchAuctionEndingPrice`.
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from ethDutchAuctionEndingBidPriceDivisor
+	uint256 public ethDutchAuctionEndingPriceDivisor;
 
 	/// @notice
 	/// [Comment-202411065]
