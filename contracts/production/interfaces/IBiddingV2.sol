@@ -54,7 +54,7 @@ interface IBiddingV2 is ICosmicSignatureGameStorage, IBiddingCommonV2, IMainPriz
 
 	/// @notice Comment-202605252 applies.
 	/// Comment-202508102 applies.
-	function halveEthDutchAuctionEndingBidPrice() external;
+	function halveEthDutchAuctionEndingPrice() external;
 
 	/// @notice Comment-202605254 applies.
 	/// Comment-202503149 applies.

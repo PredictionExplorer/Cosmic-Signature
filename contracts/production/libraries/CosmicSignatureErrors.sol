@@ -46,9 +46,9 @@ library CosmicSignatureErrors {
 	/// @param errStr Description of the error.
 	error BidHasBeenPlacedInCurrentRound(string errStr);
 
-	// /// @notice Thrown to revert `Bidding.halveEthDutchAuctionEndingBidPrice`.
+	// /// @notice Thrown to revert `Bidding.halveEthDutchAuctionEndingPrice`.
 	// /// @param errStr Description of the error.
-	// error EthDutchAuctionEndingBidPriceHalvingError(string errStr);
+	// error EthDutchAuctionEndingPriceHalvingError(string errStr);
 
 	/// @notice Thrown when someone attempts to place a bid of a type that is not currently allowed.
 	/// @param errStr Description of the error.

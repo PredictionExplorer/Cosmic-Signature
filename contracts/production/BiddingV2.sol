@@ -39,10 +39,10 @@ abstract contract BiddingV2 is
 	}
 
 	// #endregion
-	// #region `halveEthDutchAuctionEndingBidPrice`
+	// #region `halveEthDutchAuctionEndingPrice`
 	
 	/// @dev Comment-202508184 applies.
-	function halveEthDutchAuctionEndingBidPrice() external override onlyOwner() _onlyNonFirstRound() /*_onlyRoundIsInactive()*/ _onlyBeforeBidPlacedInRound() {
+	function halveEthDutchAuctionEndingPrice() external override onlyOwner() _onlyNonFirstRound() /*_onlyRoundIsInactive()*/ _onlyBeforeBidPlacedInRound() {
 		// Comment-202605285 applies.
 		// Comment-202508102 applies.
 		// Comment-202508105 applies.
@@ -55,32 +55,32 @@ abstract contract BiddingV2 is
 			revert CosmicSignatureErrors.InvalidOperationInCurrentState("Too early.");
 		}
 
-		uint256 newEthDutchAuctionEndingBidPriceDivisor_ = ethDutchAuctionEndingBidPriceDivisor;
+		uint256 newEthDutchAuctionEndingPriceDivisor_ = ethDutchAuctionEndingPriceDivisor;
 
 		// Comment-202508187 applies.
 		// Comment-202501301 applies.
 		// Comment-202508103 applies.
-		uint256 currentEthBidPrice_ = ethDutchAuctionOpeningPrice / newEthDutchAuctionEndingBidPriceDivisor_ + 1;
+		uint256 currentEthBidPrice_ = ethDutchAuctionOpeningPrice / newEthDutchAuctionEndingPriceDivisor_ + 1;
 
 		// Comment-202508192 applies.
-		newEthDutchAuctionEndingBidPriceDivisor_ *= 2;
+		newEthDutchAuctionEndingPriceDivisor_ *= 2;
 
 		// Comment-202508189 applies.
 		// Comment-202501301 applies.
 		// Comment-202508103 applies.
-		uint256 ethDutchAuctionEndingBidPrice_ = ethDutchAuctionOpeningPrice / newEthDutchAuctionEndingBidPriceDivisor_ + 1;
+		uint256 ethDutchAuctionEndingPrice_ = ethDutchAuctionOpeningPrice / newEthDutchAuctionEndingPriceDivisor_ + 1;
 
 		// Comment-202508191 applies.
 		uint256 newEthDutchAuctionDurationDivisor_;
 		{
 			uint256 numerator_ = (ethDutchAuctionOpeningPrice - currentEthBidPrice_) * mainPrizeTimeIncrementInMicroSeconds;
-			uint256 denominator_ = (ethDutchAuctionOpeningPrice - ethDutchAuctionEndingBidPrice_) * uint256(ethDutchAuctionElapsedDuration_);
+			uint256 denominator_ = (ethDutchAuctionOpeningPrice - ethDutchAuctionEndingPrice_) * uint256(ethDutchAuctionElapsedDuration_);
 
 			// Comment-202508142 applies.
 			newEthDutchAuctionDurationDivisor_ = (numerator_ /* + denominator_ / 2 */) / denominator_ + 1;
 		}
 		// if ( ! (newEthDutchAuctionDurationDivisor_ > 0) ) {
-		// 	revert CosmicSignatureErrors.EthDutchAuctionEndingBidPriceHalvingError("newEthDutchAuctionDurationDivisor_ == 0");
+		// 	revert CosmicSignatureErrors.EthDutchAuctionEndingPriceHalvingError("newEthDutchAuctionDurationDivisor_ == 0");
 		// }
 		// #enable_asserts assert(newEthDutchAuctionDurationDivisor_ > 0);
 
@@ -101,7 +101,7 @@ abstract contract BiddingV2 is
 		*/
 
 		_setEthDutchAuctionDurationDivisor(newEthDutchAuctionDurationDivisor_);
-		_setEthDutchAuctionEndingBidPriceDivisor(newEthDutchAuctionEndingBidPriceDivisor_);
+		_setEthDutchAuctionEndingPriceDivisor(newEthDutchAuctionEndingPriceDivisor_);
 	}
 
 	// #endregion
@@ -330,19 +330,19 @@ abstract contract BiddingV2 is
 					// Doing nothing.
 				} else {
 					// Comment-202605289 applies.
-					// #enable_asserts assert(ethDutchAuctionEndingBidPriceDivisor > 1);
+					// #enable_asserts assert(ethDutchAuctionEndingPriceDivisor > 1);
 
 					// Comment-202501301 applies.
 					// Comment-202508103 applies.
-					uint256 ethDutchAuctionEndingBidPrice_ = nextEthBidPrice_ / ethDutchAuctionEndingBidPriceDivisor + 1;
-					// #enable_asserts assert(ethDutchAuctionEndingBidPrice_ > 0 && ethDutchAuctionEndingBidPrice_ <= nextEthBidPrice_);
+					uint256 ethDutchAuctionEndingPrice_ = nextEthBidPrice_ / ethDutchAuctionEndingPriceDivisor + 1;
+					// #enable_asserts assert(ethDutchAuctionEndingPrice_ > 0 && ethDutchAuctionEndingPrice_ <= nextEthBidPrice_);
 
 					uint256 ethDutchAuctionDuration_ = _getEthDutchAuctionDuration();
 					if (uint256(ethDutchAuctionElapsedDuration_) < ethDutchAuctionDuration_) {
-						uint256 ethDutchAuctionBidPriceDifference_ = nextEthBidPrice_ - ethDutchAuctionEndingBidPrice_;
-						nextEthBidPrice_ -= ethDutchAuctionBidPriceDifference_ * uint256(ethDutchAuctionElapsedDuration_) / ethDutchAuctionDuration_;
+						uint256 ethDutchAuctionPriceDifference_ = nextEthBidPrice_ - ethDutchAuctionEndingPrice_;
+						nextEthBidPrice_ -= ethDutchAuctionPriceDifference_ * uint256(ethDutchAuctionElapsedDuration_) / ethDutchAuctionDuration_;
 					} else {
-						nextEthBidPrice_ = ethDutchAuctionEndingBidPrice_;
+						nextEthBidPrice_ = ethDutchAuctionEndingPrice_;
 					}
 				}
 			} else {

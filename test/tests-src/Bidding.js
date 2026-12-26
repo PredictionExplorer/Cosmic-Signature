@@ -68,7 +68,7 @@ describe("Bidding", function () {
 		}
 	});
 
-	it("The halveEthDutchAuctionEndingBidPrice method", async function () {
+	it("The halveEthDutchAuctionEndingPrice method", async function () {
 		// #region
 
 		const contracts_ = await loadFixtureDeployContractsForTesting(2n);
@@ -77,14 +77,14 @@ describe("Bidding", function () {
 		// #region
 
 		const ethDutchAuctionDurationDivisor_ = await contracts_.cosmicSignatureGameProxy.ethDutchAuctionDurationDivisor();
-		const ethDutchAuctionEndingBidPriceDivisor_ = await contracts_.cosmicSignatureGameProxy.ethDutchAuctionEndingBidPriceDivisor();
+		const ethDutchAuctionEndingPriceDivisor_ = await contracts_.cosmicSignatureGameProxy.ethDutchAuctionEndingPriceDivisor();
 
 		// #endregion
 		// #region
 
-		await expect(contracts_.cosmicSignatureGameProxy.connect(contracts_.signers[5]).halveEthDutchAuctionEndingBidPrice())
+		await expect(contracts_.cosmicSignatureGameProxy.connect(contracts_.signers[5]).halveEthDutchAuctionEndingPrice())
 			.revertedWithCustomError(contracts_.cosmicSignatureGameProxy, "OwnableUnauthorizedAccount");
-		await expect(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingBidPrice())
+		await expect(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingPrice())
 			.revertedWithCustomError(contracts_.cosmicSignatureGameProxy, "FirstRound");
 
 		// #endregion
@@ -113,7 +113,7 @@ describe("Bidding", function () {
 			// await hre.ethers.provider.send("evm_mine");
 
 			await waitForTransactionReceipt(contracts_.cosmicSignatureGameProxy.connect(contracts_.signers[2]).bidWithEth(-1n, "", {value: 10n ** 18n,}));
-			await expect(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingBidPrice())
+			await expect(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingPrice())
 				.revertedWithCustomError(contracts_.cosmicSignatureGameProxy, "BidHasBeenPlacedInCurrentRound");
 			const mainPrizeTime_ = await contracts_.cosmicSignatureGameProxy.mainPrizeTime();
 			await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(mainPrizeTime_),]);
@@ -150,7 +150,7 @@ describe("Bidding", function () {
 					// await hre.ethers.provider.send("evm_mine");
 				}
 
-				await expect(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingBidPrice())
+				await expect(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingPrice())
 					.revertedWithCustomError(contracts_.cosmicSignatureGameProxy, "InvalidOperationInCurrentState")
 					.withArgs("Too early.");
 
@@ -184,7 +184,7 @@ describe("Bidding", function () {
 						// [Comment-202508158]
 						// The next call to this method will succeed, even if we do not sleep after this one.
 						// [/Comment-202508158]
-						await expect(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingBidPrice())
+						await expect(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingPrice())
 							.revertedWithCustomError(contracts_.cosmicSignatureGameProxy, "InvalidOperationInCurrentState")
 							.withArgs("Too early.");
 
@@ -221,7 +221,7 @@ describe("Bidding", function () {
 					// #region
 
 					/** @type {Promise<import("hardhat").ethers.TransactionResponse>} */
-					const transactionResponsePromise_ = contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingBidPrice();
+					const transactionResponsePromise_ = contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingPrice();
 					const transactionReceipt_ = await waitForTransactionReceipt(transactionResponsePromise_);
 
 					// #endregion
@@ -266,7 +266,7 @@ describe("Bidding", function () {
 					// #endregion
 					// #region
 
-					// If this condition is `true`, it makes no sense to double `ethDutchAuctionEndingBidPriceDivisor` again.
+					// If this condition is `true`, it makes no sense to double `ethDutchAuctionEndingPriceDivisor` again.
 					if (nextEthBidPrice1_ <= 1n) {
 						// console.info("%s", "202508145");
 						totalIteration2Counter_ += iteration2Counter_;
@@ -331,7 +331,7 @@ describe("Bidding", function () {
 
 						// Comment-202508102 relates and/or applies.
 						await waitForTransactionReceipt(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).setEthDutchAuctionDurationDivisor(ethDutchAuctionDurationDivisor_));
-						await waitForTransactionReceipt(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).setEthDutchAuctionEndingBidPriceDivisor(ethDutchAuctionEndingBidPriceDivisor_));
+						await waitForTransactionReceipt(contracts_.cosmicSignatureGameProxy.connect(contracts_.ownerSigner).setEthDutchAuctionEndingPriceDivisor(ethDutchAuctionEndingPriceDivisor_));
 
 						if ( // [Comment-202508144]
 						     // According to Comment-202508142, this cannot be smaller.

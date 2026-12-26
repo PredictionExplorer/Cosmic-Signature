@@ -34,15 +34,15 @@ interface ISystemManagement is
 
 	/// @notice Sets `ethDutchAuctionDurationDivisor`.
 	/// Only the contract owner is permitted to call this method.
-	/// See also: `halveEthDutchAuctionEndingBidPrice`.
+	/// See also: `halveEthDutchAuctionEndingPrice`.
 	/// @param newValue_ The new value.
 	function setEthDutchAuctionDurationDivisor(uint256 newValue_) external;
 
-	/// @notice Sets `ethDutchAuctionEndingBidPriceDivisor`.
+	/// @notice Sets `ethDutchAuctionEndingPriceDivisor`.
 	/// Only the contract owner is permitted to call this method.
-	/// See also: `halveEthDutchAuctionEndingBidPrice`.
+	/// See also: `halveEthDutchAuctionEndingPrice`.
 	/// @param newValue_ The new value.
-	function setEthDutchAuctionEndingBidPriceDivisor(uint256 newValue_) external;
+	function setEthDutchAuctionEndingPriceDivisor(uint256 newValue_) external;
 
 	/// @notice Sets `ethBidPriceIncreaseDivisor`.
 	/// Only the contract owner is permitted to call this method.

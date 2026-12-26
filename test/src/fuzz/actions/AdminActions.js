@@ -56,7 +56,7 @@ const adminActions = [
 		},
 	},
 	{
-		name: "adminHalveEthDutchAuctionEndingBidPrice",
+		name: "adminHalveEthDutchAuctionEndingPrice",
 		weight: 1,
 		infra: true,
 		isApplicable: (ctx_) =>
@@ -78,21 +78,21 @@ const adminActions = [
 			const game_ = ctx_.game.connect(owner_).contract;
 			const result_ = await engine.execTx({
 				signer: owner_,
-				buildTx: (overrides_) => game_.halveEthDutchAuctionEndingBidPrice(overrides_),
+				buildTx: (overrides_) => game_.halveEthDutchAuctionEndingPrice(overrides_),
 				ts: ts_,
 			});
 			if ( ! result_.ok ) {
 				// Acceptable owner-action reverts (atomic, no state change), so the model is left untouched:
 				//  - "Too early" (InvalidOperationInCurrentState) if the Dutch auction had not fully elapsed in this block.
 				//  - An arithmetic overflow / division-by-zero panic: the contract itself documents that the
-				//    `ethDutchAuctionEndingBidPriceDivisor *= 2` and the divisor recomputation can overflow in
+				//    `ethDutchAuctionEndingPriceDivisor *= 2` and the divisor recomputation can overflow in
 				//    extreme parameter states (Comment-202508192). The owner is trusted, so this is a known,
 				//    harmless footgun rather than a bug.
 				const acceptable_ = result_.revert.name === "InvalidOperationInCurrentState" || result_.revert.kind === "panic";
-				expect(acceptable_, `halveEthDutchAuctionEndingBidPrice unexpected revert: ${result_.revert.name} (${result_.revert.message.slice(0, 160)})`).to.equal(true);
+				expect(acceptable_, `halveEthDutchAuctionEndingPrice unexpected revert: ${result_.revert.name} (${result_.revert.message.slice(0, 160)})`).to.equal(true);
 				return `revert:${result_.revert.kind === "panic" ? "Panic" : result_.revert.name}`;
 			}
-			model.applyHalveEthDutchAuctionEndingBidPrice(ts_);
+			model.applyHalveEthDutchAuctionEndingPrice(ts_);
 			await ledger.verifyDirtyEth();
 			return "ok";
 		},
@@ -137,7 +137,7 @@ function buildSafeMutations(ctx_) {
 	const add_ = (method_, value_, apply_) => mutations_.push({ method: method_, value: value_, apply: apply_ });
 
 	add_("setEthBidPriceIncreaseDivisor", BigInt(engine.randomIntRange(50, 200)), (m_, v_) => { m_.ethBidPriceIncreaseDivisor = v_; });
-	add_("setEthDutchAuctionEndingBidPriceDivisor", BigInt(engine.randomIntRange(50, 400)), (m_, v_) => { m_.ethDutchAuctionEndingBidPriceDivisor = v_; });
+	add_("setEthDutchAuctionEndingPriceDivisor", BigInt(engine.randomIntRange(50, 400)), (m_, v_) => { m_.ethDutchAuctionEndingPriceDivisor = v_; });
 	add_("setEthDutchAuctionDurationDivisor", BigInt(engine.randomIntRange(2, 100)), (m_, v_) => { m_.ethDutchAuctionDurationDivisor = v_; });
 	add_("setEthBidRefundAmountInGasToSwallowMaxLimit", BigInt(engine.randomIntRange(0, 20000)), (m_, v_) => { m_.ethBidRefundAmountInGasToSwallowMaxLimit = v_; });
 	add_("setCstDutchAuctionOpeningPriceMinLimit", BigInt(engine.randomIntRange(1, 500)) * 10n ** 18n, (m_, v_) => {

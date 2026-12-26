@@ -68,10 +68,10 @@ describe("SystemManagement", function () {
 
 			{
 				const newValue_ = 9n + generateRandomUInt256() % 3n;
-				await expect(cosmicSignatureGameProxyForOwner_.setEthDutchAuctionEndingBidPriceDivisor(newValue_))
-					.emit(cosmicSignatureGameProxyForOwner_, "EthDutchAuctionEndingBidPriceDivisorChanged")
+				await expect(cosmicSignatureGameProxyForOwner_.setEthDutchAuctionEndingPriceDivisor(newValue_))
+					.emit(cosmicSignatureGameProxyForOwner_, "EthDutchAuctionEndingPriceDivisorChanged")
 					.withArgs(newValue_);
-				expect(await cosmicSignatureGameProxyForOwner_.ethDutchAuctionEndingBidPriceDivisor()).equal(newValue_);
+				expect(await cosmicSignatureGameProxyForOwner_.ethDutchAuctionEndingPriceDivisor()).equal(newValue_);
 			}
 
 			{
@@ -366,7 +366,7 @@ describe("SystemManagement", function () {
 			await waitForTransactionReceipt(cosmicSignatureGameProxyForOwner_.setRoundActivationTime(randomNumber1_));
 
 			await expect(cosmicSignatureGameProxyForOwner_.setEthDutchAuctionDurationDivisor(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "RoundIsActive");
-			await expect(cosmicSignatureGameProxyForOwner_.setEthDutchAuctionEndingBidPriceDivisor(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "RoundIsActive");
+			await expect(cosmicSignatureGameProxyForOwner_.setEthDutchAuctionEndingPriceDivisor(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "RoundIsActive");
 			await expect(cosmicSignatureGameProxyForOwner_.setEthBidPriceIncreaseDivisor(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "RoundIsActive");
 			await expect(cosmicSignatureGameProxyForOwner_.setEthBidRefundAmountInGasToSwallowMaxLimit(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForOwner_, "RoundIsActive");
 			if (contractVersionNumber_ <= 1) {
@@ -456,7 +456,7 @@ describe("SystemManagement", function () {
 			await expect(cosmicSignatureGameProxyForSigner_.setDelayDurationBeforeRoundActivation(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "OwnableUnauthorizedAccount");
 			await expect(cosmicSignatureGameProxyForSigner_.setRoundActivationTime(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "OwnableUnauthorizedAccount");
 			await expect(cosmicSignatureGameProxyForSigner_.setEthDutchAuctionDurationDivisor(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "OwnableUnauthorizedAccount");
-			await expect(cosmicSignatureGameProxyForSigner_.setEthDutchAuctionEndingBidPriceDivisor(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "OwnableUnauthorizedAccount");
+			await expect(cosmicSignatureGameProxyForSigner_.setEthDutchAuctionEndingPriceDivisor(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "OwnableUnauthorizedAccount");
 			await expect(cosmicSignatureGameProxyForSigner_.setEthBidPriceIncreaseDivisor(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "OwnableUnauthorizedAccount");
 			await expect(cosmicSignatureGameProxyForSigner_.setEthBidRefundAmountInGasToSwallowMaxLimit(randomNumber1_)).revertedWithCustomError(cosmicSignatureGameProxyForSigner_, "OwnableUnauthorizedAccount");
 			if (contractVersionNumber_ <= 1) {

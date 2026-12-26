@@ -47,9 +47,9 @@ describe("CosmicSignatureGameV2-GuardsAndMisconfig", function () {
 		await mineAtOrAfter(await game_.roundActivationTime());
 		expect(await game_.getDurationUntilRoundActivation()).lessThanOrEqual(0n);
 
-		await expect(game_.connect(contracts_.signers[2]).halveEthDutchAuctionEndingBidPrice())
+		await expect(game_.connect(contracts_.signers[2]).halveEthDutchAuctionEndingPrice())
 			.revertedWithCustomError(game_, "OwnableUnauthorizedAccount");
-		await expect(game_.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingBidPrice())
+		await expect(game_.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingPrice())
 			.revertedWithCustomError(game_, "InvalidOperationInCurrentState");
 		await expect(game_.connect(contracts_.signers[2]).bidWithCst(hre.ethers.MaxUint256, "first cst", 0n))
 			.revertedWithCustomError(game_, "WrongBidType");
@@ -57,7 +57,7 @@ describe("CosmicSignatureGameV2-GuardsAndMisconfig", function () {
 		const bidder_ = contracts_.signers[2];
 		const ethPrice_ = await game_.getNextEthBidPriceAdvanced(1n);
 		await waitForTransactionReceipt(game_.connect(bidder_).bidWithEth(-1n, "first eth", 0n, { value: ethPrice_ }));
-		await expect(game_.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingBidPrice())
+		await expect(game_.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingPrice())
 			.revertedWithCustomError(game_, "BidHasBeenPlacedInCurrentRound");
 		expect(await game_.getDurationUntilMainPrizeClamped()).greaterThan(0n);
 	});

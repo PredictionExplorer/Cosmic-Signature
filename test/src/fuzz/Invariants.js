@@ -133,7 +133,7 @@ async function runInvariants(ctx_) {
 		};
 		await checkCfg_("delayDurationBeforeRoundActivation", model.delayDurationBeforeRoundActivation);
 		await checkCfg_("ethDutchAuctionDurationDivisor", model.ethDutchAuctionDurationDivisor);
-		await checkCfg_("ethDutchAuctionEndingBidPriceDivisor", model.ethDutchAuctionEndingBidPriceDivisor);
+		await checkCfg_("ethDutchAuctionEndingPriceDivisor", model.ethDutchAuctionEndingPriceDivisor);
 		await checkCfg_("ethBidPriceIncreaseDivisor", model.ethBidPriceIncreaseDivisor);
 		await checkCfg_("ethBidRefundAmountInGasToSwallowMaxLimit", model.ethBidRefundAmountInGasToSwallowMaxLimit);
 		await checkCfg_("cstDutchAuctionOpeningPriceMinLimit", model.cstDutchAuctionOpeningPriceMinLimit);

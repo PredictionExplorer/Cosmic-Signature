@@ -40,7 +40,7 @@ class GameModel {
 		// Configuration (owner-mutable).
 		this.delayDurationBeforeRoundActivation = 0n;
 		this.ethDutchAuctionDurationDivisor = 0n;
-		this.ethDutchAuctionEndingBidPriceDivisor = 0n;
+		this.ethDutchAuctionEndingPriceDivisor = 0n;
 		this.ethBidPriceIncreaseDivisor = 0n;
 		this.ethBidRefundAmountInGasToSwallowMaxLimit = 0n;
 		this.cstDutchAuctionDurationDivisor = 0n; // V1 only
@@ -111,7 +111,7 @@ class GameModel {
 		this.version = version_;
 		this.delayDurationBeforeRoundActivation = await game_.delayDurationBeforeRoundActivation();
 		this.ethDutchAuctionDurationDivisor = await game_.ethDutchAuctionDurationDivisor();
-		this.ethDutchAuctionEndingBidPriceDivisor = await game_.ethDutchAuctionEndingBidPriceDivisor();
+		this.ethDutchAuctionEndingPriceDivisor = await game_.ethDutchAuctionEndingPriceDivisor();
 		this.ethBidPriceIncreaseDivisor = await game_.ethBidPriceIncreaseDivisor();
 		this.ethBidRefundAmountInGasToSwallowMaxLimit = await game_.ethBidRefundAmountInGasToSwallowMaxLimit();
 		if (version_ === 1) {
@@ -252,7 +252,7 @@ class GameModel {
 		if (elapsed_ <= 0n) {
 			return price_;
 		}
-		const endingPrice_ = u256(price_ / this.ethDutchAuctionEndingBidPriceDivisor + 1n);
+		const endingPrice_ = u256(price_ / this.ethDutchAuctionEndingPriceDivisor + 1n);
 		const duration_ = this.getEthDutchAuctionDuration();
 		if (elapsed_ < duration_) {
 			const diff_ = u256(price_ - endingPrice_);
@@ -611,23 +611,23 @@ class GameModel {
 	// #region Admin / upgrade application
 
 	/**
-	Mirrors `halveEthDutchAuctionEndingBidPrice` state changes (caller pre-validates conditions).
+	Mirrors `halveEthDutchAuctionEndingPrice` state changes (caller pre-validates conditions).
 	@param {bigint} ts_
 	*/
-	applyHalveEthDutchAuctionEndingBidPrice(ts_) {
+	applyHalveEthDutchAuctionEndingPrice(ts_) {
 		const elapsed_ = ts_ - this.roundActivationTime;
 		const duration_ = this.getEthDutchAuctionDuration();
-		expect(elapsed_ > duration_, "model: halveEthDutchAuctionEndingBidPrice called too early").to.equal(true);
-		let newEndingBidPriceDivisor_ = this.ethDutchAuctionEndingBidPriceDivisor;
-		const currentEthBidPrice_ = this.ethDutchAuctionOpeningPrice / newEndingBidPriceDivisor_ + 1n;
-		newEndingBidPriceDivisor_ *= 2n;
-		const endingBidPrice_ = this.ethDutchAuctionOpeningPrice / newEndingBidPriceDivisor_ + 1n;
+		expect(elapsed_ > duration_, "model: halveEthDutchAuctionEndingPrice called too early").to.equal(true);
+		let newEndingPriceDivisor_ = this.ethDutchAuctionEndingPriceDivisor;
+		const currentEthBidPrice_ = this.ethDutchAuctionOpeningPrice / newEndingPriceDivisor_ + 1n;
+		newEndingPriceDivisor_ *= 2n;
+		const endingPrice_ = this.ethDutchAuctionOpeningPrice / newEndingPriceDivisor_ + 1n;
 		const numerator_ = (this.ethDutchAuctionOpeningPrice - currentEthBidPrice_) * this.mainPrizeTimeIncrementInMicroSeconds;
-		const denominator_ = (this.ethDutchAuctionOpeningPrice - endingBidPrice_) * elapsed_;
+		const denominator_ = (this.ethDutchAuctionOpeningPrice - endingPrice_) * elapsed_;
 		const newDurationDivisor_ = numerator_ / denominator_ + 1n;
 		this.ethDutchAuctionDurationDivisor = newDurationDivisor_;
-		this.ethDutchAuctionEndingBidPriceDivisor = newEndingBidPriceDivisor_;
-		return { newDurationDivisor: newDurationDivisor_, newEndingBidPriceDivisor: newEndingBidPriceDivisor_ };
+		this.ethDutchAuctionEndingPriceDivisor = newEndingPriceDivisor_;
+		return { newDurationDivisor: newDurationDivisor_, newEndingPriceDivisor: newEndingPriceDivisor_ };
 	}
 
 	/** Applies `reinitialize` state changes (run as the upgrade call). */

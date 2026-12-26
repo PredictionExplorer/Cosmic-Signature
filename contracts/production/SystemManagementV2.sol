@@ -34,8 +34,8 @@ abstract contract SystemManagementV2 is
 		_setEthDutchAuctionDurationDivisor(newValue_);
 	}
 
-	function setEthDutchAuctionEndingBidPriceDivisor(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
-		_setEthDutchAuctionEndingBidPriceDivisor(newValue_);
+	function setEthDutchAuctionEndingPriceDivisor(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {
+		_setEthDutchAuctionEndingPriceDivisor(newValue_);
 	}
 
 	function setEthBidPriceIncreaseDivisor(uint256 newValue_) external override onlyOwner _onlyRoundIsInactive {

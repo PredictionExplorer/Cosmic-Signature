@@ -43,6 +43,7 @@ const V2_RENAMES = new Map([
 const SNAPSHOT_RENAMES = [
 	["bidderAddresses", "roundStats"],
 	["ethDutchAuctionBeginningBidPrice", "ethDutchAuctionOpeningPrice"],
+	["ethDutchAuctionEndingBidPriceDivisor", "ethDutchAuctionEndingPriceDivisor"],
 	["cstDutchAuctionBeginningTimeStamp", "cstDutchAuctionOpeningTimeStamp"],
 	["cstDutchAuctionBeginningBidPrice", "cstDutchAuctionOpeningPrice"],
 	["nextRoundFirstCstDutchAuctionBeginningBidPrice", "nextRoundFirstCstDutchAuctionOpeningPrice"],

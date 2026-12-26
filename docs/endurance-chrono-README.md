@@ -49,17 +49,13 @@ These roles are maintained in `BidStatistics`:
 ### Concrete Examples
 
 #### Example 1: ETH Dutch Auction Pricing
-**Scenario**: Round starts, no bids yet
-- Starting price: 0.0002 ETH (previous round's first bid × 2)
-- Ending price: 0.00001 ETH (start ÷ 20 + 1 wei)
-- Duration: 2 days (3,600 seconds × 1,000,000 microseconds ÷ divisor)
+Assume a two-day ETH Dutch auction with the default ending price divisor of 200.
 
-**Timeline**:
-- t=0: Price = 0.0002 ETH
-- t=1 day: Price ≈ 0.00011 ETH (roughly halfway)
-- t=2 days: Price = 0.00001 ETH (floor reached)
-- Alice bids 0.00015 ETH at t=12 hours
-- Next ETH price = 0.00015 + 0.00015/100 + 1 wei ≈ 0.0001515 ETH
+- Opening price: 0.0002 ETH (twice the previous round's undiscounted first bid price)
+- Ending price: 0.000001 ETH + 1 wei (opening price ÷ 200 + 1 wei)
+
+If nobody bids, the price is about 0.0001005 ETH after one day and reaches the ending price after two days.
+If Alice bids then, the next ETH bid price is about 0.00000101 ETH.
 
 #### Example 2: Prize Distribution
 **Scenario**: Round ends with 10 ETH contract balance, 50 total bids

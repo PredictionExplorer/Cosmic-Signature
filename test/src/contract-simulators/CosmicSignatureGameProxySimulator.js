@@ -29,7 +29,7 @@ async function createCosmicSignatureGameProxySimulator(
 
 	const FIRST_ROUND_INITIAL_ETH_BID_PRICE = 10n ** (18n - 4n);
 	const ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER = 2n;
-	const DEFAULT_ETH_DUTCH_AUCTION_ENDING_BID_PRICE_DIVISOR = 100n * ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER;
+	const DEFAULT_ETH_DUTCH_AUCTION_ENDING_PRICE_DIVISOR = 100n * ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER;
 	const RANDOM_WALK_NFT_BID_PRICE_DIVISOR = 2n;
 	const CST_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER = 2n;
 
@@ -76,7 +76,7 @@ async function createCosmicSignatureGameProxySimulator(
 		FIRST_ROUND_INITIAL_ETH_BID_PRICE,
 		ethDutchAuctionOpeningPrice: 0n,
 		ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER,
-		ethDutchAuctionEndingBidPriceDivisor: DEFAULT_ETH_DUTCH_AUCTION_ENDING_BID_PRICE_DIVISOR,
+		ethDutchAuctionEndingPriceDivisor: DEFAULT_ETH_DUTCH_AUCTION_ENDING_PRICE_DIVISOR,
 		nextEthBidPrice: 0n,
 		ethBidPriceIncreaseDivisor: 100n,
 		RANDOM_WALK_NFT_BID_PRICE_DIVISOR,
@@ -204,16 +204,16 @@ async function createCosmicSignatureGameProxySimulator(
 		},
 
 		// #endregion
-		// #region `setEthDutchAuctionEndingBidPriceDivisor`
+		// #region `setEthDutchAuctionEndingPriceDivisor`
 
-		setEthDutchAuctionEndingBidPriceDivisor: function(newValue_, contracts_, transactionReceipt_, eventIndexWrapper_) {
+		setEthDutchAuctionEndingPriceDivisor: function(newValue_, contracts_, transactionReceipt_, eventIndexWrapper_) {
 			expect(typeof newValue_).equal("bigint");
 			expect(newValue_).greaterThan(0n);
-			this.ethDutchAuctionEndingBidPriceDivisor = newValue_;
+			this.ethDutchAuctionEndingPriceDivisor = newValue_;
 			assertEvent(
 				transactionReceipt_.logs[eventIndexWrapper_.value],
 				contracts_.cosmicSignatureGameProxy,
-				"EthDutchAuctionEndingBidPriceDivisorChanged",
+				"EthDutchAuctionEndingPriceDivisorChanged",
 				[newValue_,]
 			);
 			++ eventIndexWrapper_.value;
@@ -607,16 +607,16 @@ async function createCosmicSignatureGameProxySimulator(
 						// console.info("%s", "202505128");
 					} else {
 						// Comment-202501301 applies.
-						const ethDutchAuctionEndingBidPrice_ = nextEthBidPrice_ / this.ethDutchAuctionEndingBidPriceDivisor + 1n;
+						const ethDutchAuctionEndingPrice_ = nextEthBidPrice_ / this.ethDutchAuctionEndingPriceDivisor + 1n;
 
 						const ethDutchAuctionDuration_ = this._getEthDutchAuctionDuration();
 						if (ethDutchAuctionElapsedDuration_ < ethDutchAuctionDuration_) {
 							// console.info("%s", "202505129");
-							const ethDutchAuctionBidPriceDifference_ = nextEthBidPrice_ - ethDutchAuctionEndingBidPrice_;
-							nextEthBidPrice_ -= ethDutchAuctionBidPriceDifference_ * ethDutchAuctionElapsedDuration_ / ethDutchAuctionDuration_;
+							const ethDutchAuctionPriceDifference_ = nextEthBidPrice_ - ethDutchAuctionEndingPrice_;
+							nextEthBidPrice_ -= ethDutchAuctionPriceDifference_ * ethDutchAuctionElapsedDuration_ / ethDutchAuctionDuration_;
 						} else {
 							// console.info("%s", "202505131");
-							nextEthBidPrice_ = ethDutchAuctionEndingBidPrice_;
+							nextEthBidPrice_ = ethDutchAuctionEndingPrice_;
 						}
 					}
 				}
@@ -1348,7 +1348,7 @@ async function assertCosmicSignatureGameProxySimulator(cosmicSignatureGameProxyS
 	expect(await contracts_.cosmicSignatureGameProxy.roundActivationTime()).equal(cosmicSignatureGameProxySimulator_.roundActivationTime);
 	expect(await contracts_.cosmicSignatureGameProxy.ethDutchAuctionDurationDivisor()).equal(cosmicSignatureGameProxySimulator_.ethDutchAuctionDurationDivisor);
 	expect(await contracts_.cosmicSignatureGameProxy.ethDutchAuctionOpeningPrice()).equal(cosmicSignatureGameProxySimulator_.ethDutchAuctionOpeningPrice);
-	expect(await contracts_.cosmicSignatureGameProxy.ethDutchAuctionEndingBidPriceDivisor()).equal(cosmicSignatureGameProxySimulator_.ethDutchAuctionEndingBidPriceDivisor);
+	expect(await contracts_.cosmicSignatureGameProxy.ethDutchAuctionEndingPriceDivisor()).equal(cosmicSignatureGameProxySimulator_.ethDutchAuctionEndingPriceDivisor);
 	expect(await contracts_.cosmicSignatureGameProxy.nextEthBidPrice()).equal(cosmicSignatureGameProxySimulator_.nextEthBidPrice);
 	expect(await contracts_.cosmicSignatureGameProxy.ethBidPriceIncreaseDivisor()).equal(cosmicSignatureGameProxySimulator_.ethBidPriceIncreaseDivisor);
 	expect(await contracts_.cosmicSignatureGameProxy.ethBidRefundAmountInGasToSwallowMaxLimit()).equal(cosmicSignatureGameProxySimulator_.ethBidRefundAmountInGasToSwallowMaxLimit);

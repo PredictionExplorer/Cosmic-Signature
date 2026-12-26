@@ -4,7 +4,7 @@
 
 This document compares `CosmicSignatureGameV2` (the new contracts on the `v2` branch) against the refactored V1 `CosmicSignatureGame` on the same branch. The baseline for "V1" here is the refactored V1 described in `v1-refactorings.md` (notably, it already uses the name `bidCstRewardAmount` instead of the deployed name `cstRewardAmountForBidding`).
 
-Source file and symbol names below follow this snapshot. The deployed contracts used `BeginningBidPrice` and `BeginningTimeStamp` in Dutch auction names where the snapshots use `OpeningPrice` and `OpeningTimeStamp`. On the original `v2` branch, the bidding and main prize contracts and interfaces listed as `*CommonV2` used the suffix `BaseV2`, the CST bid parameter `cstPriceMaxLimit_` was named `priceMaxLimit_`, and `DEFAULT_BID_CST_REWARD_AMOUNT_RADICAND_MULTIPLIER` was named `DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER`.
+Source file and symbol names below follow this snapshot. The deployed contracts used `BeginningBidPrice`, `EndingBidPrice` and `BeginningTimeStamp` in Dutch auction names where the snapshots use `OpeningPrice`, `EndingPrice` and `OpeningTimeStamp`. On the original `v2` branch, the bidding and main prize contracts and interfaces listed as `*CommonV2` used the suffix `BaseV2`, the CST bid parameter `cstPriceMaxLimit_` was named `priceMaxLimit_`, and `DEFAULT_BID_CST_REWARD_AMOUNT_RADICAND_MULTIPLIER` was named `DEFAULT_BID_CST_REWARD_AMOUNT_MULTIPLIER`.
 
 V2 is implemented as a parallel inheritance hierarchy. New sources (all under `contracts/production/`):
 
@@ -161,7 +161,7 @@ In V1, a bid placed after `mainPrizeTime` has already passed pushes the deadline
 V2 can only run on a proxy where at least one bidding round has completed, and its code drops the round-0 special cases:
 
 - `BiddingV2.getNextEthBidPriceAdvanced` no longer has the `ethDutchAuctionOpeningPrice == 0 → FIRST_ROUND_INITIAL_ETH_BID_PRICE` fallback. (`FIRST_ROUND_INITIAL_ETH_BID_PRICE` is unused by V2.) If V2 were ever active with `ethDutchAuctionOpeningPrice == 0`, the ETH bid price would be 0 and bidding would misbehave — this is why upgrading before round 0 completes is forbidden (see `v2-upgrade-procedure.md`).
-- `BiddingCommonV2._checkNonFirstRound` is a production no-op (assert-only, Comment-202605294). In V1, `halveEthDutchAuctionEndingBidPrice` reverts with `CosmicSignatureErrors.FirstRound` during round 0; in V2 that revert can no longer occur (the condition is impossible post-upgrade, so this is a theoretical difference only).
+- `BiddingCommonV2._checkNonFirstRound` is a production no-op (assert-only, Comment-202605294). In V1, `halveEthDutchAuctionEndingPrice` reverts with `CosmicSignatureErrors.FirstRound` during round 0; in V2 that revert can no longer occur (the condition is impossible post-upgrade, so this is a theoretical difference only).
 - `reinitialize` carries the (assert-only) `_onlyNonFirstRound` modifier plus `_onlyIfPrevVersionWasInitialized`, documenting these assumptions.
 
 ### 6. Main prize claim timeout default doubled
@@ -217,7 +217,7 @@ These changes live in sources used by both games (or by neither), and the eviden
 For clarity, the following externally visible behavior is identical between refactored V1 and V2:
 
 - The `claimMainPrize` flow apart from the `_prepareNextRound` overflow hardening in change 7 above: claim authorization checks and revert reasons, prize amount math, raffle winner selection, the order of ETH/CST/NFT distributions, all prize events, and the rest of `_prepareNextRound` (including `mainPrizeTimeIncrementInMicroSeconds` growing ~1% per round and, for every non-overflowing delay, `roundActivationTime = block.timestamp + delayDurationBeforeRoundActivation`).
-- ETH bid pricing (Dutch auction formulas, `getNextEthBidPriceAdvanced` for rounds ≥ 1, `getEthPlusRandomWalkNftBidPrice`, the overpayment refund/swallow logic, `halveEthDutchAuctionEndingBidPrice` math).
+- ETH bid pricing (Dutch auction formulas, `getNextEthBidPriceAdvanced` for rounds ≥ 1, `getEthPlusRandomWalkNftBidPrice`, the overpayment refund/swallow logic, `halveEthDutchAuctionEndingPrice` math).
 - Random Walk NFT bid validations, bid message length validation, the ETH-first-bid rule and its (refactored V1) validation order.
 - ETH/NFT donation methods, bid statistics getters, secondary prize amount getters.
 - `_authorizeUpgrade` (`onlyOwner` + `_onlyRoundIsInactive`) — future upgrades to V3+ follow the same rules.
