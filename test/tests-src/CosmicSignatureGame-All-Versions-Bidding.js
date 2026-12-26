@@ -69,18 +69,18 @@ JS mirror of the ETH Dutch auction price at a given elapsed-since-activation dur
 @param {bigint} openingPrice_
 @param {bigint} elapsedDuration_
 @param {bigint} dutchAuctionDuration_
-@param {bigint} endingBidPriceDivisor_
+@param {bigint} endingPriceDivisor_
 */
-function ethDutchAuctionPrice(openingPrice_, elapsedDuration_, dutchAuctionDuration_, endingBidPriceDivisor_) {
+function ethDutchAuctionPrice(openingPrice_, elapsedDuration_, dutchAuctionDuration_, endingPriceDivisor_) {
 	if (elapsedDuration_ <= 0n) {
 		return openingPrice_;
 	}
-	const endingBidPrice_ = openingPrice_ / endingBidPriceDivisor_ + 1n;
+	const endingPrice_ = openingPrice_ / endingPriceDivisor_ + 1n;
 	if (elapsedDuration_ < dutchAuctionDuration_) {
-		const difference_ = openingPrice_ - endingBidPrice_;
+		const difference_ = openingPrice_ - endingPrice_;
 		return openingPrice_ - difference_ * elapsedDuration_ / dutchAuctionDuration_;
 	}
-	return endingBidPrice_;
+	return endingPrice_;
 }
 
 /** Checks the bidding fields without assuming that champion statistics have been finalized. */
@@ -119,17 +119,17 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 				return;
 			}
 
-			const endingBidPriceDivisorBefore_ = await game_.ethDutchAuctionEndingBidPriceDivisor();
+			const endingPriceDivisorBefore_ = await game_.ethDutchAuctionEndingPriceDivisor();
 			const durationDivisorBefore_ = await game_.ethDutchAuctionDurationDivisor();
 			const [ethDutchAuctionDuration_,] = await game_.getEthDutchAuctionDurations();
 			const halveTime_ = (await game_.roundActivationTime()) + ethDutchAuctionDuration_ + 1n;
 			await hre.ethers.provider.send("evm_setNextBlockTimestamp", [Number(halveTime_),]);
 
-			await expect(game_.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingBidPrice())
-				.emit(game_, "EthDutchAuctionEndingBidPriceDivisorChanged")
-				.withArgs(endingBidPriceDivisorBefore_ * 2n);
+			await expect(game_.connect(contracts_.ownerSigner).halveEthDutchAuctionEndingPrice())
+				.emit(game_, "EthDutchAuctionEndingPriceDivisorChanged")
+				.withArgs(endingPriceDivisorBefore_ * 2n);
 
-			expect(await game_.ethDutchAuctionEndingBidPriceDivisor()).equal(endingBidPriceDivisorBefore_ * 2n);
+			expect(await game_.ethDutchAuctionEndingPriceDivisor()).equal(endingPriceDivisorBefore_ * 2n);
 			const durationDivisorAfter_ = await game_.ethDutchAuctionDurationDivisor();
 			expect(durationDivisorAfter_).greaterThan(0n);
 			expect(durationDivisorAfter_).lessThanOrEqual(durationDivisorBefore_);
@@ -138,7 +138,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 			// Comment-202508102 relates and/or applies.
 			const ownerGame_ = game_.connect(contracts_.ownerSigner);
 			await waitForTransactionReceipt(ownerGame_.setEthDutchAuctionDurationDivisor(durationDivisorBefore_));
-			await waitForTransactionReceipt(ownerGame_.setEthDutchAuctionEndingBidPriceDivisor(endingBidPriceDivisorBefore_));
+			await waitForTransactionReceipt(ownerGame_.setEthDutchAuctionEndingPriceDivisor(endingPriceDivisorBefore_));
 		});
 	});
 
@@ -147,20 +147,20 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 			// Round zero has no ETH Dutch auction. Check the next round's Dutch auction after each claim.
 			await activateRoundBidAndClaimMainPrize(contracts_, game_);
 			const gameForOwner_ = game_.connect(contracts_.ownerSigner);
-			const normalEndingBidPriceDivisor_ = await game_.ethDutchAuctionEndingBidPriceDivisor();
-			const endingBidPriceDivisor_ = 1n << 255n;
-			await waitForTransactionReceipt(gameForOwner_.setEthDutchAuctionEndingBidPriceDivisor(endingBidPriceDivisor_));
+			const normalEndingPriceDivisor_ = await game_.ethDutchAuctionEndingPriceDivisor();
+			const endingPriceDivisor_ = 1n << 255n;
+			await waitForTransactionReceipt(gameForOwner_.setEthDutchAuctionEndingPriceDivisor(endingPriceDivisor_));
 			const durationDivisor_ = await game_.ethDutchAuctionDurationDivisor();
 			const [dutchAuctionDuration_] = await game_.getEthDutchAuctionDurations();
 			await mineAtOrAfter((await game_.roundActivationTime()) + dutchAuctionDuration_ + 1n);
 
 			// Comment-202508192: require the overflow panic, not division by zero after a wrapped doubling.
-			await expect(gameForOwner_.halveEthDutchAuctionEndingBidPrice()).revertedWithPanic(0x11);
-			expect(await game_.ethDutchAuctionEndingBidPriceDivisor()).equal(endingBidPriceDivisor_);
+			await expect(gameForOwner_.halveEthDutchAuctionEndingPrice()).revertedWithPanic(0x11);
+			expect(await game_.ethDutchAuctionEndingPriceDivisor()).equal(endingPriceDivisor_);
 			expect(await game_.ethDutchAuctionDurationDivisor()).equal(durationDivisor_);
 
 			await waitForTransactionReceipt(gameForOwner_.setRoundActivationTime((await getLatestBlockTimestamp()) + SECONDS_PER_HOUR));
-			await waitForTransactionReceipt(gameForOwner_.setEthDutchAuctionEndingBidPriceDivisor(normalEndingBidPriceDivisor_));
+			await waitForTransactionReceipt(gameForOwner_.setEthDutchAuctionEndingPriceDivisor(normalEndingPriceDivisor_));
 		});
 	});
 
@@ -670,14 +670,14 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 			await activateCurrentRound(game_, contracts_.ownerSigner);
 			expect(await readCstDutchAuctionState(game_)).deep.equal(initialDutchAuction_);
 			const durationDivisorBefore_ = await game_.ethDutchAuctionDurationDivisor();
-			const endingBidPriceDivisorBefore_ = await game_.ethDutchAuctionEndingBidPriceDivisor();
+			const endingPriceDivisorBefore_ = await game_.ethDutchAuctionEndingPriceDivisor();
 			if (prevRoundDutchAuction_) {
 				// Halving the ETH Dutch auction's ending price leaves the carried CST Dutch auction alone.
 				const nextDuration_ = await assertCstDutchAuctionDurations(game_);
 				expect(prevRoundDutchAuction_).include(initialDutchAuction_);
 				const [ethDutchAuctionDuration_] = await game_.getEthDutchAuctionDurations();
 				await setNextBlockTimeToAtLeast((await game_.roundActivationTime()) + ethDutchAuctionDuration_ + 1n);
-				await waitForTransactionReceipt(ownerGame_.halveEthDutchAuctionEndingBidPrice());
+				await waitForTransactionReceipt(ownerGame_.halveEthDutchAuctionEndingPrice());
 				expect(await readCstDutchAuctionState(game_)).deep.equal(initialDutchAuction_);
 				expect(await assertCstDutchAuctionDurations(game_)).equal(nextDuration_);
 			}
@@ -720,7 +720,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 			if (prevRoundDutchAuction_) {
 				// Comment-202508102 relates and/or applies.
 				await waitForTransactionReceipt(ownerGame_.setEthDutchAuctionDurationDivisor(durationDivisorBefore_));
-				await waitForTransactionReceipt(ownerGame_.setEthDutchAuctionEndingBidPriceDivisor(endingBidPriceDivisorBefore_));
+				await waitForTransactionReceipt(ownerGame_.setEthDutchAuctionEndingPriceDivisor(endingPriceDivisorBefore_));
 			}
 			prevRoundDutchAuction_ = dutchAuction_;
 		}, 3);
@@ -869,7 +869,7 @@ describe("CosmicSignatureGame-All-Versions-Bidding", function () {
 						await getEthDutchAuctionOpeningPrice(game_, version_, roundNum_ - 1n),
 						elapsed_,
 						ethDutchAuctionDuration_,
-						await game_.ethDutchAuctionEndingBidPriceDivisor()
+						await game_.ethDutchAuctionEndingPriceDivisor()
 					);
 				expect(await game_.getNextEthBidPrice()).equal(expectedPurePrice_);
 			}

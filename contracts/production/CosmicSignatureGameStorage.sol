@@ -160,7 +160,7 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// [/Comment-202501025]
 	/// Comment-202508288 relates.
 	/// Comment-202411064 applies.
-	/// See also: `halveEthDutchAuctionEndingBidPrice`.
+	/// See also: `halveEthDutchAuctionEndingPrice`.
 	uint256 public ethDutchAuctionDurationDivisor;
 
 	/// @dev Retired. Keeping the snapshot name so the same annotation also supports upgrades from deployed V3.
@@ -175,8 +175,10 @@ abstract contract CosmicSignatureGameStorage is ICosmicSignatureGameStorage {
 	/// divided by this divisor, plus 1 wei (Comment-202501301 and Comment-202508103).
 	/// [/Comment-202501063]
 	/// Comment-202411064 applies.
-	/// See also: `halveEthDutchAuctionEndingBidPrice`.
-	uint256 public ethDutchAuctionEndingBidPriceDivisor;
+	/// See also: `halveEthDutchAuctionEndingPrice`.
+	/// @dev ToDo-202607169-1 applies.
+	/// @custom:oz-renamed-from ethDutchAuctionEndingBidPriceDivisor
+	uint256 public ethDutchAuctionEndingPriceDivisor;
 
 	/// @notice
 	/// [Comment-202411065]

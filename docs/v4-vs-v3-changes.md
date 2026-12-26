@@ -4,7 +4,8 @@
 
 - **Complete at least one round on V3 before upgrading.** V4 needs the first bid's raffle weight from the previous round (Comment-202503084).
 - Upgrade the existing proxy from `CosmicSignatureGameV3` to `CosmicSignatureGameV4` and call `reinitialize()` in the same transaction. It emits `Initialized(4)` and preserves the V3 configuration, Dutch auction state, and round history.
-- In the CST Dutch auction getters, minimum price setter and change event, `OpeningPrice` replaces `BeginningBidPrice`. The opening timestamp getter is now `cstDutchAuctionOpeningTimeStamp`. Update callers and event filters accordingly.
+- In the CST Dutch auction getters, minimum price setter and change event, `OpeningPrice` replaces `BeginningBidPrice`. The opening timestamp getter is now `cstDutchAuctionOpeningTimeStamp`.
+- In the ETH Dutch auction divisor getter, setter and change event, `EndingPrice` replaces `EndingBidPrice`. The halving method is now `halveEthDutchAuctionEndingPrice`. Update callers and event filters for both Dutch auctions.
 - V4 removes the deployed V3 `ethDutchAuctionBeginningBidPrice` getter and reserves its storage slot. The ETH Dutch auction starts at twice `getBidInfoAt(roundNum - 1, 0).raffleCumulativeWeight`. Before the first bid, you can also get the opening price by passing the result of `getDurationUntilRoundActivation` to `getNextEthBidPriceAdvanced` at the same block. After the first bid, use its weight to calculate the next round's opening price.
 - V4 removes the obsolete `cstDutchAuctionDuration` and `cstDutchAuctionDurationChangeDivisor` getters, their setters and their change events. Their storage slots remain reserved. Use `getCstDutchAuctionDurations()` for the live Dutch auction duration.
 - V4 removes `NotImplemented()` and `WrongBidType()` from the game ABI. The first bid must still be an ETH bid (Comment-202501045).

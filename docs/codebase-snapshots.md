@@ -12,9 +12,9 @@ The first eight digits of each branch name are the date of its base commit (`YYY
 
 | Game version | Snapshot branch and build outputs | Base commit | Build source | Game implementation contract on Arbitrum One |
 | --- | --- | --- | --- | --- |
-| V1 | [20260505-v1-snapshot](../codebase-snapshots/20260505-v1-snapshot/) | `3f166f4fab71` | `705939d9` | `0x7739148013777c485AD9f3d971e1005Eca686661` |
-| V2 | [20260625-CosmicSignatureGameV2-snapshot](../codebase-snapshots/20260625-CosmicSignatureGameV2-snapshot/) | `3f52eaaf2258` | `cb3849f0` | `0x50eB3d05d2C463949DE9238D419385594f7AdB97` |
-| V3 | [20261125-CosmicSignatureGameV3-snapshot](../codebase-snapshots/20261125-CosmicSignatureGameV3-snapshot/) | `d9f8b82c` | `cd647612` | `0xc1b97E1b0baC86248653B18706dbC5c8898c5c06` |
+| V1 | [20260505-v1-snapshot](../codebase-snapshots/20260505-v1-snapshot/) | `3f166f4fab71` | `7e38599d` | `0x7739148013777c485AD9f3d971e1005Eca686661` |
+| V2 | [20260625-CosmicSignatureGameV2-snapshot](../codebase-snapshots/20260625-CosmicSignatureGameV2-snapshot/) | `3f52eaaf2258` | `b40bd26a` | `0x50eB3d05d2C463949DE9238D419385594f7AdB97` |
+| V3 | [20261125-CosmicSignatureGameV3-snapshot](../codebase-snapshots/20261125-CosmicSignatureGameV3-snapshot/) | `d9f8b82c` | `ff09719a` | `0xc1b97E1b0baC86248653B18706dbC5c8898c5c06` |
 
 The tentative name for the next snapshot is `<date>-CosmicSignatureGameV4-PrizesWalletV2-snapshot`. Use the same name ending in `-deployment` for the corresponding deployment branch.
 
@@ -50,7 +50,7 @@ On `20260505-v1-snapshot` we reduced the trailing `__gap_persistent` from the de
 
 ## Storage Rename Annotations
 
-All three snapshots use `OpeningPrice` and `OpeningTimeStamp` in Dutch auction names. Deployed V1-V3 used `BeginningBidPrice` and `BeginningTimeStamp`. The snapshots and V4 keep the original storage names in `@custom:oz-renamed-from` so OpenZeppelin can validate both upgrade paths.
+All three snapshots use `OpeningPrice`, `EndingPrice` and `OpeningTimeStamp` in Dutch auction names. Deployed V1-V3 used `BeginningBidPrice`, `EndingBidPrice` and `BeginningTimeStamp`. The snapshots and V4 keep the original storage names in `@custom:oz-renamed-from` so OpenZeppelin can validate both upgrade paths.
 
 V3's `roundStats` carries `@custom:oz-renamed-from bidderAddresses` so the deployed V2 layout can upgrade to it. OpenZeppelin Upgrades Core 1.44.2 also compares rename annotations when two layouts already use the same field name. On the V1 and V2 snapshot branches, the V1 storage declaration therefore carries the same annotation, as does the V2 storage declaration on the V2 snapshot branch.
 

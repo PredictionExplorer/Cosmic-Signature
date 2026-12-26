@@ -58,12 +58,12 @@ interface IBidding {
 	/// So consider eliminating it. Then also in bidding methods declare the `message_` param `calldata`.
 	receive() external payable;
 
-	/// @notice This method gives the contract owner an option to encourage people to bid when the ETH Dutch auction has ended,
-	/// but nobody is willing to bid -- by reducing ETH bid price.
+	/// @notice If the ETH Dutch auction ends without a bid, the owner can roughly halve
+	/// the ending price and adjust the duration so the price can keep declining.
 	/// See important details in comments in this method body.
 	/// Only the contract owner is permitted to call this method.
 	/// Comment-202508102 applies.
-	function halveEthDutchAuctionEndingBidPrice() external;
+	function halveEthDutchAuctionEndingPrice() external;
 
 	/// @notice Places an ETH plus an optional Random Walk NFT bid and donates an ERC-20 token amount in a single transaction.
 	/// [Comment-202503149]

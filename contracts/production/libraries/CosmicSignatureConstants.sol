@@ -61,9 +61,9 @@ library CosmicSignatureConstants {
 	/// @notice Comment-202503084 relates.
 	uint256 internal constant ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER = 2;
 
-	/// @notice Default `CosmicSignatureGameStorage.ethDutchAuctionEndingBidPriceDivisor`.
+	/// @notice Default `CosmicSignatureGameStorage.ethDutchAuctionEndingPriceDivisor`.
 	/// Comment-202501063 applies.
-	uint256 internal constant DEFAULT_ETH_DUTCH_AUCTION_ENDING_BID_PRICE_DIVISOR = 100 * ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER;
+	uint256 internal constant DEFAULT_ETH_DUTCH_AUCTION_ENDING_PRICE_DIVISOR = 100 * ETH_DUTCH_AUCTION_OPENING_PRICE_MULTIPLIER;
 
 	/// @notice Default `CosmicSignatureGameStorage.ethBidPriceIncreaseDivisor`.
 	uint256 internal constant DEFAULT_ETH_BID_PRICE_INCREASE_DIVISOR = 100;

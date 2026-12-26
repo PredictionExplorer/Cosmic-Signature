@@ -333,7 +333,7 @@
     },
     {
       "inputs": [],
-      "name": "ethDutchAuctionEndingBidPriceDivisor",
+      "name": "ethDutchAuctionEndingPriceDivisor",
       "outputs": [
         {
           "internalType": "uint256",

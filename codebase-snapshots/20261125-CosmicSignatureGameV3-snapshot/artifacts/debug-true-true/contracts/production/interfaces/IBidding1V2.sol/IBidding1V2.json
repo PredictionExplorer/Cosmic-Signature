@@ -353,7 +353,7 @@
     },
     {
       "inputs": [],
-      "name": "halveEthDutchAuctionEndingBidPrice",
+      "name": "halveEthDutchAuctionEndingPrice",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"

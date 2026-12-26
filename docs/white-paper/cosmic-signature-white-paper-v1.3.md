@@ -131,30 +131,26 @@ Calibration Window determines the opening base cost. V3 does not support that
 original-cycle exception; it assumes the original cycle has completed before
 the upgrade.
 
-The window starts at a stored ceiling and decreases to a floor.
-At default parameters the ceiling is twice
-the preceding cycle's opening **undiscounted base cost**, and the floor is
-`floor(ceiling / 200) + 1 wei`. The next ceiling does not include a swallowed
-overpayment or the Random Walk NFT reduction.
+The ETH Calibration Window has an opening price `O` and an ending price `E`.
+By default, `O` is twice the preceding cycle's opening **undiscounted base cost**,
+and `E = floor(O / 200) + 1 wei`. A swallowed overpayment or the Random Walk NFT
+reduction does not affect the next window's opening price.
 
-The descent uses the following integer interpolation, where `C` is the ceiling,
-`F` the floor, `u` elapsed seconds since activation, and `T` the window duration:
+For `u` seconds since activation and a window duration of `T` seconds:
 
-<!-- Comment-202508103 applies to the floor. -->
+<!-- Comment-202508103 applies to the ending price. -->
 
 ```text
-opening base cost = C                              when u <= 0
-opening base cost = C - floor((C - F) * u / T)     when 0 < u < T
-opening base cost = F                              when u >= T
+opening base cost = O                              when u <= 0
+opening base cost = O - floor((O - E) * u / T)     when 0 < u < T
+opening base cost = E                              when u >= T
 ```
 
 Here `T = floor(I / ethDutchAuctionDurationDivisor)`, where `I` is the stored
 increment in microseconds. At the initial one-hour increment the duration is
-approximately two days. If no one opens the cycle, the opening cost remains at
-the floor after the window elapses, unless the owner changes the applicable
-configuration. After the window has elapsed and before the first Gesture, the
-owner can use `halveEthDutchAuctionEndingBidPrice` to lower the floor further;
-that operation changes both the floor divisor and window duration divisor.
+approximately two days. If no one opens the cycle, the cost stays at the ending
+price. The owner can then roughly halve the ending price and adjust the window
+duration in one call (`halveEthDutchAuctionEndingPrice`).
 
 ## 3.2 Extending the clock
 
@@ -958,7 +954,7 @@ assumed to reproduce every historical deployment.
 | Parameter | V3 initialization or retained setting |
 | --- | --- |
 | ETH base-cost step divisor | 100, retained |
-| ETH opening floor divisor | 200, retained |
+| ETH ending price divisor | 200, retained |
 | CST decline-rate change divisor | 100, initialized |
 | CST initial decline rate | 16,666,666,666,666,667 smallest units per second |
 | CST opening-cost minimum | 1 CST, initialized |

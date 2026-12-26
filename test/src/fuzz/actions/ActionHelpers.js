@@ -40,7 +40,7 @@ function planBidTime(ctx_) {
 		} else if (roll_ < 85) {
 			offset_ = engine.randomBigIntRange(0n, span_); // spread across the Dutch auction (decays the price)
 		} else {
-			offset_ = span_ + engine.randomBigIntRange(0n, span_); // past the Dutch auction end (price at floor)
+			offset_ = span_ + engine.randomBigIntRange(0n, span_); // after the ETH Dutch auction end time, at the ending price
 		}
 	}
 	let ts_ = engine.clampTs(model.roundActivationTime + offset_);

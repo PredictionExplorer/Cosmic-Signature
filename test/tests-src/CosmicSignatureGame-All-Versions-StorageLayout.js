@@ -48,7 +48,7 @@ async function randomizeGameSettings(game_, signers_, version_) {
 
 		delayDurationBeforeRoundActivation: randomBigInt_(600, 3601),
 		ethDutchAuctionDurationDivisor: randomBigInt_(10_000, 60_001),
-		ethDutchAuctionEndingBidPriceDivisor: randomBigInt_(3, 401),
+		ethDutchAuctionEndingPriceDivisor: randomBigInt_(3, 401),
 		ethBidPriceIncreaseDivisor: randomBigInt_(10, 201),
 		ethBidRefundAmountInGasToSwallowMaxLimit: randomBigInt_(1000, 10_001),
 		cstDutchAuctionOpeningPriceMinLimit: randomCstAmount_(),

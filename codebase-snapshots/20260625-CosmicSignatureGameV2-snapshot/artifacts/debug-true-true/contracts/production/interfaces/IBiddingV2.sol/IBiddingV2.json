@@ -282,7 +282,7 @@
           "type": "uint256"
         }
       ],
-      "name": "EthDutchAuctionEndingBidPriceDivisorChanged",
+      "name": "EthDutchAuctionEndingPriceDivisorChanged",
       "type": "event"
     },
     {
@@ -993,7 +993,7 @@
     },
     {
       "inputs": [],
-      "name": "halveEthDutchAuctionEndingBidPrice",
+      "name": "halveEthDutchAuctionEndingPrice",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"

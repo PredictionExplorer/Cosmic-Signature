@@ -26,6 +26,7 @@ const RENAMED_VARIABLE_SLOT = "259";
 // The snapshots use the new names. The deployed V2 manifest retains the original labels.
 const DUTCH_AUCTION_RENAMES = {
 	ethDutchAuctionBeginningBidPrice: "ethDutchAuctionOpeningPrice",
+	ethDutchAuctionEndingBidPriceDivisor: "ethDutchAuctionEndingPriceDivisor",
 	cstDutchAuctionBeginningTimeStamp: "cstDutchAuctionOpeningTimeStamp",
 	cstDutchAuctionBeginningBidPrice: "cstDutchAuctionOpeningPrice",
 	nextRoundFirstCstDutchAuctionBeginningBidPrice: "nextRoundFirstCstDutchAuctionOpeningPrice",
