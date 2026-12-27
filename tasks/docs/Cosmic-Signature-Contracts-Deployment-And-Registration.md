@@ -54,8 +54,7 @@ To persist a value instead, run the corresponding command and enter the value at
 
 #### Run Scripts
 
-- **Keep the terminal output private.** The deployment task prints the resolved configuration, including the deployer private key (Comment-202610237).\
-  Run `tasks/runners/run-deploy-cosmic-signature-contracts-<network-name>.bash`.
+- Run `tasks/runners/run-deploy-cosmic-signature-contracts-<network-name>.bash`.
 
 - Keep the new `tasks/output/deploy-cosmic-signature-contracts-report-<network-name>.json`. It contains the contract addresses needed for registration and upgrades. If the report already exists, the task stops before deploying anything.
 
