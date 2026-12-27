@@ -7,7 +7,7 @@
 const nodeOs = require("node:os");
 const nodePath = require("node:path");
 const nodeFs = require("node:fs");
-const { vars, task } = require("hardhat/config");
+const { vars, task, types } = require("hardhat/config");
 
 // Comment-202409255 relates.
 const { waitForTransactionReceipt, safeErc1967GetChangedImplementationAddress } = require("../../src/Helpers.js");
@@ -30,15 +30,15 @@ task("deploy-cosmic-signature-contracts", "Deploys Cosmic Signature contracts to
 	}
 	{
 		console.info("%s", "Using configuration:");
-		// const deployerPrivateKey = deployConfigObject.deployerPrivateKey;
-		// deployConfigObject.deployerPrivateKey = "******";
-
-		// [Comment-202610237]
-		// Issue. This prints secrets.
-		// [/Comment-202610237]
+		let deployerPrivateKey;
+		if ( ! args.allowprintsecrets ) {
+			deployerPrivateKey = deployConfigObject.deployerPrivateKey;
+			deployConfigObject.deployerPrivateKey = "******";
+		}
 		console.info("%o%s", deployConfigObject, nodeOs.EOL);
-
-		// deployConfigObject.deployerPrivateKey = deployerPrivateKey;
+		if ( ! args.allowprintsecrets ) {
+			deployConfigObject.deployerPrivateKey = deployerPrivateKey;
+		}
 	}
 	if (nodeFs.existsSync(deployConfigObject.reportFilePath)) {
 		throw new Error(`${deployConfigObject.reportFilePath} already exists.`);
@@ -131,7 +131,8 @@ task("deploy-cosmic-signature-contracts", "Deploys Cosmic Signature contracts to
 
 	console.info("%s", `deploy-cosmic-signature-contracts task is done.${nodeOs.EOL}`);
 })
-	.addParam("deployconfigfilepath", "Deployment configuration file (JSON) path");
+	.addParam("deployconfigfilepath", "Deployment configuration file (JSON) path")
+	.addOptionalParam("allowprintsecrets", "Show secrets, like private keys, in the printed output", false, types.boolean);
 
 task("register-cosmic-signature-contracts", "Verifies and registers deployed Cosmic Signature contracts", async (args, hre) => {
 	const deployConfigFilePath = args.deployconfigfilepath;
