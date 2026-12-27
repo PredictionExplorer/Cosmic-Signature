@@ -68,4 +68,4 @@ To persist a value instead, run the corresponding command and enter the value at
 
 	- `npx hardhat vars delete etherScanApiKey_<network-name>`
 
-- If you postponed setting the charity address or activating round zero, call `CharityWallet.setCharityAddress` or the Game proxy's `setRoundActivationTime` as needed.
+- If you postponed setting the charity address or scheduling round zero activation, call `CharityWallet.setCharityAddress` or the Game proxy's `setRoundActivationTime` as needed.
