@@ -5,6 +5,8 @@
 // #endregion
 // #region
 
+const nodeFs = require("node:fs");
+
 // [Comment-202409255]
 // Because `hardhat.config.js` imports us, an attempt to import "hardhat" here would throw an error.
 // So we must do things differently here.
@@ -224,6 +226,33 @@ function generateAccountPrivateKeyFromSeed(seed_) {
 }
 
 // #endregion
+// #region `secureLoadJsonFromFile`
+
+/**
+@param {string} fileName_
+*/
+async function secureLoadJsonFromFile(fileName_) {
+	const jsonString_ = await nodeFs.promises.readFile(fileName_, "utf8");
+	return secureParseJsonString(jsonString_, fileName_);
+}
+
+// #endregion
+// #region `secureParseJsonString`
+
+/**
+`JSON.parse` errors can include part of the input, which may contain secrets.
+@param {string} jsonString_
+@param {string} description_ A file name or other non-sensitive label for the error message.
+*/
+function secureParseJsonString(jsonString_, description_) {
+	try {
+		return JSON.parse(jsonString_);
+	} catch {
+		throw new Error(`Invalid JSON in "${description_}".`);
+	}
+}
+
+// #endregion
 // #region `parseBooleanEnvironmentVariable`
 
 /**
@@ -361,6 +390,24 @@ function hackApplyGasMultiplierIfNeeded() {
 }
 
 // #endregion
+// #region `secureCreateWallet`
+
+/**
+Ethers can include the entire private key in an error, even if it just has a trailing space.
+@param {string} privateKey_
+*/
+function secureCreateWallet(privateKey_) {
+	// Comment-202409255 applies.
+	const hre = HardhatContext.getHardhatContext().environment;
+
+	try {
+		return new hre.ethers.Wallet(privateKey_, hre.ethers.provider);
+	} catch {
+		throw new Error("Could not create the wallet. Check the private key.");
+	}
+}
+
+// #endregion
 // #region `waitForTransactionReceipt`
 
 /**
@@ -454,6 +501,8 @@ module.exports = {
 	generateRandomUInt256FromSeed,
 	calculateUInt256HashSumOf,
 	generateAccountPrivateKeyFromSeed,
+	secureLoadJsonFromFile,
+	secureParseJsonString,
 	parseBooleanEnvironmentVariable,
 	parseIntegerEnvironmentVariable,
 	uint32ToPaddedHexString,
@@ -461,6 +510,7 @@ module.exports = {
 	sleepForMilliSeconds,
 	getBlockTimeStampByBlockNumber,
 	hackApplyGasMultiplierIfNeeded,
+	secureCreateWallet,
 	waitForTransactionReceipt,
 	safeErc1967GetChangedImplementationAddress,
 };

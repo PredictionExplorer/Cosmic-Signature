@@ -10,17 +10,19 @@ const nodeFs = require("node:fs");
 const { vars, task, types } = require("hardhat/config");
 
 // Comment-202409255 relates.
-const { waitForTransactionReceipt, safeErc1967GetChangedImplementationAddress } = require("../../src/Helpers.js");
+const { secureLoadJsonFromFile, secureCreateWallet, waitForTransactionReceipt, safeErc1967GetChangedImplementationAddress } = require("../../src/Helpers.js");
 
 // Comment-202409255 relates.
 const { deployContractsAdvanced, /*setRoundActivationTimeIfNeeded,*/ } = require("../../src/ContractDeploymentHelpers.js");
 
-task("deploy-cosmic-signature-contracts", "Deploys Cosmic Signature contracts to a blockchain", async (args, hre) => {
+task("deploy-cosmic-signature-contracts", "Deploys Cosmic Signature contracts to a blockchain", async (
+	/** @type {{deployconfigfilepath: string, allowprintsecrets: boolean}} */
+	args,
+	hre
+) => {
 	console.info("%s", `${nodeOs.EOL}deploy-cosmic-signature-contracts task is running.${nodeOs.EOL}`);
-	const deployConfigFilePath = args.deployconfigfilepath;
-	const deployConfigJsonString = await nodeFs.promises.readFile(deployConfigFilePath, "utf8");
-	const deployConfigObject = JSON.parse(deployConfigJsonString);
-	if (deployConfigObject.deployerPrivateKey.length <= 0) {
+	const deployConfigObject = await secureLoadJsonFromFile(args.deployconfigfilepath);
+	if (deployConfigObject.deployerPrivateKey === "") {
 		// [Comment-202610253]
 		// Issue. This comment is no longer referenced anywhere. It used to be referenced in a now deleted file
 		// under `live-blockchain-testing/` in the project root folder.
@@ -43,7 +45,7 @@ task("deploy-cosmic-signature-contracts", "Deploys Cosmic Signature contracts to
 	if (nodeFs.existsSync(deployConfigObject.reportFilePath)) {
 		throw new Error(`${deployConfigObject.reportFilePath} already exists.`);
 	}
-	const deployerSigner = new hre.ethers.Wallet(deployConfigObject.deployerPrivateKey, hre.ethers.provider);
+	const deployerSigner = secureCreateWallet(deployConfigObject.deployerPrivateKey);
 
 	await hre.run("compile");
 
@@ -134,12 +136,13 @@ task("deploy-cosmic-signature-contracts", "Deploys Cosmic Signature contracts to
 	.addParam("deployconfigfilepath", "Deployment configuration file (JSON) path")
 	.addOptionalParam("allowprintsecrets", "Show secrets, like private keys, in the printed output", false, types.boolean);
 
-task("register-cosmic-signature-contracts", "Verifies and registers deployed Cosmic Signature contracts", async (args, hre) => {
-	const deployConfigFilePath = args.deployconfigfilepath;
-	const deployConfigJsonString = await nodeFs.promises.readFile(deployConfigFilePath, "utf8");
-	const deployConfigObject = JSON.parse(deployConfigJsonString);
-	const deployCosmicSignatureContractsReportJsonString = await nodeFs.promises.readFile(deployConfigObject.reportFilePath, "utf8");
-	const deployCosmicSignatureContractsReportObject = JSON.parse(deployCosmicSignatureContractsReportJsonString);
+task("register-cosmic-signature-contracts", "Verifies and registers deployed Cosmic Signature contracts", async (
+	/** @type {{deployconfigfilepath: string}} */
+	args,
+	hre
+) => {
+	const deployConfigObject = await secureLoadJsonFromFile(args.deployconfigfilepath);
+	const deployCosmicSignatureContractsReportObject = await secureLoadJsonFromFile(deployConfigObject.reportFilePath);
 	hre.config.etherscan.apiKey = vars.get(`etherScanApiKey_${hre.network.name}`);
 
 	console.info("%s", `${nodeOs.EOL}Registering CosmicSignatureToken.`);
@@ -231,20 +234,20 @@ task("register-cosmic-signature-contracts", "Verifies and registers deployed Cos
 })
 	.addParam("deployconfigfilepath", "Deployment configuration file (JSON) path");
 
-task("upgrade-cosmic-signature-game", "Upgrades the CosmicSignatureGame contract to a new version", async (args, hre) => {
+task("upgrade-cosmic-signature-game", "Upgrades the CosmicSignatureGame contract to a new version", async (
+	/** @type {{upgradeconfigfilepath: string}} */
+	args,
+	hre
+) => {
 	console.info();
-	const upgradeConfigFilePath = args.upgradeconfigfilepath;
-	const upgradeConfigJsonString = await nodeFs.promises.readFile(upgradeConfigFilePath, "utf8");
-	const upgradeConfigObject = JSON.parse(upgradeConfigJsonString);
+	const upgradeConfigObject = await secureLoadJsonFromFile(args.upgradeconfigfilepath);
 	if (nodeFs.existsSync(upgradeConfigObject.reportFilePath)) {
 		throw new Error(`${upgradeConfigObject.reportFilePath} already exists.`);
 	}
-	const deployConfigJsonString = await nodeFs.promises.readFile(upgradeConfigObject.deploymentConfigurationFilePath, "utf8");
-	const deployConfigObject = JSON.parse(deployConfigJsonString);
-	const deployCosmicSignatureContractsReportJsonString = await nodeFs.promises.readFile(deployConfigObject.reportFilePath, "utf8");
-	const deployCosmicSignatureContractsReportObject = JSON.parse(deployCosmicSignatureContractsReportJsonString);
+	const deployConfigObject = await secureLoadJsonFromFile(upgradeConfigObject.deploymentConfigurationFilePath);
+	const deployCosmicSignatureContractsReportObject = await secureLoadJsonFromFile(deployConfigObject.reportFilePath);
 	const deployerPrivateKey = deployConfigObject.deployerPrivateKey || vars.get(`deployerPrivateKey_${hre.network.name}`);
-	const deployerSigner = new hre.ethers.Wallet(deployerPrivateKey, hre.ethers.provider);
+	const deployerSigner = secureCreateWallet(deployerPrivateKey);
 
 	await hre.run("compile");
 	console.info();
@@ -325,12 +328,13 @@ task("upgrade-cosmic-signature-game", "Upgrades the CosmicSignatureGame contract
 })
 	.addParam("upgradeconfigfilepath", "Upgrade configuration file (JSON) path");
 
-task("register-upgraded-cosmic-signature-game", "Verifies and registers a newly upgraded CosmicSignatureGame contract", async (args, hre) => {
-	const upgradeConfigFilePath = args.upgradeconfigfilepath;
-	const upgradeConfigJsonString = await nodeFs.promises.readFile(upgradeConfigFilePath, "utf8");
-	const upgradeConfigObject = JSON.parse(upgradeConfigJsonString);
-	const upgradeCosmicSignatureGameReportJsonString = await nodeFs.promises.readFile(upgradeConfigObject.reportFilePath, "utf8");
-	const upgradeCosmicSignatureGameReportObject = JSON.parse(upgradeCosmicSignatureGameReportJsonString);
+task("register-upgraded-cosmic-signature-game", "Verifies and registers a newly upgraded CosmicSignatureGame contract", async (
+	/** @type {{upgradeconfigfilepath: string}} */
+	args,
+	hre
+) => {
+	const upgradeConfigObject = await secureLoadJsonFromFile(args.upgradeconfigfilepath);
+	const upgradeCosmicSignatureGameReportObject = await secureLoadJsonFromFile(upgradeConfigObject.reportFilePath);
 	hre.config.etherscan.apiKey = vars.get(`etherScanApiKey_${hre.network.name}`);
 
 	console.info("%s", `${nodeOs.EOL}Registering ${upgradeConfigObject.newCosmicSignatureGameContractName} implementation.`);
