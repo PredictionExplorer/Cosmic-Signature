@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-pragma solidity =0.8.34;
+pragma solidity =0.8.39;
 
 import { AddressValidator } from "../production/AddressValidator.sol";
 import { PrizesWalletV2 } from "../production/PrizesWalletV2.sol";

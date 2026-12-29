@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-pragma solidity =0.8.34;
+pragma solidity =0.8.39;
 
 import { PrizesWalletV2 } from "../production/PrizesWalletV2.sol";
 import { CosmicSignatureGameV4 } from "../production/CosmicSignatureGameV4.sol";

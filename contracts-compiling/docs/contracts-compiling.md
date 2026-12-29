@@ -10,12 +10,12 @@ Instead of running loose commands in the terminal, prefer the scripts in `contra
 
 1. Install the Solidity Compiler.
 
-   This Hardhat project uses the binary solc compiler (not solc-js) 0.8.34.\
+   This Hardhat project uses the binary solc compiler (not solc-js) 0.8.39.\
    We recommend using solc-select:
 
    ```bash
    pip3 install solc-select
-   solc-select use 0.8.34 --always-install
+   solc-select use 0.8.39 --always-install
    ```
 
    For more info on solc setup and other relevant info and code, see Comment-202409011 and locations where it's referenced.

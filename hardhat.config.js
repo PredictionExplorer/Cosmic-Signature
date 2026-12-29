@@ -45,7 +45,7 @@ const solidityCompilationCacheSubFolderName =
 // Install it:
 //    `pip3 install solc-select`
 // Install and switch to a particular `solc` version:
-//    `solc-select use 0.8.34 --always-install`
+//    `solc-select use 0.8.39 --always-install`
 // It's OK if afterwards you switch to a different version. As long as the given version remains installed, we will find and use it.
 //
 // To run `solc` with SMTChecker enabled, you might have to install the `z3` package.
@@ -60,7 +60,7 @@ const solidityCompilationCacheSubFolderName =
 // [ToDo-202409098-2]
 // When changing this, remember to revisit the configuration near Comment-202411136, Comment-202408026, Comment-202408025.
 // [/ToDo-202409098-2]
-const solidityVersion = "0.8.34";
+const solidityVersion = "0.8.39";
 
 // Comment-202409011 applies.
 // [Comment-202411136]
@@ -76,7 +76,7 @@ const solidityVersion = "0.8.34";
 // `solc-js` is said to report its version without the suffix.
 // So we must do the same here.
 // [/Comment-202411136]
-const solidityCompilerLongVersion = solidityVersion + "+commit.80d5c536";
+const solidityCompilerLongVersion = solidityVersion + "+commit.ce47f2c8";
 
 // Comment-202409011 applies.
 // Comment-202411136 relates.
@@ -272,7 +272,7 @@ const hardhatUserConfig = {
 			// See https://v2.hardhat.org/hardhat-runner/docs/reference/solidity-support
 			// [/Comment-202408025]
 			// Is this going to become `true` by default in a future Solidity version?
-			// As of the 0.8.34, this is `false` by default.
+			// As of the 0.8.39, this is `false` by default.
 			viaIR: true,
 
 			// [Comment-202408026]
