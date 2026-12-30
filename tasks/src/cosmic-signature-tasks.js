@@ -22,7 +22,7 @@ task("deploy-cosmic-signature-contracts", "Deploys Cosmic Signature contracts to
 ) => {
 	console.info("%s", `${nodeOs.EOL}deploy-cosmic-signature-contracts task is running.${nodeOs.EOL}`);
 	const deployConfigObject = await secureLoadJsonFromFile(args.deployconfigfilepath);
-	if (deployConfigObject.deployerPrivateKey === "") {
+	if (deployConfigObject.deployerPrivateKey.length <= 0) {
 		// [Comment-202610253]
 		// Issue. This comment is no longer referenced anywhere. It used to be referenced in a now deleted file
 		// under `live-blockchain-testing/` in the project root folder.
