@@ -69,7 +69,9 @@ function getSnapshotArtifactsAndCache(codebaseSnapshotIndex_, currentPaths_) {
 	const snapshotFolderPath_ = nodePath.join(currentPaths_.root, "codebase-snapshots", snapshotBranchName_);
 	const artifactsFolderPath_ = nodePath.join(snapshotFolderPath_, "artifacts", buildConfigurationName_);
 
-	// OpenZeppelin locks its cache and can rewrite it. Each test worker gets a private copy for each snapshot.
+	// [Comment-202702023]
+	// OpenZeppelin locks its validation cache and can rewrite it. Each test worker gets a private copy for each snapshot.
+	// [/Comment-202702023]
 	const cacheFolderPath_ = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), "cosmic-signature-validations-"));
 	process.once("exit", () => nodeFs.rmSync(cacheFolderPath_, { recursive: true, force: true }));
 	nodeFs.copyFileSync(

@@ -113,7 +113,7 @@ console.warn("%s", `Warning. Make sure \`${solidityCompilerPath}\` version is \`
 // #endregion
 // #region
 
-// const nodeOs = require("node:os");
+const nodeOs = require("node:os");
 
 // This imports a bunch of Hardhat packages. Don't import them here.
 require("@nomicfoundation/hardhat-toolbox");
@@ -583,8 +583,15 @@ const hardhatUserConfig = {
 
 	mocha: {
 		parallel: true,
-		// jobs: nodeOs.availableParallelism(),
-		timeout: 12 * 60 * 60 * 1000,
+
+		// Issue. OpenZeppelin serializes validation-cache reads. Large worker pools can exhaust its lock retries.
+		// This is a quick fix. It only reduces the chance of the error.
+		// A better solution would be to give each worker a private copy of the current build's validation cache,
+		// as we already do for codebase snapshots (see Comment-202702023).
+		// todo-2 To be revisited.
+		jobs: Math.max(1, Math.min(4, nodeOs.availableParallelism() - 1)),
+
+		timeout: 18 * 60 * 60 * 1000,
 
 		// Comment-202508265 relates and/or applies.
 		require: ["./src/MochaHooks.js",],
