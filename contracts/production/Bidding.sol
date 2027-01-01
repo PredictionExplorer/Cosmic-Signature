@@ -56,7 +56,7 @@ abstract contract Bidding is
 	///       [Comment-202508134]
 	///       Given Comment-202508094, this logic can't work on the very first bidding round.
 	///       [/Comment-202508134]
-	///     // `_onlyRoundIsInactive`
+	///    // `_onlyRoundIsInactive`
 	///    `_onlyBeforeBidPlacedInRound`.
 	///    `_setEthDutchAuctionDurationDivisor`.
 	///    `_setEthDutchAuctionEndingPriceDivisor`.
