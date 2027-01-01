@@ -87,6 +87,10 @@ contract CosmicSignatureGameV4 is
 		_providedAddressIsNonZero(address(prizesWallet_)) {
 		// // #enable_asserts // #disable_smtchecker console.log("CosmicSignatureGameV4.reinitialize");
 
+		// V3 must complete a round before upgrading to V4.
+		// Comment-202605294 applies.
+		// #enable_asserts unchecked { assert(roundStats[roundNum - 1].totalSpentEthAmount > 0); }
+
 		// todo-1 Remember to list all new variables here, at least commented.
 
 		// [Comment-202610175]
