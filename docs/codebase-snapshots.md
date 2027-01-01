@@ -22,7 +22,7 @@ Tests deploy the V1 game implementation and original prizes wallet from the V1 s
 
 Tests deploy `RandomWalkNFT` and test-only contracts from the current Git checkout. The original Random Walk NFT contract was deployed years before V1 with older versions of Solidity and OpenZeppelin. The local contract has the same ABI.
 
-Each subsequent snapshot name identifies the new contracts at that milestone. Tests upgrade the same game proxy to snapshot V2, snapshot V3, and then current V4. At V4 they deploy and register a fresh `PrizesWalletV2`. Earlier prizes remain in the original wallet.
+Each subsequent snapshot name identifies the new contracts at that milestone. Tests upgrade the same game proxy to snapshot V2, snapshot V3, and then current V4. They deploy `PrizesWalletV2` before upgrading to V4 and pass its address to `reinitialize` in the upgrade transaction. Earlier prizes remain in the original wallet.
 
 Multi-round tests vary the state carried into each upgrade. Before upgrading, they independently choose 1-4 rounds on V1 and V3, and 0-4 on other versions. V4 needs the first bid's raffle weight from a completed V3 round (Comment-202503084). The final version normally plays four rounds. The mock VNext supports only the upgrade and plays none. See Comment-202612204.
 

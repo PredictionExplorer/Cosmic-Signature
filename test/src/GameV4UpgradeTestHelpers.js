@@ -6,21 +6,24 @@ const { ENABLE_ASSERTS, waitForTransactionReceipt } = require("../../src/Helpers
 
 /** Comment-202612193 applies. */
 async function upgradeGameToV4(contracts_, upgradeOptions_ = {}) {
+	const prizesWalletFactory_ = await hre.ethers.getContractFactory("PrizesWalletV2", contracts_.ownerSigner);
+	const prizesWallet_ = await prizesWalletFactory_.deploy(contracts_.cosmicSignatureGameProxyAddress);
+	await prizesWallet_.waitForDeployment();
+	const prizesWalletAddress_ = await prizesWallet_.getAddress();
+
 	const cosmicSignatureGameV4Factory_ = await hre.ethers.getContractFactory("CosmicSignatureGameV4", contracts_.ownerSigner);
 	const cosmicSignatureGameV4Proxy_ =
 		await hre.upgrades.upgradeProxy(
 			contracts_.cosmicSignatureGameV3Proxy,
 			cosmicSignatureGameV4Factory_,
-			{kind: "uups", call: "reinitialize", ... upgradeOptions_,}
+			{
+				kind: "uups",
+				call: { fn: "reinitialize", args: [prizesWalletAddress_] },
+				...upgradeOptions_,
+			}
 		);
 	const cosmicSignatureGameV4ImplementationAddress_ = await hre.upgrades.erc1967.getImplementationAddress(contracts_.cosmicSignatureGameProxyAddress);
 	expect(cosmicSignatureGameV4ImplementationAddress_).not.equal(contracts_.cosmicSignatureGameV3ImplementationAddress);
-
-	const prizesWalletFactory_ = await hre.ethers.getContractFactory("PrizesWalletV2", contracts_.ownerSigner);
-	const prizesWallet_ = await prizesWalletFactory_.deploy(contracts_.cosmicSignatureGameProxyAddress);
-	await prizesWallet_.waitForDeployment();
-	const prizesWalletAddress_ = await prizesWallet_.getAddress();
-	await waitForTransactionReceipt(cosmicSignatureGameV4Proxy_.setPrizesWallet(prizesWalletAddress_));
 
 	// Comment-202610038 applies. The previous round's records belong to the original wallet.
 	if (ENABLE_ASSERTS) {

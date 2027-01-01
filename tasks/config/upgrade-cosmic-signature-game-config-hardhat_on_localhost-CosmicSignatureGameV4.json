@@ -4,5 +4,6 @@
 	"unsafeAllowRenames": false,
 	"unsafeSkipStorageCheck": false,
 	"newInitializerMethodName": "reinitialize",
+	"newInitializerMethodParams": ["0x0000000000000000000000000000000000000000"],
 	"reportFilePath": "tasks/output/upgrade-cosmic-signature-game-report-hardhat_on_localhost-CosmicSignatureGameV4.json"
 }

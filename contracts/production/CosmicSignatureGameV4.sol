@@ -12,6 +12,7 @@ import { OwnableUpgradeableWithReservedStorageGaps } from "./OwnableUpgradeableW
 import { UUPSUpgradeable } from "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
 import { CosmicSignatureConstants } from "./libraries/CosmicSignatureConstants.sol";
 import { AddressValidator } from "./AddressValidator.sol";
+import { IPrizesWallet, PrizesWalletV2 } from "./PrizesWalletV2.sol";
 import { CosmicSignatureGameStorage } from "./CosmicSignatureGameStorage.sol";
 import { BiddingCommon } from "./BiddingCommon.sol";
 import { MainPrizeCommon } from "./MainPrizeCommon.sol";
@@ -21,8 +22,9 @@ import { BidStatistics } from "./BidStatistics.sol";
 import { Bidding } from "./Bidding.sol";
 import { SecondaryPrizes } from "./SecondaryPrizes.sol";
 import { MainPrize } from "./MainPrize.sol";
-import { IReinitializable } from "./interfaces/IReinitializable.sol";
+// import { IReinitializable } from "./interfaces/IReinitializable.sol";
 import { ICosmicSignatureGame } from "./interfaces/ICosmicSignatureGame.sol";
+import { ICosmicSignatureGameV4 } from "./interfaces/ICosmicSignatureGameV4.sol";
 
 // #endregion
 // #region
@@ -42,8 +44,9 @@ contract CosmicSignatureGameV4 is
 	Bidding,
 	SecondaryPrizes,
 	MainPrize,
-	IReinitializable,
-	ICosmicSignatureGame {
+	// IReinitializable,
+	ICosmicSignatureGame,
+	ICosmicSignatureGameV4 {
 	// #region `constructor`
 
 	/// @notice Constructor.
@@ -76,21 +79,23 @@ contract CosmicSignatureGameV4 is
 	/// One might want to fully validate that condition here, but it's really unnecessary,
 	/// because it's guaranteed to be `true` in the production.
 	/// [/Comment-202607079]
-	function reinitialize() external override
+	function reinitialize(IPrizesWallet prizesWallet_) external override
 		// onlyOwner()
 		_onlyNonFirstRound()
 		_onlyIfPrevVersionWasInitialized()
-		reinitializer(uint64(CosmicSignatureConstants.COSMIC_SIGNATURE_GAME_VERSION_NUMBER)) {
+		reinitializer(uint64(CosmicSignatureConstants.COSMIC_SIGNATURE_GAME_VERSION_NUMBER))
+		_providedAddressIsNonZero(address(prizesWallet_)) {
 		// // #enable_asserts // #disable_smtchecker console.log("CosmicSignatureGameV4.reinitialize");
 
 		// todo-1 Remember to list all new variables here, at least commented.
 
 		// [Comment-202610175]
-		// If a future reinitializer changes game parameters, clients must query them on the `Initialized` event.
+		// On the `Initialized` event, clients must query the contract parameters they use.
+		// Initialization can change them without emitting separate events.
 		// Comment-202605235 relates.
 		// Comment-202610177 relates.
 		// [/Comment-202610175]
-		// Currently, V4 carries forward all V3 parameters.
+		prizesWallet = PrizesWalletV2(address(prizesWallet_));
 	}
 
 	// #endregion

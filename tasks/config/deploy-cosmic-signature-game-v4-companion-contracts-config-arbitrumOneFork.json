@@ -1,0 +1,4 @@
+{
+	"deploymentConfigurationFilePath": "tasks/config/deploy-cosmic-signature-contracts-config-arbitrumOne.json",
+	"reportFilePath": "tasks/output/deploy-cosmic-signature-game-v4-companion-contracts-report-arbitrumOneFork.json"
+}

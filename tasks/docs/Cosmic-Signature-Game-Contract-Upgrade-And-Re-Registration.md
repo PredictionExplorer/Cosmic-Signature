@@ -10,11 +10,13 @@ Paths are relative to the project root folder on the active branch.
 
 For testing, start with a [fresh deployment](Cosmic-Signature-Contracts-Deployment-Overview.md#rehearse-the-upgrade) or [fork Arbitrum One](Cosmic-Signature-Contracts-Deployment-Overview.md#rehearse-on-a-fork-of-arbitrum-one). For production, carry the deployment records forward as follows.
 
-1. Switch to the previous deployment Git branch. Copy `tasks/output/` and `.openzeppelin/` to a folder outside the Git repo. Remember that on `v3-deployment`, the manifest folder is  `tasks/runners/.openzeppelin/`.
+1. Switch to the previous deployment Git branch. Copy `tasks/output/` and `.openzeppelin/` to a folder outside the Git repo. Remember that on `v3-deployment`, the manifest folder is `tasks/runners/.openzeppelin/`.
+
 2. Switch to the branch containing the new implementation and [create a deployment branch](Cosmic-Signature-Contracts-Deployment-And-Registration.md#create-a-deployment-git-branch) from it.
+
 3. Before upgrading, restore the reports to `tasks/output/` and **the manifest folder to `.openzeppelin/`**. For V4 on Arbitrum One, the manifest must be at `.openzeppelin/arbitrum-one.json`.
 
-The upgrade task reads the proxy address from the original deployment report and the current implementation address from the proxy (Comment-202606198).
+The upgrade task will read the proxy address from the original deployment report and the current implementation address from the proxy (Comment-202606198).
 
 #### Prepare the Owner Account
 
@@ -28,6 +30,8 @@ The upgrade task reads the proxy address from the original deployment report and
 - Open the deployment configuration named by `deploymentConfigurationFilePath`. On `hardhat_on_localhost`, use the owner's local key for `deployerPrivateKey`. On public networks and their forks, leave it empty and [set the Hardhat configuration variables](Cosmic-Signature-Contracts-Deployment-And-Registration.md#create-hardhat-configuration-variables).
 
   Note that the fork uses the `arbitrumOne` deployment configuration and report, but the variable name must contain `arbitrumOneFork`.
+
+- Before upgrading to V4, [deploy the companion contracts](Prizes-Wallet-Contract-Upgrade-And-Re-Registration.md#how-to-upgrade-prizeswallet). Make sure you replace the zero address in `newInitializerMethodParams` with the new wallet address.
 
 #### Allow Time for the Upgrade
 
@@ -46,7 +50,7 @@ The round must be inactive and `roundActivationTime - block.timestamp` sufficien
 
 - On public networks, run `tasks/runners/run-register-upgraded-cosmic-signature-game-<network-name>-<cosmic-signature-game-contract-name>.bash`. Check on ArbiScan that the proxy points to the new, verified implementation.
 
-- Examine the Game proxy's `upgradeToAndCall` transaction receipt (on ArbiScan for public networks). Make sure the `Initialized` event reports the right version number. For V4, expect `Initialized(4)`.
+- Examine the Game proxy's `upgradeToAndCall` transaction receipt (on ArbiScan for public networks). Make sure the `Initialized` event reports the right version number. For V4, expect `Initialized(4)` and check that the proxy's `prizesWallet` points to the new wallet.
 
 #### Afterwards
 

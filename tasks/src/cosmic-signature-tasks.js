@@ -112,16 +112,7 @@ task("deploy-cosmic-signature-contracts", "Deploys Cosmic Signature contracts to
 		cosmicSignatureGameImplementationAddress: contracts.cosmicSignatureGameImplementationAddress,
 		cosmicSignatureGameProxyAddress: contracts.cosmicSignatureGameProxyAddress,
 	};
-	const reportJsonString = JSON.stringify(reportObject, null, 3);
-	try {
-		await nodeFs.promises.mkdir(nodePath.dirname(deployConfigObject.reportFilePath), {recursive: true,});
-		await nodeFs.promises.writeFile(deployConfigObject.reportFilePath, reportJsonString);
-	} catch (errorObject) {
-		console.info("%s", "Report:");
-		console.info("%s", reportJsonString);
-		console.error();
-		throw errorObject;
-	}
+	await saveReport(deployConfigObject.reportFilePath, reportObject);
 	console.info("%s", `Report saved to ${deployConfigObject.reportFilePath} .${nodeOs.EOL}`);
 
 	if (deployConfigObject.donateEthToCosmicSignatureGame) {
@@ -269,7 +260,7 @@ task("upgrade-cosmic-signature-game", "Upgrades the CosmicSignatureGame contract
 			unsafeSkipStorageCheck: upgradeConfigObject.unsafeSkipStorageCheck,
 		};
 	if (upgradeConfigObject.newInitializerMethodName.length > 0) {
-		upgradeProxyOptions.call = upgradeConfigObject.newInitializerMethodName;
+		upgradeProxyOptions.call = {fn: upgradeConfigObject.newInitializerMethodName, args: upgradeConfigObject.newInitializerMethodParams,};
 	}
 
 	// [Comment-202606198]
@@ -289,42 +280,8 @@ task("upgrade-cosmic-signature-game", "Upgrades the CosmicSignatureGame contract
 			await safeErc1967GetChangedImplementationAddress(newCosmicSignatureGameProxy, existingCosmicSignatureGameImplementationAddress),
 	};
 
-	const reportJsonString = JSON.stringify(reportObject, null, 3);
-	try {
-		await nodeFs.promises.mkdir(nodePath.dirname(upgradeConfigObject.reportFilePath), {recursive: true,});
-		await nodeFs.promises.writeFile(upgradeConfigObject.reportFilePath, reportJsonString);
-	} catch (errorObject) {
-		console.info("%s", "Report:");
-		console.info("%s", reportJsonString);
-		console.error();
-		throw errorObject;
-	}
+	await saveReport(upgradeConfigObject.reportFilePath, reportObject);
 	console.info("%s", `Done. Report saved to ${upgradeConfigObject.reportFilePath} .${nodeOs.EOL}`);
-
-	// // [Comment-202607153]
-	// // Pairing the new game contract with a fresh `PrizesWalletV2`.
-	// // The round must still be inactive for `setPrizesWallet` to succeed.
-	// // When testing an assert-enabled `PrizesWalletV2`, Comment-202610038 relates: bypass the round-sequence asserts
-	// // for its first main prize claim, then re-enable them for subsequent rounds.
-	// // Comment-202607156 relates.
-	// // [/Comment-202607153]
-	// {
-	// 	console.info("%s", `${nodeOs.EOL}Deploying a new PrizesWalletV2.`);
-	// 	const prizesWalletFactory = await hre.ethers.getContractFactory("PrizesWalletV2", deployerSigner);
-	// 	const newPrizesWallet = await prizesWalletFactory.deploy(deployCosmicSignatureContractsReportObject.cosmicSignatureGameProxyAddress);
-	// 	await newPrizesWallet.waitForDeployment();
-	// 	const newPrizesWalletAddress = await newPrizesWallet.getAddress();
-	// 	console.info(/*"%s",*/ "New PrizesWalletV2 address:", newPrizesWalletAddress);
-	// 
-	// 	console.info("%s", "Pointing the game proxy contract at the new PrizesWalletV2.");
-	// 	await waitForTransactionReceipt(newCosmicSignatureGameProxy.setPrizesWallet(newPrizesWalletAddress));
-	// 
-	// 	console.info("%s", "Done.");
-	// 	console.info(
-	// 		"%s",
-	// 		`${nodeOs.EOL}Reminder. Update prizesWalletAddress in ${deployConfigObject.reportFilePath} and any its copies, as well as on the web site.`
-	// 	);
-	// }
 })
 	.addParam("upgradeconfigfilepath", "Upgrade configuration file (JSON) path");
 
@@ -343,25 +300,80 @@ task("register-upgraded-cosmic-signature-game", "Verifies and registers a newly 
 		// constructorArguments: [],
 	});
 
-	// // [Comment-202607156]
-	// // Registering the new `PrizesWalletV2` deployed near Comment-202607153.
-	// // *** Before running this, edit the hardcoded addresses.
-	// // [/Comment-202607156]
-	// {
-	// 	// *** Remember to provide this value.
-	// 	const cosmicSignatureGameProxyAddress = "0x0000000000000000000000000000000000000000";
-	// 
-	// 	// *** Remember to provide this value.
-	// 	// Take it from the upgrade-cosmic-signature-game task console output.
-	// 	const newPrizesWalletAddress = "0x0000000000000000000000000000000000000000";
-	// 
-	// 	console.info("%s", `${nodeOs.EOL}Registering PrizesWalletV2.`);
-	// 	await hre.run("verify:verify", {
-	// 		address: newPrizesWalletAddress,
-	// 		constructorArguments: [cosmicSignatureGameProxyAddress,],
-	// 	});
-	// }
-
 	console.info("%s", `${nodeOs.EOL}Done.`);
 })
 	.addParam("upgradeconfigfilepath", "Upgrade configuration file (JSON) path");
+
+task("deploy-cosmic-signature-game-v4-companion-contracts", "Deploys the companion contracts for CosmicSignatureGameV4", async (
+	/** @type {{deployconfigfilepath: string}} */
+	args,
+	hre
+) => {
+	const { deploymentConfigurationFilePath, reportFilePath } = await secureLoadJsonFromFile(args.deployconfigfilepath);
+	if (nodeFs.existsSync(reportFilePath)) {
+		throw new Error(`${reportFilePath} already exists.`);
+	}
+	const deployConfigObject = await secureLoadJsonFromFile(deploymentConfigurationFilePath);
+	const { cosmicSignatureGameProxyAddress } = await secureLoadJsonFromFile(deployConfigObject.reportFilePath);
+	const deployerPrivateKey = deployConfigObject.deployerPrivateKey || vars.get(`deployerPrivateKey_${hre.network.name}`);
+	const deployerSigner = secureCreateWallet(deployerPrivateKey);
+
+	await hre.run("compile");
+
+	// [Comment-202607153]
+	// Deploying `PrizesWalletV2` for the existing proxy. The V4 upgrade will point the proxy at it.
+	// For the first main prize claim with asserts enabled, Comment-202610038 applies.
+	// Comment-202607156 relates.
+	// [/Comment-202607153]
+	console.info("%s", `${nodeOs.EOL}Deploying PrizesWalletV2.`);
+	const prizesWalletFactory = await hre.ethers.getContractFactory("PrizesWalletV2", deployerSigner);
+	const prizesWallet = await prizesWalletFactory.deploy(cosmicSignatureGameProxyAddress);
+	await prizesWallet.waitForDeployment();
+	const prizesWalletAddress = await prizesWallet.getAddress();
+	console.info(/*"%s",*/ "PrizesWalletV2 address:", prizesWalletAddress);
+
+	await saveReport(reportFilePath, { prizesWalletAddress });
+	console.info("%s", `Report saved to ${reportFilePath} .`);
+})
+	.addParam("deployconfigfilepath", "V4 companion contracts deployment configuration file (JSON) path");
+
+task("register-cosmic-signature-game-v4-companion-contracts", "Verifies and registers the companion contracts for CosmicSignatureGameV4", async (
+	/** @type {{deployconfigfilepath: string}} */
+	args,
+	hre
+) => {
+	const { deploymentConfigurationFilePath, reportFilePath } = await secureLoadJsonFromFile(args.deployconfigfilepath);
+	const deployConfigObject = await secureLoadJsonFromFile(deploymentConfigurationFilePath);
+	const { cosmicSignatureGameProxyAddress } = await secureLoadJsonFromFile(deployConfigObject.reportFilePath);
+	const { prizesWalletAddress } = await secureLoadJsonFromFile(reportFilePath);
+	hre.config.etherscan.apiKey = vars.get(`etherScanApiKey_${hre.network.name}`);
+
+	// [Comment-202607156]
+	// Using the same proxy address passed to the `PrizesWalletV2` constructor near Comment-202607153.
+	// [/Comment-202607156]
+	console.info("%s", `${nodeOs.EOL}Registering PrizesWalletV2.`);
+	await hre.run("verify:verify", {
+		address: prizesWalletAddress,
+		constructorArguments: [cosmicSignatureGameProxyAddress,],
+	});
+
+	console.info("%s", `${nodeOs.EOL}Done.`);
+})
+	.addParam("deployconfigfilepath", "V4 companion contracts deployment configuration file (JSON) path");
+
+/**
+@param {string} reportFilePath
+@param {object} reportObject
+*/
+async function saveReport(reportFilePath, reportObject) {
+	const reportJsonString = JSON.stringify(reportObject, null, 3);
+	try {
+		await nodeFs.promises.mkdir(nodePath.dirname(reportFilePath), {recursive: true,});
+		await nodeFs.promises.writeFile(reportFilePath, reportJsonString, {flag: "wx",});
+	} catch (errorObject) {
+		console.info("%s", "Report:");
+		console.info("%s", reportJsonString);
+		console.error();
+		throw errorObject;
+	}
+}
